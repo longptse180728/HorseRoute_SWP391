@@ -1,0 +1,32 @@
+# Thư viện, bản build
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Bí mật và cấu hình máy
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# File tải lên, dữ liệu chạy thử
+var/
+uploads/
+backups/
+test-results/
+playwright-report/
+
+# Công cụ, hệ điều hành
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.log
+
+# Không thuộc mã nguồn dự án (landing page và skill thiết kế nằm ngoài repo)
+landing/
+.claude/
