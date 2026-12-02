@@ -575,6 +575,8 @@ Kiểm tra phân quyền bắt buộc: mỗi API gọi thử bằng vai trò kh�
 
 ## 9. Bảng kế hoạch 14 ngày
 
+**Theo dõi hằng ngày trên [GitHub Project](https://github.com/users/longptse180728/projects/6)**: mỗi việc dưới đây là một issue có công nghệ, việc cần làm, phụ thuộc và tiêu chí xong. Việc lớn được tách nhỏ trên bảng bằng hậu tố a/b/c (ví dụ BE-30 thành BE-30a xe và điểm dừng, BE-30b kế hoạch chặng).
+
 Ký hiệu: **L** Long · **A** Đức Anh · **C** Chính. "Phụ thuộc" là mã việc phải xong trước. Mốc kiểm tra (✅) cuối mỗi giai đoạn: cả nhóm demo cho nhau xem trên `main`.
 
 ### Giai đoạn 1 · Nền móng · Ngày 1–3 · ✅ chạy `docker compose up`, đăng nhập được 6 vai trò
