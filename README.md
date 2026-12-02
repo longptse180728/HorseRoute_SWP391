@@ -24,4 +24,15 @@ TypeScript · React 18 + Vite + Ant Design · Node.js 22 + Express 5 + mysql2 ·
 
 ## Chạy dự án
 
-Sẽ cập nhật khi xong Giai đoạn 1 (task T0-03, DO-01, DO-02).
+Cần Node.js 22+, pnpm (`npm install -g pnpm`), Docker Desktop.
+
+```bash
+pnpm install
+cp .env.example .env        # PowerShell: Copy-Item .env.example .env ; điền JWT_SECRET
+pnpm dev:infra              # MySQL bằng Docker (task DO-01)
+pnpm db:setup               # tạo bảng và dữ liệu nền (task DB-03)
+pnpm dev:api                # http://localhost:3000/api/v1/health
+pnpm dev:web                # http://localhost:5173
+```
+
+Kiểm tra trước khi mở PR: `pnpm lint`, `pnpm test`, `pnpm build`.

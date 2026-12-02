@@ -1,0 +1,31 @@
+{
+  "name": "horseroute",
+  "private": true,
+  "description": "Cross-Border Racehorse Transport System · Nhóm 1 · SWP391",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:infra": "docker compose -f docker-compose.dev.yml up -d",
+    "dev:infra:down": "docker compose -f docker-compose.dev.yml down",
+    "dev:api": "pnpm --filter @horseroute/api dev",
+    "dev:web": "pnpm --filter @horseroute/web dev",
+    "db:setup": "pnpm --filter @horseroute/api db:setup",
+    "build": "pnpm --filter @horseroute/shared build && pnpm -r --filter !@horseroute/shared build",
+    "typecheck": "pnpm --filter @horseroute/shared build && pnpm -r typecheck",
+    "lint": "pnpm typecheck && eslint .",
+    "format": "prettier --write .",
+    "test": "pnpm --filter @horseroute/shared build && pnpm -r test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0"
+  }
+}
