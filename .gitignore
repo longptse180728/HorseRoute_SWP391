@@ -30,3 +30,7 @@ Thumbs.db
 # Không thuộc mã nguồn dự án (landing page và skill thiết kế nằm ngoài repo)
 landing/
 .claude/
+
+# File xuất từ DB cũ (có thể chứa dữ liệu thật)
+database/_old/
+*.dump.sql
