@@ -59,7 +59,7 @@ Mỗi task trên GitHub Project ghi rõ công nghệ dùng, lấy từ bảng n�
 | Tầng | Công nghệ | Dùng để |
 | --- | --- | --- |
 | Chung | **TypeScript 5** | Ngôn ngữ cho cả FE, BE và `packages/shared` |
-| | **pnpm 9** (workspace) | Quản lý thư viện monorepo `apps/api`, `apps/web`, `packages/shared` |
+| | **pnpm 12** (workspace, khóa phiên bản trong `packageManager`) | Quản lý thư viện monorepo `apps/api`, `apps/web`, `packages/shared` |
 | | **Zod** | Kiểm tra dữ liệu vào API và form, schema dùng chung FE–BE |
 | | **ESLint + Prettier** | Bắt lỗi code, định dạng thống nhất |
 | Frontend | **React 18 + Vite** | Giao diện, chạy dev, build file tĩnh |
@@ -71,7 +71,7 @@ Mỗi task trên GitHub Project ghi rõ công nghệ dùng, lấy từ bảng n�
 | | **socket.io-client** | Nhận cập nhật realtime |
 | Backend | **Node.js 22 + Express 5** | Máy chủ API |
 | | **mysql2** (promise pool) | Gửi SQL có tham số, transaction, `SELECT … FOR UPDATE` |
-| | **bcrypt** | Băm mật khẩu |
+| | **bcryptjs** | Băm mật khẩu bằng bcrypt, viết thuần JavaScript (không cần trình biên dịch C++ trên Windows và Docker Alpine) |
 | | **jsonwebtoken** | JWT đăng nhập, kèm `token_version` để thu hồi |
 | | **helmet, cors, express-rate-limit** | Header bảo mật, cho phép web gọi API, giới hạn đăng nhập sai |
 | | **Multer** | Nhận file upload (kiểm chữ ký file tự viết) |
@@ -280,7 +280,7 @@ Mỗi module 5 file, mỗi file dưới ~400 dòng:
 | BE-02 | Pool mysql2 + helper transaction | `withTx(async (conn) => …)` tự `beginTransaction`/`commit`/`rollback`/`release` |
 | BE-03 | Lỗi chuẩn | Mọi lỗi trả `{ error: { code, message, fields?, requestId } }`; mã: `VALIDATION_ERROR` 400, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT` 409, `INTERNAL` 500 |
 | BE-04 | Log có `requestId` | Mỗi request một id, trả trong header `X-Request-Id` |
-| BE-05 | Xác thực | Mật khẩu băm bằng **bcrypt** (cost 12), không bao giờ lưu dạng chữ thường; đăng ký Customer, đăng nhập, JWT 60 phút chứa `sub` và `tv` (token_version); đổi mật khẩu/khóa tài khoản tăng `token_version` làm token cũ hết hiệu lực |
+| BE-05 | Xác thực | Mật khẩu băm bằng **bcryptjs** (cost 12), không bao giờ lưu dạng chữ thường; đăng ký Customer, đăng nhập, JWT 60 phút chứa `sub` và `tv` (token_version); đổi mật khẩu/khóa tài khoản tăng `token_version` làm token cũ hết hiệu lực |
 | BE-06 | Phân quyền | `requireRole('MANAGER')` đọc vai trò **từ DB**, không tin vai trò trong token; Customer chỉ thấy đơn của mình (sai chủ thì 404) |
 | BE-07 | Rate limit login | 5 lần sai / 15 phút / email + IP; `app.set('trust proxy', 1)` để đứng sau Nginx vẫn đúng IP |
 | BE-08 | Audit + thông báo | `audit(conn, {actor, entity, action, old, new, reason})`, `notify(conn, recipients, event)` chạy trong cùng transaction; sau commit thì phát Socket.IO |
