@@ -72,7 +72,9 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex').slice(0,
 export async function setupDatabase(opts: SetupOptions): Promise<{ migrationsApplied: string[] }> {
   const log = opts.log ?? ((m: string) => console.info(m));
   if (!LOCAL_HOSTS.has(opts.host) && !opts.allowRemote) {
-    throw new Error(`DB_HOST=${opts.host} không phải máy này. Chỉ chạy trên DB ở xa khi cả nhóm đồng ý: thêm --allow-remote.`);
+    throw new Error(
+      `DB_HOST=${opts.host} không phải máy này. Chỉ chạy trên DB ở xa khi cả nhóm đồng ý: thêm --allow-remote.`,
+    );
   }
   if (!/^[A-Za-z0-9_]+$/.test(opts.database)) throw new Error(`Tên database không hợp lệ: ${opts.database}`);
 
@@ -106,7 +108,8 @@ export async function setupDatabase(opts: SetupOptions): Promise<{ migrationsApp
       const sql = await readFile(path.join(dir, f), 'utf8');
       const prev = done.get(f);
       if (prev) {
-        if (prev !== sha(sql)) log(`   Cảnh báo: ${f} đã chạy nhưng nội dung đã đổi. Không sửa migration đã chạy, tạo file mới.`);
+        if (prev !== sha(sql))
+          log(`   Cảnh báo: ${f} đã chạy nhưng nội dung đã đổi. Không sửa migration đã chạy, tạo file mới.`);
         continue;
       }
       await conn.query(sql);
