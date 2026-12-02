@@ -39,7 +39,14 @@ export type HorseOrderStatus = (typeof HORSE_ORDER_STATUSES)[number];
 export const DOCUMENT_STATUSES = ['NOT_SUBMITTED', 'SUBMITTED', 'VALID', 'INVALID', 'EXPIRED'] as const;
 export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
 
-export const DOSSIER_STATUSES = ['NOT_SUBMITTED', 'SUBMITTED', 'REVIEWING', 'NEED_INFO', 'APPROVED', 'REJECTED'] as const;
+export const DOSSIER_STATUSES = [
+  'NOT_SUBMITTED',
+  'SUBMITTED',
+  'REVIEWING',
+  'NEED_INFO',
+  'APPROVED',
+  'REJECTED',
+] as const;
 export type DossierStatus = (typeof DOSSIER_STATUSES)[number];
 
 export const AUTHORITY_TYPES = ['AGRICULTURE', 'CUSTOMS', 'QUARANTINE'] as const;
