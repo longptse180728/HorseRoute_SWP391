@@ -1,0 +1,194 @@
+/* Flow 4 - phần dùng chung cho Customer và vận hành. Giao diện Driver nằm ở driver/driver.css. */
+.trk-stack{display:grid;gap:16px;min-width:0}
+.trk-muted{margin:0;font-size:12px;color:#74827b;line-height:1.6}
+.trk-hint{margin:0;padding:14px 16px;background:#f3f7f5;border-radius:10px;color:#596e64;font-size:13px;line-height:1.7}
+.trk-notice{margin:0;padding:14px 16px;background:#e8f2e3;border:1px solid #c9dec0;border-radius:10px;color:#285437;font-size:13px}
+.trk-caption{display:block;font-size:9px;letter-spacing:1.6px;color:#71836c;text-transform:uppercase;margin-bottom:8px}
+
+/* Nút */
+.portal .trk-primary,.portal .trk-secondary,.portal .trk-danger,.portal .trk-action,.portal .trk-icon-button{min-height:44px;font-size:14px;border-radius:10px;cursor:pointer}
+.portal .trk-primary{background:#234e3e;color:#fff;border-color:#234e3e;font-weight:600;min-height:48px}
+.portal .trk-primary:hover{background:#1c4033}
+.portal .trk-secondary{background:#fff}
+.portal .trk-link{background:none;border:0;padding:8px 0;min-height:44px;color:#234e3e;text-decoration:underline;text-underline-offset:3px;font-size:13px;border-radius:0;text-align:left}
+.portal .trk-link:hover{background:none;color:#102b22}
+.portal .trk-icon-button{width:44px;padding:0;flex-shrink:0}
+
+
+/* Bảng thông tin */
+.trk-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:0}
+.trk-facts div{min-width:0}
+.trk-facts dt{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#71836c}
+.trk-facts dd{margin:3px 0 0;font-size:13px;overflow-wrap:anywhere}
+
+.trk-panel{margin-bottom:0}
+.trk-legs,.trk-log-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.trk-legs>li,.trk-log-list>li{border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:8px;min-width:0}
+.trk-legs>li.is-current{border-color:#d3962f;background:#fffaf0}
+.trk-leg-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.trk-leg-head strong{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.trk-milestones{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.trk-milestones li{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#425a50}
+.trk-milestones time{color:#74827b;white-space:nowrap}
+
+
+/* Form */
+.trk-form{display:grid;gap:16px}
+.trk-field{display:grid;gap:8px;font-size:13px;font-weight:600;color:#33493f}
+.trk-field input,.trk-field select,.trk-field textarea{font:inherit;font-weight:400;width:100%;min-height:48px;padding:11px 12px;border:1px solid #cfd8cc;border-radius:10px;background:#fff;color:#193e32}
+.trk-field textarea{resize:vertical;min-height:84px}
+.trk-field small{font-weight:400;color:#74827b;font-size:11px}
+.trk-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:0;padding:0;margin:0;min-width:0}
+.trk-choice legend{padding:0;margin-bottom:10px;font-size:13px;font-weight:600;color:#33493f}
+.trk-choice-3{grid-template-columns:repeat(3,1fr)}
+.portal .trk-choice button{display:grid;gap:4px;align-content:center;justify-items:center;text-align:center;min-height:64px;padding:10px 8px;border:1.5px solid #cfd8cc;border-radius:12px;background:#fff}
+.portal .trk-choice button small{font-size:10px;color:#74827b;line-height:1.35}
+.portal .trk-choice button[aria-pressed=true]{background:#234e3e;border-color:#234e3e;color:#fff}
+.portal .trk-choice button[aria-pressed=true] small{color:#c6d6c9}
+
+.trk-thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.trk-thumb{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#eef1eb;display:inline-grid;place-items:center;font-size:10px;color:#74827b;text-align:center}
+
+
+
+/* Sheet (dialog) — trượt từ dưới lên trên điện thoại */
+.trk-sheet{border:0;padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100svh - 24px);border-radius:16px;background:#fff;color:#193e32;box-shadow:0 24px 60px #0a231c66}
+.trk-sheet::backdrop{background:#0a231c99}
+.trk-sheet-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:20px 20px 0}
+.trk-sheet-head h2{font-family:Georgia,serif;font-size:22px;letter-spacing:-.4px;margin:0;line-height:1.3}
+.trk-sheet.is-danger .trk-sheet-head h2{color:#8f1d17}
+.trk-sheet-body{padding:16px 20px 22px;display:grid;gap:14px;overflow:auto;max-height:calc(100svh - 120px)}
+.trk-sheet-body>p{margin:0;font-size:14px;line-height:1.6}
+.trk-sheet-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+
+/* Trạng thái bổ sung cho status-chip */
+.status-chip[data-status=MOVING],.status-chip[data-status=AT_STOP],.status-chip[data-status=IN_TRANSIT],.status-chip[data-status=NEW],.status-chip[data-status=ALERT]{background:#fbefd5;color:#8a5b12}
+.status-chip[data-status=COMPLETED],.status-chip[data-status=DELIVERED],.status-chip[data-status=STABLE],.status-chip[data-status=CLOSED]{background:#e1f0e0;color:#2d6a3e}
+.status-chip[data-status=OFF_FEED],.status-chip[data-status=STRESSED],.status-chip[data-status=CLIMATE_CHANGE]{background:#fdeadf;color:#9b4a1d}
+
+@media(max-width:760px){
+  .trk-sheet{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:none;border-radius:18px 18px 0 0}
+}
+@media(max-width:380px){
+  .trk-facts{grid-template-columns:1fr}
+  .trk-choice-3{grid-template-columns:1fr}
+}
+
+/* ── Customer: timeline dọc ───────────────────────────────────────────────── */
+.trk-customer{display:grid;gap:16px;max-width:820px}
+.trk-order-picker select{width:100%;max-width:420px}
+.trk-steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
+.trk-step{position:relative;display:grid;grid-template-columns:36px 1fr;gap:14px;padding-bottom:22px}
+.trk-step:not(:last-child):before{content:'';position:absolute;left:17px;top:36px;bottom:0;width:2px;background:#d8dfd4}
+.trk-step.is-done:not(:last-child):before{background:#3f7a52}
+.trk-step-dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;background:#e3e8e1;color:#74827b;z-index:1}
+.trk-step.is-done .trk-step-dot{background:#3f7a52;color:#fff}
+.trk-step.is-active .trk-step-dot{background:#d3962f;color:#fff;box-shadow:0 0 0 5px #d3962f33}
+.trk-step-body{min-width:0;display:grid;gap:6px}
+.trk-late{color:#a1431b;font-size:12px;font-weight:600;margin:0}
+.trk-updated{margin:0;font-size:11px;color:#74827b;font-style:italic}
+.trk-updated-top{margin:-4px 0 14px}
+
+/* ── Vận hành: Manager / Coordinator / Specialist ─────────────────────────── */
+.trk-ops{display:grid;gap:18px;min-width:0}
+.trk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.trk-stats>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:grid;gap:4px}
+.trk-stats span{font-size:12px;color:#65766b}
+.trk-stats strong{font:34px Georgia,serif;color:#294d3a;line-height:1.1}
+.trk-stats small{font-size:10px;color:#87917f}
+.trk-stats>div.is-alert{border-color:#e9b9a6;background:#fff4ee}
+.trk-stats>div.is-alert strong{color:#a1431b}
+.trk-ops-grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px;align-items:start}
+.trk-ops-list{margin-bottom:0}
+.trk-trip-rows{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:70svh;overflow:auto}
+.portal .trk-trip-row{display:grid;gap:6px;width:100%;text-align:left;padding:14px;border-radius:10px;min-height:44px;font-size:13px;line-height:1.5}
+.portal .trk-trip-row.is-selected{border-color:#234e3e;box-shadow:0 0 0 1px #234e3e;background:#f4f8f1}
+.portal .trk-trip-row.is-urgent{border-left:5px solid #b3261e}
+.portal .trk-trip-row.is-late{border-left:5px solid #d3962f}
+.trk-trip-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.trk-trip-top strong{font-size:15px;overflow-wrap:anywhere}
+.trk-trip-flags,.trk-chips{display:flex;gap:6px;flex-wrap:wrap}
+.trk-ops-detail{min-width:0;scroll-margin-top:16px}
+.trk-detail{margin-bottom:0}
+.trk-tabs{margin:4px 0 16px}
+.portal .trk-tabs button{min-height:44px}
+.trk-filter{max-width:320px;margin-bottom:12px}
+.trk-box{background:#f6f8f4;border:1px solid var(--line);border-radius:12px;padding:16px}
+.trk-box h3{margin:0;font-size:14px}
+.trk-row-actions{display:flex;gap:10px;flex-wrap:wrap}
+.trk-handled{margin:0;padding:10px 12px;background:#e8f2e3;border-radius:8px;font-size:12px;color:#285437}
+.trk-log-list>li.is-urgent{border-color:#e3a39d;background:#fff4f2}
+.trk-legs>li.is-late{border-color:#e9b9a6;background:#fff9f5}
+
+.status-chip[data-status=URGENT]{background:#fbe0dd;color:#9b1c14}
+.status-chip[data-status=LATE]{background:#fdeadf;color:#a1431b}
+
+@media(max-width:1100px){
+  .trk-ops-grid{grid-template-columns:1fr}
+  .trk-trip-rows{max-height:none}
+}
+@media(max-width:760px){
+  .portal-main:has(.trk-ops),.portal-main:has(.trk-customer){padding:20px 16px 20px}
+  .trk-stats{grid-template-columns:1fr}
+  .trk-stats>div{grid-template-columns:1fr auto;align-items:center}
+  .trk-stats small{display:none}
+  .trk-row-actions>button{flex:1}
+}
+
+/* Customer: nhật ký chăm sóc và báo cáo sức khỏe ngựa dưới tiến độ chặng */
+.trk-customer > .trk-panel + .trk-panel{margin-top:16px}
+.trk-care-summary{margin:4px 0 12px;font-size:13px;font-weight:600;color:#0c3e47}
+.trk-care-list,.trk-reports{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.trk-care-list li{display:grid;grid-template-columns:118px 92px minmax(0,1fr);align-items:center;gap:12px;padding:10px 0;border-top:1px solid #e6ece9;font-size:13px}
+.trk-care-list li:first-child{border-top:0}
+.trk-care-list time{color:#74827b;white-space:nowrap}
+.trk-care-type{justify-self:start;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#eef3f1;color:#2d4a40}
+.trk-care-type.is-water{background:#e3f0fb;color:#1a5fa0}
+.trk-care-type.is-feed{background:#fdf1dc;color:#8a5a00}
+.trk-care-type.is-rest{background:#eceaf8;color:#4b3f9b}
+.trk-care-main{display:grid;min-width:0}
+.trk-care-main small{color:#5d6d66;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trk-reports li{display:grid;gap:4px;padding:12px 0;border-top:1px solid #e6ece9}
+.trk-reports li:first-child{border-top:0}
+.trk-reports li.is-attention strong{color:#b3261e}
+.trk-reports p{margin:0;font-size:13px}
+.trk-report-photos{display:flex;flex-wrap:wrap;gap:8px}
+.trk-report-photos img{width:96px;height:72px;object-fit:cover;border-radius:8px}
+@media (max-width:640px){.trk-care-list li{grid-template-columns:1fr;gap:4px}}
+
+/* Customer: theo dõi hành trình kiểu trang đơn hàng thương mại điện tử */
+.trk-journey-head h2{margin:4px 0 18px;font-size:22px;font-weight:700;color:#0c3e47}
+.trk-journey-head h2.is-done{color:#16856f}
+.trk-journey-code{margin:0;font-size:12px;color:#74827b}
+.trk-journey-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.trk-journey-steps li{position:relative;display:grid;justify-items:center;gap:8px;text-align:center;font-size:12px;color:#93a29c}
+.trk-journey-steps li::before{content:'';position:absolute;top:11px;left:-50%;width:100%;height:4px;background:#e2ebe7;z-index:0}
+.trk-journey-steps li:first-child::before{display:none}
+.trk-journey-steps li.is-past::before,.trk-journey-steps li.is-current::before{background:#bfe6dc}
+.trk-journey-dot{position:relative;z-index:1;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:4px solid #fff;background:#d5e0dc;color:#fff;font-size:13px;font-weight:700}
+.trk-journey-steps li.is-past .trk-journey-dot{background:#16856f}
+.trk-journey-steps li.is-current .trk-journey-dot{width:30px;height:30px;margin-top:-2px;background:#16856f;box-shadow:0 0 0 4px #c9ece3}
+.trk-journey-steps li.is-past,.trk-journey-steps li.is-current{color:#2d4a40}
+.trk-journey-steps li.is-current{color:#16856f;font-weight:700}
+.trk-events{list-style:none;margin:8px 0 0;padding:0}
+.trk-events li{position:relative;display:grid;grid-template-columns:84px 24px minmax(0,1fr);gap:8px;padding:0 0 22px;color:#9aa8a2}
+.trk-events li::before{content:'';position:absolute;left:calc(84px + 8px + 11px);top:14px;bottom:-4px;width:2px;background:#dfe7e3}
+.trk-events li:last-child::before{display:none}
+.trk-events time{display:grid;justify-items:end;font-size:12px;line-height:1.4}
+.trk-event-dot{position:relative;z-index:1;justify-self:center;margin-top:5px;width:10px;height:10px;border-radius:50%;background:#c4cfca}
+.trk-events strong{display:block;font-size:15px;font-weight:500;line-height:1.4}
+.trk-events p{margin:2px 0 0;font-size:13px}
+.trk-events li.is-latest{color:#16856f}
+.trk-events li.is-latest time{color:#173a40}
+.trk-events li.is-latest .trk-event-dot{width:12px;height:12px;margin-top:4px;background:#16856f;box-shadow:0 0 0 4px #d3efe7}
+.trk-events li.is-latest strong{font-weight:700}
+.trk-events li.is-latest p{color:#3e6b5f}
+@media (max-width:640px){.trk-journey-steps li{font-size:10px}.trk-events li{grid-template-columns:64px 20px minmax(0,1fr)}.trk-events li::before{left:calc(64px + 8px + 9px)}}
+
+.trk-care-photos{margin-top:6px}
+.trk-care-photos .trk-thumb{width:96px;height:72px}
+.trk-journey-border{margin:4px 0 0;padding:6px 10px;border-radius:8px;background:#efe9fb;color:#4b2f86;font-weight:600;font-size:13px}
+/* Bản đồ lớn ở trang Theo dõi hành trình của khách */
+.trk-map-panel .customer-trip-map { margin: 0; border-radius: 14px; }
+.trk-map-panel .customer-trip-map > span { font-size: 13px; padding: 8px 4px 0; text-align: left; }
+.trk-map-panel .customer-trip-map-status { font-weight: 600; color: #19454b; }

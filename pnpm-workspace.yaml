@@ -1,8 +1,3 @@
 packages:
   - "apps/*"
   - "packages/*"
-
-# Gói nào được chạy script cài đặt: esbuild (Vite cần) được phép; @scarf/scarf (thống kê của Swagger UI) bị chặn
-allowBuilds:
-  esbuild: true
-  "@scarf/scarf": false

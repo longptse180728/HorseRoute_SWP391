@@ -1,10 +1,14 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "types": ["node"],
-    "noEmit": true
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "paths": { "@/*": ["./src/*"] },
+    "declaration": false,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "strictPropertyInitialization": false,
+    "incremental": true
   },
-  "include": ["src", "test"]
+  "include": ["src"]
 }

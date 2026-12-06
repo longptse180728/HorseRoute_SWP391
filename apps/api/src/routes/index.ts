@@ -1,0 +1,51 @@
+import { customerRoutes } from '../features/customer/customer.routes';
+import { specialistRoutes } from '../features/specialist/specialist.routes';
+import { tripsRoutes } from '../features/trips/trips.routes';
+import { Router } from 'express';
+import { Services } from '../shared/config/services';
+import { TokenService } from '../shared/utils/jwt.util';
+import { Role } from '@my-project/shared';
+import { authenticate, authorize } from '../shared/middlewares/auth.middleware';
+import { AUTH_REQUEST_LIMIT, TRACKMAP_PATH, USER_REQUEST_LIMIT, createRateLimiter, createUserRateLimiter } from '../shared/middlewares/rateLimiter.middleware';
+import { authRoutes } from '../features/auth/auth.routes';
+import { healthRoutes } from '../features/health/health.routes';
+import { usersRoutes } from '../features/users/users.routes';
+import { ordersRoutes } from '../features/orders/orders.routes';
+import { documentsRoutes } from '../features/documents/documents.routes';
+import { notificationsRoutes } from '../features/notifications/notifications.routes';
+import { vehiclesRoutes } from '../features/vehicles/vehicles.routes';
+import { locationsRoutes } from '../features/locations/locations.routes';
+import { trackingRoutes } from '../features/tracking/tracking.routes';
+import { publicPricingRoutes, managerPricingRoutes } from '../features/pricing/pricing.routes';
+import { managerRoutes } from '../features/manager/manager.routes';
+import { paymentsRoutes } from '../features/payments/payments.routes';
+import { mapsRoutes } from '../features/trips/maps.routes';
+import { accountsRoutes } from '../features/accounts/accounts.routes';
+
+export function apiRoutes(services: Services, tokens: TokenService, userRequestLimit = USER_REQUEST_LIMIT) {
+  const router = Router();
+  router.use('/auth', createRateLimiter(AUTH_REQUEST_LIMIT), authRoutes(services.auth));
+  router.use('/health', healthRoutes(services.health));
+  router.use('/pricing', publicPricingRoutes(services.pricing));
+  router.get('/payments/vnpay/ipn', async(req,res)=>{try{res.json(await services.payments.vnpayIpn(req.query));}catch{res.json({RspCode:'99',Message:'Unable to process'});}});
+  // Every route below this boundary is authenticated by default.
+  router.use(authenticate(services.users, tokens));
+  router.use(createUserRateLimiter(userRequestLimit, { skip: req => TRACKMAP_PATH.test(req.path) }));
+  router.use('/customer', customerRoutes(services.customer));
+  router.use('/specialist', specialistRoutes(services.specialist));
+  router.use('/users', usersRoutes(services.users));
+  router.use('/orders', ordersRoutes(services.orders));
+  router.use('/documents', documentsRoutes(services.documents));
+  router.use('/trips', tripsRoutes(services.trips));
+  router.use('/maps', mapsRoutes());
+  router.use('/vehicles', vehiclesRoutes(services.vehicles));
+  router.use('/locations', locationsRoutes(services.locations));
+  router.use('/tracking', trackingRoutes(services.tracking));
+  router.use('/notifications', notificationsRoutes(services.notifications));
+  router.use('/payments', paymentsRoutes(services.payments));
+  router.use('/manager/pricing', managerPricingRoutes(services.pricing));
+  router.use('/manager', managerRoutes(services.manager));
+  router.use('/admin/accounts', accountsRoutes(services.accounts));
+  router.get('/admin/revenue', authorize(Role.ADMIN), async (req, res) => { res.json(await services.manager.revenue(req.account, req.query)); });
+  return router;
+}
