@@ -1,24 +1,27 @@
-# MySQL cho lúc phát triển: `pnpm dev:infra` (bật), `pnpm dev:infra:down` (tắt, giữ dữ liệu).
-# Xóa hẳn dữ liệu: docker compose -f docker-compose.dev.yml down -v
+# MySQL và Redis cho lúc phát triển. Bật: pnpm dev:infra. Tắt (giữ dữ liệu): docker compose -f docker-compose.dev.yml down
+# MySQL 8.4 cùng phiên bản với DB cũ trên Aiven, để nạp file wdp_full.sql không lỗi.
 services:
-  db:
+  mysql:
     image: mysql:8.4
-    container_name: horseroute-mysql-dev
+    container_name: horseroute-mysql
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
-      MYSQL_DATABASE: ${DB_NAME:-horseroute}
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: wdp
       TZ: UTC
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
-    ports:
-      - "${DB_PORT:-3306}:3306"
-    volumes:
-      - mysql_dev:/var/lib/mysql
+    ports: ["3306:3306"]
+    volumes: [mysql_data:/var/lib/mysql]
     healthcheck:
-      test: ["CMD-SHELL", "mysql -uroot -p$$MYSQL_ROOT_PASSWORD -e 'SELECT 1' $$MYSQL_DATABASE"]
+      test: ["CMD-SHELL", "mysql -uroot -proot -e 'SELECT 1' wdp"]
       interval: 5s
       timeout: 5s
       retries: 30
       start_period: 20s
-
+  redis:
+    image: redis:7-alpine
+    container_name: horseroute-redis
+    ports: ["6379:6379"]
+    volumes: [redis_data:/data]
 volumes:
-  mysql_dev:
+  mysql_data:
+  redis_data:

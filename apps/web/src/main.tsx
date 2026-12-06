@@ -1,19 +1,25 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { ORDER_STATUS_LABELS } from '@horseroute/shared';
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import "antd/dist/reset.css";
+import App from "./App";
+import AntDesignProvider from "./app/providers/AntDesignProvider";
+import { AuthProvider } from "./app/providers/AuthProvider";
+import { queryClient } from "./lib/queryClient";
+import { applyThemeCssVariables } from "./styles/theme-tokens";
+import "./styles/index.css";
 
-// Khung tối thiểu của T0-03. FE-01 thay bằng Ant Design, theme token, Router.
-function App() {
-  return (
-    <main style={{ fontFamily: 'system-ui', padding: 24 }}>
-      <h1>HorseRoute</h1>
-      <p>Khung web đã chạy. Trạng thái đơn đầu tiên: {ORDER_STATUS_LABELS.DRAFT}</p>
-    </main>
-  );
-}
+applyThemeCssVariables();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+const router = createBrowserRouter([{ path: "*", element: <AuthProvider><App /></AuthProvider> }]);
+
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <AntDesignProvider>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </AntDesignProvider>
+  </React.StrictMode>,
 );

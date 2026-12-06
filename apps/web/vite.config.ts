@@ -1,14 +1,11 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   plugins: [react()],
-  server: {
-    port: 5173,
-    // Lúc phát triển, web gọi /api và /socket.io cùng gốc; Vite chuyển sang API ở cổng 3000 (giống Nginx khi chạy Docker).
-    proxy: {
-      '/api': 'http://localhost:3000',
-      '/socket.io': { target: 'http://localhost:3000', ws: true },
-    },
-  },
+  server: { port: 5173 },
+  // Read workspace source directly: avoid stale pre-bundled CommonJS exports in dev.
+  resolve: { alias: { '@my-project/shared': fileURLToPath(new URL('../../packages/shared/src/index.ts', import.meta.url)) } },
+  optimizeDeps: { exclude: ['@my-project/shared'] },
 });

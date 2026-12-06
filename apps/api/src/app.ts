@@ -1,44 +1,36 @@
+import 'reflect-metadata';
+import express from 'express';
+import helmet from 'helmet';
 import compression from 'compression';
 import cors from 'cors';
-import express, { Router } from 'express';
-import helmet from 'helmet';
-import type { Pool } from 'mysql2/promise';
-import type { Env } from './config/env.js';
-import { errorHandler, notFoundHandler } from './middlewares/error.js';
-import { requestContext } from './middlewares/request.js';
-
-export type AppDeps = {
-  env: Pick<Env, 'CORS_ORIGIN' | 'NODE_ENV'>;
-  pool: Pool;
-  /** Gắn thêm router của các module vào /api/v1 (dùng trong test và khi khởi tạo module). */
-  mount?: (api: Router) => void;
-};
-
-/** Tạo ứng dụng Express. Tách khỏi index.ts để test bằng Supertest không cần mở cổng. */
-export function createApp({ env, pool, mount }: AppDeps) {
+import swaggerUi from 'swagger-ui-express';
+import { Services } from './shared/config/services';
+import { TokenService } from './shared/utils/jwt.util';
+import { apiRoutes } from './routes';
+import { createRateLimiter, IP_REQUEST_LIMIT, TRACKMAP_PATH } from './shared/middlewares/rateLimiter.middleware';
+import { errorHandler } from './shared/middlewares/error.middleware';
+import { NotFoundException } from './shared/core/error.response';
+import { openApiDocument } from './shared/config/openapi';
+import { requestContext } from './shared/middlewares/request.middleware';
+export function createApp(options: { services: Services; tokens: TokenService; corsOrigin: string; production?: boolean; requestLimit?: number; userRequestLimit?: number }) {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // đứng sau Nginx: lấy đúng IP người dùng cho rate limit (BE-07)
-  app.use(helmet());
-  app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((s) => s.trim()), credentials: true }));
-  app.use(compression());
+  if (options.production || process.env.VERCEL) {
+    app.set('trust proxy', 1);
+  }
   app.use(requestContext);
+  app.use(helmet());
+  app.use(compression());
+  app.use(cors({ origin: options.corsOrigin.split(',').map(value => value.trim()).filter(Boolean), credentials: true, exposedHeaders: ['X-Request-ID'] }));
   app.use(express.json({ limit: '1mb' }));
-
-  const api = Router();
-  api.get('/health', async (_req, res) => {
-    let db: 'ok' | 'down' = 'ok';
-    try {
-      await pool.query('SELECT 1');
-    } catch {
-      db = 'down';
-    }
-    res.status(db === 'ok' ? 200 : 503).json({ status: db === 'ok' ? 'ok' : 'degraded', db });
-  });
-  mount?.(api);
-  app.use('/api/v1', api);
-
-  app.use(notFoundHandler);
+  // Bản đồ/GPS có limiter riêng theo người dùng (tracking.routes.ts), không tính vào giới hạn chung theo IP.
+  app.use('/api/v1', createRateLimiter(options.requestLimit ?? IP_REQUEST_LIMIT, { skip: req => TRACKMAP_PATH.test(req.path) }), apiRoutes(options.services, options.tokens, options.userRequestLimit));
+  if (!options.production) {
+    app.get('/docs-json', (_req, res) => { res.json(openApiDocument); });
+    app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+  }
+  app.use((_req, _res, next) => next(new NotFoundException('Not Found')));
   app.use(errorHandler);
   return app;
 }
+

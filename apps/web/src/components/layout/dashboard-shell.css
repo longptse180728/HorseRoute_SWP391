@@ -1,0 +1,24 @@
+/* Shared frame only: feature layouts keep their own styles. */
+.portal-dashboard .portal-main { width: 100%; padding: clamp(16px, 3vw, 40px); }
+.portal-dashboard .portal-topbar { min-height: 88px; height: auto; padding: 16px clamp(14px, 3vw, 38px); }
+.portal-dashboard .portal-breadcrumb { min-width: 0; overflow-wrap: anywhere; }
+.portal-dashboard .portal-page-heading > div { min-width: 0; }
+.portal-dashboard .portal-footer { flex-wrap: wrap; overflow-wrap: anywhere; }
+.portal-dashboard .portal-menu { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+.portal-dashboard .account-menu { min-width: 0; flex-shrink: 1; }
+.portal-dashboard .account-menu-identity { min-width: 0; }
+.portal-dashboard .portal-sidebar nav button { overflow-wrap: anywhere; }
+.portal-dashboard .portal-sidebar nav button > span { flex-shrink: 0; }
+@media (max-width: 767px) {
+  .portal-dashboard { display: block; }
+  .portal-dashboard .portal-sidebar { display: none; width: 100%; height: auto; position: static; padding: 24px; }
+  .portal-dashboard .portal-sidebar.is-open { display: flex; }
+  .portal-dashboard .portal-sidebar nav { grid-template-columns: 1fr; }
+  .portal-dashboard .portal-sidebar-bottom { display: none; }
+  .portal-dashboard .portal-role { margin: 20px 10px 12px; }
+  .portal-dashboard .portal-menu { display: block; }
+  .portal-dashboard .portal-breadcrumb { display: none; }
+  .portal-dashboard .portal-topbar { min-height: 74px; padding: 10px 14px; gap: 8px; }
+  .portal-dashboard .account-menu { max-width: calc(100% - 52px); }
+  .portal-dashboard .account-menu-identity { max-width: 180px; }
+}

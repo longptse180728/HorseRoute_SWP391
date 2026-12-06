@@ -1,0 +1,119 @@
+/* Khung Driver/Escort theo Figma "Vận chuyển ngựa" (D1/D1b). Bảng màu teal/gold của thiết kế chỉ dùng trong .drs,
+   các vai trò khác giữ DashboardShell và màu theme-tokens. */
+.drs {
+  --drs-navy: #0b3b42; --drs-navy2: #14606a; --drs-gold: #f4b942; --drs-gold-hover: #e9ab2c; --drs-brown: #2b1a00;
+  --drs-mint: #b2d2d2; --drs-nav-text: #dbf0f0; --drs-bg: #f6faf9; --drs-card: #fff; --drs-line: #d8e6e6;
+  --drs-muted: #546d71; --drs-ink: #0d2a2e; --drs-soft: #e7f1f1; --drs-red: #dc2626; --drs-red-bg: #fef2f2;
+  --drs-red-soft: #fee2e2; --drs-red-text: #b91c1c; --drs-orange: #ea580c; --drs-yellow: #ca8a04;
+  --drv-map-h: clamp(380px, calc(100svh - 300px), 1000px);
+  --drs-green: #166534; --drs-green-bg: #dcfce7; --drs-radius: 12px; --drs-radius-card: 20px;
+  /* Màu bản đồ lộ trình (Figma D1/D1b: nền đất, nước, đường, tuyến); đọc bởi trackmap/driver-map-theme.ts */
+  --drs-map-land: #e2efe8; --drs-map-water: #c9e3ec; --drs-map-park: #d3e9d9; --drs-map-road: #ffffff; --drs-map-road-major: #fbf8ec;
+  --drs-map-road-case: #cddbd4; --drs-map-label: #546d71; --drs-map-label-faint: #8fa3a6; --drs-route-rest: #f7d98b; --drs-route-done: #d18e12; --drs-route-halo: #0b3b42; --drs-map-end: #16a34a;
+  display: flex; min-height: 100svh; background: var(--drs-bg); color: var(--drs-ink);
+  font-family: var(--font-sans, "Segoe UI", Arial, sans-serif); font-size: 14px;
+}
+.drs h1, .drs h2, .drs h3 { font-family: inherit; letter-spacing: normal; margin: 0; color: var(--drs-ink); }
+.drs p { margin: 0; line-height: normal; }
+/* Rule toàn cục `input { display:block; margin; padding }` làm vỡ input của antd. */
+.drs .ant-input { margin: 0; padding: 0; border: 0; background: transparent; }
+.drs .ant-checkbox-input { margin: 0; }
+.drs-skip { position: fixed; left: 15px; top: -100px; z-index: 50; background: #fff; padding: 15px; }
+.drs-skip:focus { top: 15px; }
+
+/* Sidebar: nền kéo hết chiều cao trang; phần nội dung sticky cao đúng 100vh, cuộn riêng khi dài, thẻ user nằm đáy. */
+.drs-sidebar {
+  width: 264px; flex-shrink: 0; align-self: stretch;
+  background: linear-gradient(105deg, var(--drs-navy) 0%, var(--drs-navy2) 83%); color: #fff;
+}
+.drs-sidebar-inner {
+  position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 8px; padding: 28px 18px;
+}
+.drs-sidebar-inner > * { flex-shrink: 0; }
+.drs-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; font-size: 19px; font-weight: 800; white-space: nowrap; }
+.drs-brand > span, .drs-avatar {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+  background: var(--drs-gold); color: var(--drs-navy); font-size: 18px; font-weight: 800;
+}
+.drs-role {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px;
+  background: rgb(244 185 66 / 14%); color: var(--drs-gold); font-size: 12px; font-weight: 700;
+}
+.drs-nav-label { padding: 18px 8px 6px; font-size: 11px; font-weight: 700; letter-spacing: .88px; color: var(--drs-mint); }
+.drs-sidebar nav { display: grid; gap: 8px; }
+.drs-sidebar nav button {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: var(--drs-radius);
+  background: none; color: var(--drs-nav-text); font-size: 15px; font-weight: 500; text-align: left;
+}
+.drs-sidebar nav button > span { display: inline-flex; font-size: 20px; }
+.drs-sidebar nav button:hover { background: rgb(255 255 255 / 8%); }
+.drs-sidebar nav button[aria-current=page] { background: var(--drs-gold); color: var(--drs-brown); font-weight: 700; }
+.drs-user {
+  margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: rgb(255 255 255 / 6%);
+}
+.drs-avatar { width: 36px; height: 36px; border-radius: 18px; font-size: 15px; }
+.drs-user-name { flex: 1; min-width: 0; display: grid; }
+.drs-user-name strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drs-user-name small { font-size: 12px; color: var(--drs-mint); }
+.drs .drs-logout { color: #fff; font-size: 18px; }
+.drs .drs-logout:hover { color: var(--drs-gold) !important; background: rgb(255 255 255 / 8%) !important; }
+
+/* Topbar */
+.drs-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 28px 20px; outline: none; }
+.drs-topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; min-height: 44px; }
+.drs-heading { display: grid; gap: 0; min-width: 0; }
+.drs-breadcrumb { font-size: 12px; color: var(--drs-muted); }
+.drs-breadcrumb span { padding: 0 8px; }
+.drs-heading h1 { font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -.4px; }
+/* Mô tả dưới tiêu đề bỏ để nhường chỗ cho bản đồ (UI-1); vẫn có trong DOM cho trình đọc màn hình. */
+.drs-heading:not(.is-described) > p:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.drs-heading.is-described > p:last-child { margin-top: 2px; font-size: 14px; color: var(--drs-muted); }
+.drs-tools { display: flex; align-items: center; gap: 12px; }
+.drs .drs-search { width: 280px; height: 40px; padding: 0 14px; border-color: var(--drs-line); border-radius: var(--drs-radius); }
+.drs .drs-search .ant-input-prefix { margin-right: 10px; color: var(--drs-muted); font-size: 16px; }
+.drs .drs-tool {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-width: 40px;
+  border: 1px solid var(--drs-line); border-radius: var(--drs-radius); background: var(--drs-card); color: var(--drs-ink);
+}
+.drs .drs-tool .anticon { font-size: 18px; }
+.drs-date { padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.drs-date .anticon { color: var(--drs-navy2); }
+
+@media (max-width: 1100px) {
+  .drs-sidebar { width: 220px; }
+  .drs-main { padding: 14px 20px 20px; }
+  .drs .drs-search { width: 200px; }
+}
+@media (max-width: 860px) {
+  .drs { flex-direction: column; }
+  .drs-sidebar { width: 100%; }
+  .drs-sidebar-inner { position: static; height: auto; overflow: visible; }
+  .drs-sidebar nav { grid-template-columns: 1fr 1fr; }
+  .drs-user { margin-top: 8px; }
+  .drs-tools { flex-wrap: wrap; }
+  .drs-main { padding: 20px 16px 32px; }
+}
+
+/* UI-2: thông báo nổi (antd notification, render ở body nên không dùng biến của .drs) */
+.drv-toast.ant-notification-notice { width: 360px; max-width: calc(100vw - 32px); padding: 14px 16px; border-radius: 14px; box-shadow: 0 8px 28px rgb(11 59 66 / 18%); }
+.drv-toast .ant-notification-notice-message { margin-bottom: 0; font-size: 14px; font-weight: 700; color: #0d2a2e; }
+.drv-toast .ant-notification-notice-description { margin-top: 4px; font-size: 13px; color: #0d2a2e; }
+.drv-toast.is-alert { background: #fffbeb; border-left: 4px solid #ca8a04; }
+.drv-toast-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.drv-toast-more { display: block; margin-top: 6px; padding: 0; border: 0; background: none; color: #14606a; font-size: 13px; font-weight: 600; cursor: pointer; }
+.drv-toast-more:hover { text-decoration: underline; }
+.drv-toast-meta { display: block; margin-top: 4px; color: #546d71; }
+.drv-toast-ok { color: #16a34a; }
+.drv-toast-info { color: #14606a; }
+.drv-toast-warn { color: #ca8a04; }
+
+/* Danh sách cảnh báo điều phối chưa đóng (drawer chuông) */
+.drv-alert-list { margin-bottom: 16px; padding: 14px 16px; border: 1px solid #f0dca8; border-left: 4px solid #ca8a04; border-radius: 14px; background: #fffbeb; }
+.drv-alert-list h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.drv-alert-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.drv-alert-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid #f0dca8; }
+.drv-alert-list li:first-child { padding-top: 0; border-top: 0; }
+.drv-alert-list li > div { display: grid; gap: 2px; min-width: 0; }
+.drv-alert-text { font-size: 14px; overflow-wrap: anywhere; }
+.drv-alert-list small { font-size: 12px; color: #546d71; }

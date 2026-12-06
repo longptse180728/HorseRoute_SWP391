@@ -1,6 +1,0 @@
-# Mọi file văn bản lưu xuống dòng LF trong repo (script, SQL, Dockerfile chạy trên Linux)
-* text=auto eol=lf
-*.png binary
-*.jpg binary
-*.pdf binary
-*.mwb binary
