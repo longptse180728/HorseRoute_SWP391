@@ -1,32 +1,30 @@
-# Thư viện, bản build
-node_modules/
-dist/
-build/
-coverage/
-*.tsbuildinfo
-
-# Bí mật và cấu hình máy
+node_modules
+.reference/
+dist
 .env
-.env.*
-!.env.example
+*.log
+.DS_Store
+firebase-service-account.json
+*.tsbuildinfo
+test-results/
+
+**/var/private-documents/
+
+
+# Cấu hình API demo cục bộ (có mật khẩu DB demo)
+.env.demo
+
+# C4: tệp cá nhân, tạm và sinh tự động không đưa lên git
+.idea/
+__pycache__/
+*.pyc
+# Dự án dùng pnpm (pnpm-lock.yaml); app mobile giữ apps/mobile/package-lock.json riêng
+/package-lock.json
+# Bản sao DB có dữ liệu thật: KHÔNG đưa lên git, gửi riêng trong nhóm
+backups/
+db_export/
+wdp_full.sql
+*.dump.sql
+# Chứng chỉ, khóa
 *.pem
 *.key
-
-# File tải lên, dữ liệu chạy thử
-var/
-uploads/
-backups/
-test-results/
-playwright-report/
-
-# Công cụ, hệ điều hành
-.idea/
-.vscode/*
-!.vscode/extensions.json
-.DS_Store
-Thumbs.db
-*.log
-
-# Không thuộc mã nguồn dự án (landing page và skill thiết kế nằm ngoài repo)
-landing/
-.claude/

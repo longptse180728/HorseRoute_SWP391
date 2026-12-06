@@ -1,0 +1,9 @@
+{
+  "watch": [
+    "src",
+    "../../packages/shared/dist"
+  ],
+  "ext": "ts,js,json",
+  "exec": "ts-node --files src/index.ts",
+  "signal": "SIGTERM"
+}

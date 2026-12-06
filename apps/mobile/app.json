@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "HorseRoute",
+    "slug": "horseroute-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "vn.horseroute.mobile",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "vn.horseroute.mobile",
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Chọn ảnh ngựa hoặc ảnh sự cố để đính kèm báo cáo.",
+          "cameraPermission": "Chụp ảnh ngựa hoặc sự cố khi bạn tạo báo cáo.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "HorseRoute gửi vị trí xe cho điều phối trong lúc chuyến đang chạy, kể cả khi tắt màn hình. Giao xong là tự tắt.",
+          "locationWhenInUsePermission": "HorseRoute dùng vị trí để ghi chỗ xảy ra sự cố và gửi vị trí xe khi chuyến đang chạy.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      "expo-status-bar"
+    ]
+  }
+}
