@@ -155,7 +155,7 @@ Kết quả phải là **42**.
 pnpm db:setup
 ```
 
-Lệnh chạy những migration trong code mà DB của bạn chưa có. Lần đầu sau khi nạp `wdp_full.sql` thường in `đã chạy 0 migration mới`. Chạy lại bao nhiêu lần cũng an toàn.
+Lệnh chạy những migration trong code mà DB của bạn chưa có, rồi in tên từng migration vừa chạy (lần đầu sau khi nạp `wdp_full.sql` hiện có 1: `CrewLicenses1800000096000`). Lần sau không có gì mới thì in `đã chạy 0 migration mới`. Chạy lại bao nhiêu lần cũng an toàn.
 
 ## Phần 9. Chạy API và web
 
