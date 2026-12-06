@@ -1,0 +1,312 @@
+[
+  {
+    "name": "Banteay Meanchey",
+    "wards": [
+      "Malai",
+      "Mongkol Borei",
+      "Ou Chrov",
+      "Phnom Srok",
+      "Poipet",
+      "Preah Netr Preah",
+      "Serei Saophoan",
+      "Thma Puok"
+    ]
+  },
+  {
+    "name": "Battambang",
+    "wards": [
+      "Banan",
+      "Battambang",
+      "Bavel",
+      "Ek Phnom",
+      "Moung Ruessei",
+      "Rotonak Mondol",
+      "Sangkae",
+      "Thma Koul"
+    ]
+  },
+  {
+    "name": "Kampong Cham",
+    "wards": [
+      "Batheay",
+      "Chamkar Leu",
+      "Cheung Prey",
+      "Kampong Cham",
+      "Kampong Siem",
+      "Kang Meas",
+      "Prey Chhor",
+      "Srei Santhor",
+      "Stueng Trang"
+    ]
+  },
+  {
+    "name": "Kampong Chhnang",
+    "wards": [
+      "Baribour",
+      "Chol Kiri",
+      "Kampong Chhnang",
+      "Kampong Leaeng",
+      "Kampong Tralach",
+      "Rolea B'ier",
+      "Sameakki Mean Chey",
+      "Tuek Phos"
+    ]
+  },
+  {
+    "name": "Kampong Speu",
+    "wards": [
+      "Aoral",
+      "Basedth",
+      "Chbar Mon",
+      "Kong Pisei",
+      "Odongk",
+      "Phnom Sruoch",
+      "Samraong Tong",
+      "Thpong"
+    ]
+  },
+  {
+    "name": "Kampong Thom",
+    "wards": [
+      "Baray",
+      "Kampong Svay",
+      "Prasat Balangk",
+      "Prasat Sambour",
+      "Sandan",
+      "Santuk",
+      "Stoung",
+      "Stueng Saen"
+    ]
+  },
+  {
+    "name": "Kampot",
+    "wards": [
+      "Angkor Chey",
+      "Banteay Meas",
+      "Chhuk",
+      "Chum Kiri",
+      "Dang Tong",
+      "Kampong Trach",
+      "Kampot",
+      "Tuek Chhou"
+    ]
+  },
+  {
+    "name": "Kandal",
+    "wards": [
+      "Angk Snuol",
+      "Kandal Stueng",
+      "Khsach Kandal",
+      "Kien Svay",
+      "Koh Thum",
+      "Leuk Daek",
+      "Lvea Aem",
+      "Mukh Kampul",
+      "Ponhea Lueu",
+      "S'ang",
+      "Ta Khmau"
+    ]
+  },
+  {
+    "name": "Kep",
+    "wards": [
+      "Damnak Chang'aeur",
+      "Kep"
+    ]
+  },
+  {
+    "name": "Koh Kong",
+    "wards": [
+      "Botum Sakor",
+      "Khemara Phoumin",
+      "Kiri Sakor",
+      "Koh Kong",
+      "Mondol Seima",
+      "Srae Ambel",
+      "Thma Bang"
+    ]
+  },
+  {
+    "name": "Kratie",
+    "wards": [
+      "Chhloung",
+      "Kratie",
+      "Prek Prasab",
+      "Sambour",
+      "Snuol"
+    ]
+  },
+  {
+    "name": "Mondulkiri",
+    "wards": [
+      "Kaev Seima",
+      "Koh Nheaek",
+      "Ou Reang",
+      "Pechr Chenda",
+      "Saen Monourom"
+    ]
+  },
+  {
+    "name": "Oddar Meanchey",
+    "wards": [
+      "Anlong Veaeng",
+      "Banteay Ampil",
+      "Chong Kal",
+      "Samraong",
+      "Trapeang Prasat"
+    ]
+  },
+  {
+    "name": "Pailin",
+    "wards": [
+      "Pailin",
+      "Sala Krau"
+    ]
+  },
+  {
+    "name": "Phnom Penh",
+    "wards": [
+      "Chamkar Mon",
+      "Chbar Ampov",
+      "Chroy Changvar",
+      "Dangkao",
+      "Daun Penh",
+      "Mean Chey",
+      "Pou Senchey",
+      "Prampir Meakkakra",
+      "Prek Pnov",
+      "Russey Keo",
+      "Sen Sok",
+      "Tuol Kouk"
+    ]
+  },
+  {
+    "name": "Preah Sihanouk",
+    "wards": [
+      "Kampong Seila",
+      "Preah Sihanouk",
+      "Prey Nob",
+      "Stueng Hav"
+    ]
+  },
+  {
+    "name": "Preah Vihear",
+    "wards": [
+      "Chey Saen",
+      "Chhaeb",
+      "Choam Ksant",
+      "Kuleaen",
+      "Rovieng",
+      "Sangkum Thmei",
+      "Tbaeng Meanchey"
+    ]
+  },
+  {
+    "name": "Prey Veng",
+    "wards": [
+      "Ba Phnum",
+      "Kamchay Mear",
+      "Kampong Leav",
+      "Kampong Trabaek",
+      "Kanhchriech",
+      "Me Sang",
+      "Pea Reang",
+      "Peam Chor",
+      "Peam Ro",
+      "Preah Sdach",
+      "Svay Antor"
+    ]
+  },
+  {
+    "name": "Pursat",
+    "wards": [
+      "Bakan",
+      "Kandieng",
+      "Krakor",
+      "Phnum Kravanh",
+      "Pursat",
+      "Veal Veaeng"
+    ]
+  },
+  {
+    "name": "Ratanakiri",
+    "wards": [
+      "Andoung Meas",
+      "Banlung",
+      "Bar Kaev",
+      "Koun Mom",
+      "Lumphat",
+      "Ou Chum",
+      "Ou Ya Dav",
+      "Ta Veaeng",
+      "Veun Sai"
+    ]
+  },
+  {
+    "name": "Siem Reap",
+    "wards": [
+      "Angkor Chum",
+      "Angkor Thom",
+      "Banteay Srei",
+      "Chi Kraeng",
+      "Kralanh",
+      "Prasat Bakong",
+      "Puok",
+      "Siem Reap",
+      "Soutr Nikom",
+      "Srei Snam",
+      "Svay Leu",
+      "Varin"
+    ]
+  },
+  {
+    "name": "Stung Treng",
+    "wards": [
+      "Sesan",
+      "Siem Bouk",
+      "Siem Pang",
+      "Stung Treng",
+      "Thala Barivat"
+    ]
+  },
+  {
+    "name": "Svay Rieng",
+    "wards": [
+      "Bavet",
+      "Chantrea",
+      "Kampong Rou",
+      "Romeas Haek",
+      "Rumduol",
+      "Svay Chrum",
+      "Svay Rieng",
+      "Svay Teab"
+    ]
+  },
+  {
+    "name": "Takeo",
+    "wards": [
+      "Angkor Borei",
+      "Bati",
+      "Borei Cholsar",
+      "Daun Keo",
+      "Kiri Vong",
+      "Koh Andaet",
+      "Prey Kabbas",
+      "Samraong",
+      "Tram Kak",
+      "Treang"
+    ]
+  },
+  {
+    "name": "Tbong Khmum",
+    "wards": [
+      "Dambae",
+      "Krouch Chhmar",
+      "Memot",
+      "Ou Reang Ov",
+      "Ponhea Kraek",
+      "Suong",
+      "Tbong Khmum"
+    ]
+  }
+]

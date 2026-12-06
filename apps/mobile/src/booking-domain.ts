@@ -47,7 +47,7 @@ export type BookingData = {
 /** B13: cửa khẩu phía Việt Nam của các hành lang API tự lập lộ trình (apps/api/src/features/trips/border-gates.ts). */
 const BORDER_GATES: Record<string, string[]> = {
   CN: ["Hữu Nghị", "Móng Cái", "Lào Cai", "Tà Lùng", "Thanh Thủy"],
-  TH: ["Lao Bảo", "Cầu Treo", "Mộc Bài"],
+  KH: ["Mộc Bài", "Xa Mát", "Tịnh Biên", "Vĩnh Xương", "Lệ Thanh"],
 };
 /** Cửa khẩu chọn được cho chuyến quốc tế: theo nước không phải Việt Nam ở hai đầu. */
 export function borderGates(sender: string, recipient: string) {
@@ -110,7 +110,7 @@ export const VEHICLES = [
 export const COUNTRY_NAMES: Record<string, string> = {
   VN: "Việt Nam",
   CN: "Trung Quốc",
-  TH: "Thái Lan",
+  KH: "Campuchia",
 };
 export const INSURANCE_GROUPS: [Exclude<Insurance, "NONE">, string][] = [
   ["THOROUGHBRED", "Thoroughbred"],
@@ -228,15 +228,15 @@ export function setTripType(
     },
   };
 }
-/** Chỉ nhận tuyến VN với CN hoặc TH, giống web. */
+/** Chỉ nhận tuyến VN với CN hoặc KH, giống web. */
 export function setRoute(
   draft: BookingDraft,
   from: string,
   to: string,
 ): BookingDraft {
   const allowed =
-    (from === "VN" && ["CN", "TH"].includes(to)) ||
-    (to === "VN" && ["CN", "TH"].includes(from));
+    (from === "VN" && ["CN", "KH"].includes(to)) ||
+    (to === "VN" && ["CN", "KH"].includes(from));
   if (!allowed) return draft;
   return {
     ...draft,

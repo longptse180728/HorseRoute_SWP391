@@ -7,9 +7,9 @@ import type { ReactNode } from 'react';
 import './booking-contacts.css';
 import vietnamLocations from '../../../../../packages/shared/src/data/vietnam-locations.json';
 import chinaLocations from '../../../../../packages/shared/src/data/china-locations.json';
-import thailandLocations from '../../../../../packages/shared/src/data/thailand-locations.json';
+import cambodiaLocations from '../../../../../packages/shared/src/data/cambodia-locations.json';
 import CountryFlag from './CountryFlag';
-const locations:Record<string,{name:string;wards:string[]}[]>={VN:vietnamLocations,CN:chinaLocations,TH:thailandLocations};
+const locations:Record<string,{name:string;wards:string[]}[]>={VN:vietnamLocations,CN:chinaLocations,KH:cambodiaLocations};
 
 export type BookingContact = {name:string;phone:string;address:string;city:string;ward:string;identityNumber:string;country:string};
 type Props = {
@@ -45,7 +45,7 @@ export default function BookingContacts({date,onDate,sender,recipient,onContact,
   const countryControl=(key:'sender'|'recipient')=>{
     const contact=key==='sender'?sender:recipient;
     const title=key==='sender'?'Nước khởi hành *':'Nước đến *';
-    return <Field label={title}>{contact.country==='VN'?<div className="bc-fixed-country">{countryLabel('VN')}</div>:<Select aria-label={title} value={contact.country} options={['CN','TH'].map(code=>({value:code,label:countryLabel(code)}))} onChange={code=>key==='sender'?onRoute(code,'VN'):onRoute('VN',code)}/>}</Field>;
+    return <Field label={title}>{contact.country==='VN'?<div className="bc-fixed-country">{countryLabel('VN')}</div>:<Select aria-label={title} value={contact.country} options={['CN','KH'].map(code=>({value:code,label:countryLabel(code)}))} onChange={code=>key==='sender'?onRoute(code,'VN'):onRoute('VN',code)}/>}</Field>;
   };
   return <div className="booking-contacts">
     <section className="bc-section"><header><h3><CalendarOutlined/> Hành trình & ngày đi</h3></header>

@@ -7,9 +7,9 @@
 export type GateSide = { name: string; country: string; latitude: number; longitude: number };
 export type BorderGate = { code: string; name: string; exit: GateSide; entry: GateSide };
 /** Một hành lang là chuỗi cặp cửa khẩu phải đi qua theo thứ tự để tới nước nhận. */
-export type BorderCorridor = { code: string; name: string; destinationCountry: 'CN' | 'TH'; gates: BorderGate[] };
+export type BorderCorridor = { code: string; name: string; destinationCountry: 'CN' | 'KH'; gates: BorderGate[] };
 
-const VN = 'Việt Nam', CN = 'Trung Quốc', LA = 'Lào', KH = 'Campuchia', TH = 'Thái Lan';
+const VN = 'Việt Nam', CN = 'Trung Quốc', KH = 'Campuchia';
 const gate = (code: string, name: string, exit: GateSide, entry: GateSide): BorderGate => ({ code, name, exit, entry });
 
 export const BORDER_GATES = {
@@ -28,24 +28,21 @@ export const BORDER_GATES = {
   THANH_THUY: gate('THANH_THUY', 'Thanh Thủy – Thiên Bảo',
     { name: 'Cửa khẩu Thanh Thủy (Hà Giang)', country: VN, latitude: 22.9020, longitude: 104.8380 },
     { name: 'Cửa khẩu Thiên Bảo (Vân Nam)', country: CN, latitude: 22.9150, longitude: 104.8450 }),
-  LAO_BAO: gate('LAO_BAO', 'Lao Bảo – Đen Sa Vẳn',
-    { name: 'Cửa khẩu Lao Bảo (Quảng Trị)', country: VN, latitude: 16.6200, longitude: 106.5935 },
-    { name: 'Cửa khẩu Đen Sa Vẳn (Savannakhet)', country: LA, latitude: 16.6230, longitude: 106.5830 }),
-  SAVANNAKHET: gate('SAVANNAKHET', 'Savannakhet – Mukdahan (cầu Hữu Nghị 2)',
-    { name: 'Cửa khẩu Savannakhet (Lào)', country: LA, latitude: 16.6010, longitude: 104.7580 },
-    { name: 'Cửa khẩu Mukdahan (Thái Lan)', country: TH, latitude: 16.5890, longitude: 104.7280 }),
-  CAU_TREO: gate('CAU_TREO', 'Cầu Treo – Nậm Phao',
-    { name: 'Cửa khẩu Cầu Treo (Hà Tĩnh)', country: VN, latitude: 18.3850, longitude: 105.1470 },
-    { name: 'Cửa khẩu Nậm Phao (Bolikhamxay)', country: LA, latitude: 18.3930, longitude: 105.1370 }),
-  THAKHEK: gate('THAKHEK', 'Thakhek – Nakhon Phanom (cầu Hữu Nghị 3)',
-    { name: 'Cửa khẩu Thakhek (Lào)', country: LA, latitude: 17.4380, longitude: 104.7860 },
-    { name: 'Cửa khẩu Nakhon Phanom (Thái Lan)', country: TH, latitude: 17.4430, longitude: 104.7600 }),
   MOC_BAI: gate('MOC_BAI', 'Mộc Bài – Bavet',
     { name: 'Cửa khẩu Mộc Bài (Tây Ninh)', country: VN, latitude: 11.0770, longitude: 106.1490 },
     { name: 'Cửa khẩu Bavet (Svay Rieng)', country: KH, latitude: 11.0830, longitude: 106.1400 }),
-  POIPET: gate('POIPET', 'Poipet – Aranyaprathet',
-    { name: 'Cửa khẩu Poipet (Campuchia)', country: KH, latitude: 13.6595, longitude: 102.5590 },
-    { name: 'Cửa khẩu Aranyaprathet (Thái Lan)', country: TH, latitude: 13.6610, longitude: 102.5480 }),
+  XA_MAT: gate('XA_MAT', 'Xa Mát – Trapeang Phlong',
+    { name: 'Cửa khẩu Xa Mát (Tây Ninh)', country: VN, latitude: 11.6480, longitude: 105.9930 },
+    { name: 'Cửa khẩu Trapeang Phlong (Tbong Khmum)', country: KH, latitude: 11.6560, longitude: 105.9860 }),
+  TINH_BIEN: gate('TINH_BIEN', 'Tịnh Biên – Phnom Den',
+    { name: 'Cửa khẩu Tịnh Biên (An Giang)', country: VN, latitude: 10.6040, longitude: 104.9460 },
+    { name: 'Cửa khẩu Phnom Den (Takeo)', country: KH, latitude: 10.6120, longitude: 104.9380 }),
+  VINH_XUONG: gate('VINH_XUONG', 'Vĩnh Xương – Kaam Samnor',
+    { name: 'Cửa khẩu Vĩnh Xương (An Giang)', country: VN, latitude: 10.9010, longitude: 105.1680 },
+    { name: 'Cửa khẩu Kaam Samnor (Kandal)', country: KH, latitude: 10.9150, longitude: 105.1560 }),
+  LE_THANH: gate('LE_THANH', 'Lệ Thanh – O Yadav',
+    { name: 'Cửa khẩu Lệ Thanh (Gia Lai)', country: VN, latitude: 13.7700, longitude: 107.5350 },
+    { name: 'Cửa khẩu O Yadav (Ratanakiri)', country: KH, latitude: 13.7720, longitude: 107.5150 }),
 } satisfies Record<string, BorderGate>;
 
 const g = BORDER_GATES;
@@ -55,9 +52,11 @@ export const BORDER_CORRIDORS: BorderCorridor[] = [
   { code: 'CN_LAO_CAI', name: 'Qua cửa khẩu Lào Cai', destinationCountry: 'CN', gates: [g.LAO_CAI] },
   { code: 'CN_TA_LUNG', name: 'Qua cửa khẩu Tà Lùng', destinationCountry: 'CN', gates: [g.TA_LUNG] },
   { code: 'CN_THANH_THUY', name: 'Qua cửa khẩu Thanh Thủy', destinationCountry: 'CN', gates: [g.THANH_THUY] },
-  { code: 'TH_R9', name: 'Đường 9 qua Lào: Lao Bảo → Savannakhet – Mukdahan', destinationCountry: 'TH', gates: [g.LAO_BAO, g.SAVANNAKHET] },
-  { code: 'TH_R8', name: 'Đường 8 qua Lào: Cầu Treo → Thakhek – Nakhon Phanom', destinationCountry: 'TH', gates: [g.CAU_TREO, g.THAKHEK] },
-  { code: 'TH_KH', name: 'Qua Campuchia: Mộc Bài → Poipet – Aranyaprathet', destinationCountry: 'TH', gates: [g.MOC_BAI, g.POIPET] },
+  { code: 'KH_MOC_BAI', name: 'Qua cửa khẩu Mộc Bài', destinationCountry: 'KH', gates: [g.MOC_BAI] },
+  { code: 'KH_XA_MAT', name: 'Qua cửa khẩu Xa Mát', destinationCountry: 'KH', gates: [g.XA_MAT] },
+  { code: 'KH_TINH_BIEN', name: 'Qua cửa khẩu Tịnh Biên', destinationCountry: 'KH', gates: [g.TINH_BIEN] },
+  { code: 'KH_VINH_XUONG', name: 'Qua cửa khẩu Vĩnh Xương', destinationCountry: 'KH', gates: [g.VINH_XUONG] },
+  { code: 'KH_LE_THANH', name: 'Qua cửa khẩu Lệ Thanh', destinationCountry: 'KH', gates: [g.LE_THANH] },
 ];
 
 export const corridorsTo = (country: string) => BORDER_CORRIDORS.filter(corridor => corridor.destinationCountry === country);

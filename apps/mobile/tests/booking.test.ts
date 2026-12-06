@@ -52,19 +52,20 @@ test("search ignores Vietnamese marks", () => {
   assert.equal(normalizeSearch(" Hà Nội "), "ha noi");
   assert.equal(normalizeSearch("Đà Lạt"), "da lat");
 });
-test("trip type and route allow only VN with CN or TH, and clear places on change", () => {
+test("trip type and route allow only VN with CN or KH, and clear places on change", () => {
   const d = filled();
   const abroad = setTripType(d, true);
   assert.equal(abroad.booking.sender.country, "VN");
   assert.equal(abroad.booking.sender.city, "Hà Nội");
   assert.equal(abroad.booking.recipient.country, "CN");
   assert.equal(abroad.booking.recipient.city, "");
-  const back = setRoute(abroad, "TH", "VN");
-  assert.equal(back.booking.sender.country, "TH");
+  const back = setRoute(abroad, "KH", "VN");
+  assert.equal(back.booking.sender.country, "KH");
   assert.equal(back.booking.sender.ward, "");
   // Tuyến không hỗ trợ thì giữ nguyên.
-  assert.equal(setRoute(abroad, "CN", "TH"), abroad);
-  assert.equal(setRoute(abroad, "VN", "KH"), abroad);
+  assert.equal(setRoute(abroad, "CN", "KH"), abroad);
+  assert.equal(setRoute(abroad, "VN", "TH"), abroad);
+  assert.equal(setRoute(abroad, "VN", "KH").booking.recipient.country, "KH");
   assert.equal(setTripType(abroad, false).booking.recipient.country, "VN");
 });
 test("vehicle grows to the smallest class that fits, and never shrinks by itself", () => {
@@ -173,7 +174,7 @@ test("B13: đọc thông quan từ booking_details, cửa khẩu theo nước b�
   assert.deepEqual(customsOf('{"customsCode":"TK-1","border":"Hữu Nghị"}'), { customsCode: "TK-1", importPermit: "", border: "Hữu Nghị" });
   assert.deepEqual(customsOf({ importPermit: "GP-2" }), { customsCode: "", importPermit: "GP-2", border: "" });
   assert.deepEqual(customsOf("hỏng"), { customsCode: "", importPermit: "", border: "" });
-  assert.deepEqual(borderGates("VN", "TH"), ["Lao Bảo", "Cầu Treo", "Mộc Bài"]);
+  assert.deepEqual(borderGates("VN", "KH"), ["Mộc Bài", "Xa Mát", "Tịnh Biên", "Vĩnh Xương", "Lệ Thanh"]);
   assert.equal(borderGates("CN", "VN")[0], "Hữu Nghị");
   assert.deepEqual(borderGates("VN", "VN"), []);
   assert.ok(CUSTOMS_EDITABLE.includes("IN_TRANSIT") && !CUSTOMS_EDITABLE.includes("DRAFT"));

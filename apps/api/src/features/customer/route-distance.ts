@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { BadRequestException, ServiceUnavailableException } from '../../shared/core/error.response';
 import { nominatimSearch, photonHealth } from '../../shared/config/nominatim';
-const point = z.object({ country:z.enum(['VN','CN','TH']), city:z.string().trim().min(1).max(100), ward:z.string().trim().max(100) }).strict();
+const point = z.object({ country:z.enum(['VN','CN','KH']), city:z.string().trim().min(1).max(100), ward:z.string().trim().max(100) }).strict();
 export const routeDistanceSchema = z.object({ from:point, to:point }).strict();
 type Point = z.infer<typeof point>;
 type JsonRequest = (url:string) => Promise<any>;

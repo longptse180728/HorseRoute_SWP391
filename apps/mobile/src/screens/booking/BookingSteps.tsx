@@ -66,8 +66,8 @@ type Province = { name: string; wards: string[] };
 const provincesOf = (country: string): Province[] => {
   if (country === "CN")
     return require("../../../../../packages/shared/src/data/china-locations.json");
-  if (country === "TH")
-    return require("../../../../../packages/shared/src/data/thailand-locations.json");
+  if (country === "KH")
+    return require("../../../../../packages/shared/src/data/cambodia-locations.json");
   return require("../../../../../packages/shared/src/data/vietnam-locations.json");
 };
 
@@ -236,7 +236,7 @@ export function TripStep({
         {draft.international ? (
           <>
             <View style={{ flexDirection: "row", gap: 8 }}>
-              {(["CN", "TH"] as const).map((code) => (
+              {(["CN", "KH"] as const).map((code) => (
                 <View key={code} style={{ flex: 1 }}>
                   <Chip
                     compact
