@@ -33,7 +33,7 @@ export const BORDER_GATES = {
     { name: 'Cửa khẩu Bavet (Svay Rieng)', country: KH, latitude: 11.0830, longitude: 106.1400 }),
   XA_MAT: gate('XA_MAT', 'Xa Mát – Trapeang Phlong',
     { name: 'Cửa khẩu Xa Mát (Tây Ninh)', country: VN, latitude: 11.6480, longitude: 105.9930 },
-    { name: 'Cửa khẩu Trapeang Phlong (Tbong Khmum)', country: KH, latitude: 11.6560, longitude: 105.9860 }),
+    { name: 'Cửa khẩu Trapeang Phlong (Tboung Khmum)', country: KH, latitude: 11.6560, longitude: 105.9860 }),
   TINH_BIEN: gate('TINH_BIEN', 'Tịnh Biên – Phnom Den',
     { name: 'Cửa khẩu Tịnh Biên (An Giang)', country: VN, latitude: 10.6040, longitude: 104.9460 },
     { name: 'Cửa khẩu Phnom Den (Takeo)', country: KH, latitude: 10.6120, longitude: 104.9380 }),

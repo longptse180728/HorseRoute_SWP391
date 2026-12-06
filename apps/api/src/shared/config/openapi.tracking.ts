@@ -72,9 +72,9 @@ export const trackingSchemas = {
     paymentCleared: { type: 'boolean', description: 'Đủ điều kiện xác nhận giao ngựa. Không có số tiền.' }, deliveryExceptionReason: nullable({ type: 'string' }),
   }, ['id', 'orderId', 'orderCode', 'orderStatus', 'planStatus', 'plannedDepartureAt', 'plannedArrivalAt', 'crew', 'customer', 'recipient', 'coordinator', 'emergencyHotline', 'vehicles', 'horses', 'legs']),
 
-  MilestoneInput: object({ milestoneType, occurredAt: { ...time, description: 'Không ở tương lai (cho lệch đồng hồ 60 giây); nhập bù tối đa T phút (mặc định 120, cấu hình system_parameters.LEG_BACK); không sớm hơn mốc trước của chặng.' }, queuedAt: { ...time, description: 'Giờ mục vào hàng chờ offline của mobile. Có trường này thì cửa sổ nhập bù là 24 giờ thay vì T phút; thời điểm xảy ra không được sau giờ này.' }, actualRecipientName: { type: 'string', minLength: 2, maxLength: 120, description: 'Chỉ dùng với DELIVERED, khi người khác nhận thay.' }, actualRecipientPhone: { type: 'string', minLength: 8, maxLength: 30, description: 'Cần kèm actualRecipientName.' } }, ['milestoneType', 'occurredAt']),
+  MilestoneInput: object({ milestoneType, occurredAt: { ...time, description: 'Không ở tương lai (cho lệch đồng hồ 60 giây); nhập bù tối đa T phút (mặc định 120, cấu hình system_parameters.LEG_BACK); không sớm hơn mốc trước của chặng.' }, queuedAt: { ...time, description: 'Giờ mục vào hàng chờ offline. Có trường này thì cửa sổ nhập bù là 24 giờ thay vì T phút; thời điểm xảy ra không được sau giờ này.' }, actualRecipientName: { type: 'string', minLength: 2, maxLength: 120, description: 'Chỉ dùng với DELIVERED, khi người khác nhận thay.' }, actualRecipientPhone: { type: 'string', minLength: 8, maxLength: 30, description: 'Cần kèm actualRecipientName.' } }, ['milestoneType', 'occurredAt']),
   MilestoneResult: object({ milestoneId: id, legId: id, milestoneType, legStatus, orderStatus }),
-  CompleteLegInput: object({ occurredAt: time, queuedAt: { ...time, description: 'Giờ mục vào hàng chờ offline của mobile. Có trường này thì cửa sổ nhập bù là 24 giờ thay vì T phút; thời điểm xảy ra không được sau giờ này.' } }),
+  CompleteLegInput: object({ occurredAt: time, queuedAt: { ...time, description: 'Giờ mục vào hàng chờ offline. Có trường này thì cửa sổ nhập bù là 24 giờ thay vì T phút; thời điểm xảy ra không được sau giờ này.' } }),
   LegCompleteResult: object({ legId: id, status: { type: 'string', enum: ['COMPLETED'] } }),
   CorrectLegInput: object({
     status: legStatus,
@@ -143,7 +143,7 @@ export const trackingSchemas = {
     performedAt: time, createdBy: id, createdByName: { type: 'string' }, createdAt: time, correctsActivityId: nullable(id),
   }),
   CareActivityInput: object({
-    queuedAt: { ...time, description: 'Giờ mục vào hàng chờ offline của mobile. Có trường này thì cửa sổ nhập bù là 24 giờ thay vì T phút; thời điểm xảy ra không được sau giờ này.' },
+    queuedAt: { ...time, description: 'Giờ mục vào hàng chờ offline. Có trường này thì cửa sổ nhập bù là 24 giờ thay vì T phút; thời điểm xảy ra không được sau giờ này.' },
     clientRequestId: { type: 'string', minLength: 8, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$', description: 'Mã do máy sinh cho mỗi mục hàng chờ. Gửi lại cùng mã thì trả về bản ghi đã có, không tạo thêm và không thông báo lại.' },
     activityType: { type: 'string', enum: ['FEED', 'WATER', 'REST'] },
     horseId: { ...id, nullable: true, description: 'Bắt buộc với FEED/WATER và phải thuộc đơn của chuyến; null được với REST (cả đoàn).' },

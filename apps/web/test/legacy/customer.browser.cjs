@@ -46,7 +46,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  await page.locator('.ant-select-dropdown:visible').getByText('Campuchia',{exact:true}).click();
  assert.equal(await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).isDisabled(),true);
  await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).nth(1).selectOption('Phnom Penh');
- await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).selectOption('Chamkar Mon');
+ await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).selectOption('Chamka Mon · ចំការមន');
  await page.getByRole('button',{name:'Đảo chiều hành trình',exact:true}).click();
  assert.equal(await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).first().inputValue(),'');
  assert.equal(await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).first().isDisabled(),true);

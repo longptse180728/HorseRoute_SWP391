@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
- * G2 (docs/mobile-design/01-data-inventory.md): hàng chờ trên mobile gửi lại khi mất phản hồi, cùng một mục không được tạo hai bản ghi.
+ * G2: hàng chờ offline gửi lại khi mất phản hồi, cùng một mục không được tạo hai bản ghi.
  * Khóa theo người tạo + mã do máy sinh, giống orders.client_request_id. Dữ liệu cũ để NULL (MySQL cho nhiều NULL trong khóa duy nhất).
  * Re-runnable; down() bỏ cột và khóa, không mất dữ liệu nghiệp vụ.
  */

@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
- * Kế hoạch 10 (docs/mobile-design/10-thanh-toan-mobile-plan.md), mục 7:
+ * Giao hàng khi còn nợ và người nhận thay:
  * - Loại sự cố DELIVERY_ISSUE. Loại này không gắn với hư hại nên damage_target để NULL (cột đã cho phép).
  * - delivery_exceptions: quản lý duyệt cho giao khi còn nợ, điều phối mở cho tài xế. Mỗi đơn tối đa một dòng.
  * - leg_milestones.actual_recipient_*: người nhận thực tế khi người khác nhận thay.

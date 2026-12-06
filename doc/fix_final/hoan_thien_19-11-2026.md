@@ -1,6 +1,6 @@
 # Hoàn thiện 7 mục, 19/11/2026
 
-Nhánh `feat/hoan-thien-19-11-2026` (tạo từ `long` `7608b13`), worktree `.claude/worktrees/beautiful-davinci-56b8f2`. Cập nhật lần cuối sau khi thử trên máy ảo; đã gộp vào `long`, `dev`, `main` theo yêu cầu người dùng.
+Nhánh `feat/hoan-thien-19-11-2026` (tạo từ `long` `7608b13`). Cập nhật lần cuối sau khi thử trên máy ảo; đã gộp vào `long`, `dev`, `main` theo yêu cầu người dùng.
 
 Môi trường thử: MySQL riêng `hr-test-mysql-1911` (cổng 33077, DB `wdp_flow4_demo`), API cổng 3100 với `apps/api/.env.demo` (gitignore, `MAIL_DISABLED=true`, lưu tệp local), web cổng 5190. Không ghi gì lên DB chung Aiven.
 
