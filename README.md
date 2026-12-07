@@ -241,5 +241,3 @@ Làm lại DB từ đầu (xóa hết dữ liệu trên máy mình): `docker com
 ## Tài liệu khác
 
 - Quy trình Git (nhánh `main`, `dev`, nhánh tính năng, PR, review): [CONTRIBUTING.md](CONTRIBUTING.md)
-- README cũ của dự án (Docker đầy đủ, kiểm thử, demo, VNPay): [docs/README-cu.md](docs/README-cu.md)
-- Đánh giá và kế hoạch xử lý lỗi: `docs/danh-gia-hoi-dong-10-11-2026.md`, `docs/ke-hoach-xu-ly-loi-10-11-2026.md`

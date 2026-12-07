@@ -10,7 +10,7 @@ export async function runBrowser(f) {
   const page = await context.newPage();
   const errors=[];page.on('pageerror', e=>errors.push(e.message));
   const root='http://127.0.0.1:5178';
-  const out=new URL('../../../docs/artifacts/coordinator-route-planner-acceptance/',import.meta.url).pathname;
+  const out=new URL('../../../test-results/coordinator-route-planner-acceptance/',import.meta.url).pathname;
   await mkdir(out,{recursive:true});
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const until=async fn=>{for(let i=0;i<80;i++){if(await fn())return;await wait(100);}throw Error('Timed out assertion');};
