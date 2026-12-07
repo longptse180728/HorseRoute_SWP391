@@ -18,9 +18,6 @@ test-results/
 .idea/
 __pycache__/
 *.pyc
-# Cấu hình công cụ cá nhân trong editor, không đưa lên repo
-.claude/
-CLAUDE.md
 # Dự án dùng pnpm (pnpm-lock.yaml)
 /package-lock.json
 # Bản sao DB có dữ liệu thật: KHÔNG đưa lên git, gửi riêng trong nhóm
