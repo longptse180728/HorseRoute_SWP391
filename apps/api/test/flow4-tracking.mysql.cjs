@@ -571,8 +571,12 @@ async function main() {
     assert.equal(incident.attachments.length, 1);
     const [row] = await q('SELECT urgency, status FROM incidents WHERE id=?', [incident.id]);
     assert.deepEqual({ ...row }, { urgency: 'HIGH', status: 'NEW' });
-    const recipients = await q("SELECT recipient_id AS r FROM notifications WHERE event_type='INCIDENT_REPORTED' ORDER BY recipient_id");
-    assert.deepEqual(recipients.map(r => r.r), ['2', '3']);
+    // Quản lý và điều phối viên của chuyến nhận thông báo gắn với SỰ CỐ; khách của đơn và tổ lái còn lại nhận thông báo gắn với ĐƠN.
+    const recipients = await q("SELECT recipient_id AS r FROM notifications WHERE event_type='INCIDENT_REPORTED' AND related_type='INCIDENT' ORDER BY recipient_id");
+    assert.deepEqual(recipients.map(r => r.r), [ids.manager, ids.coordA]);
+    const audience = await q("SELECT recipient_id AS r FROM notifications WHERE event_type='INCIDENT_REPORTED' AND related_type='ORDER' ORDER BY recipient_id + 0");
+    assert.deepEqual(audience.map(r => r.r), [ids.customer, ids.escort]);
+    assert.equal(await count(`SELECT COUNT(*) AS n FROM notifications WHERE event_type='INCIDENT_REPORTED' AND recipient_id=${ids.driver}`), 0, 'người báo sự cố không tự nhận thông báo');
     // Ca D2 đầy đủ: vị trí GPS + mô tả vị trí, 2 ảnh có nhãn (field `captions` lặp theo thứ tự ảnh).
     const located = new FormData();
     for (const [key, value] of Object.entries({ incidentType: 'LONG_TRAFFIC_JAM', description: 'Kẹt xe 40 phút', severity: 'ORANGE', damageTarget: 'VEHICLE', subType: 'ROAD_WORKS', latitude: '18.342100', longitude: '105.905700', locationText: 'Km 742 QL1A, Hà Tĩnh' })) located.set(key, value);

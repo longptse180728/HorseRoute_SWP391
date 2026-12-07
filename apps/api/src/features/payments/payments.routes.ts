@@ -11,7 +11,7 @@ const requireSimulation = () => { if (!simulationEnabled()) throw new NotFoundEx
 export function paymentsRoutes(service: PaymentsService) {
   const router = Router();
 
-  /** Web và mobile đọc để biết hiện nút VNPay hay nút mô phỏng. */
+  /** Web đọc để biết hiện nút VNPay hay nút mô phỏng. */
   router.get('/config', (_req, res) => { res.json({ simulation: simulationEnabled(), vnpay: vnpayConfigured() }); });
 
   router.post('/vnpay', async(req,res)=>{const dto=parse(createPaymentSessionSchema,req.body);res.status(201).json(await service.createVnpay(req.account,dto,req.ip||req.socket.remoteAddress||'127.0.0.1'));});

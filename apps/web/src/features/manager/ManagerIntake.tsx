@@ -28,7 +28,7 @@ export default function ManagerIntake({search,onSearchChange,onRefresh}:{search:
  const searched=orders.filter(o=>`${o.order_code} ${o.customer_name} ${o.origin_address} ${o.destination_address}`.toLocaleLowerCase('vi').includes(search.toLocaleLowerCase('vi')));
  const matches=(o:Row,key:string)=>key==='all'||(key==='international'?o.origin_country!==o.destination_country:key==='domestic'?o.origin_country===o.destination_country:!o.specialist_name);
  const filtered=searched.filter(o=>matches(o,category)).sort((a,b)=>sort==='departure'?(new Date(a.desired_departure_date||'9999-01-01').getTime()-new Date(b.desired_departure_date||'9999-01-01').getTime()):Number(b.id)-Number(a.id));
- const shortPlace=(city:string|undefined,address:string|null|undefined,country:string|null)=>city||address?.split(',').map(p=>p.trim()).filter(Boolean).at(-1)||({VN:'Việt Nam',CN:'Trung Quốc',TH:'Thái Lan'} as Record<string,string>)[country||'']||country||'Chưa có địa chỉ';
+ const shortPlace=(city:string|undefined,address:string|null|undefined,country:string|null)=>city||address?.split(',').map(p=>p.trim()).filter(Boolean).at(-1)||({VN:'Việt Nam',CN:'Trung Quốc',KH:'Campuchia',TH:'Thái Lan'} as Record<string,string>)[country||'']||country||'Chưa có địa chỉ';
  const visibleStages=stages.filter(([id])=>filter==='all'||filter==='active'?!['done','other'].includes(id)||filter==='all':id===filter);
  const shownCount=filtered.filter(o=>visibleStages.some(([id])=>id===intakeStage(o))).length;
  const current=detail?orders.find(o=>String(o.id)===String(detail.id)):null;

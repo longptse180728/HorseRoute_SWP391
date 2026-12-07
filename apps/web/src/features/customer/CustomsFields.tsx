@@ -7,7 +7,7 @@ export type CustomsValue = { customsCode: string; importPermit: string; border: 
 /** Cửa khẩu phía Việt Nam của các hành lang hệ thống tự lập lộ trình (apps/api/src/features/trips/border-gates.ts). */
 const GATES: Record<string, string[]> = {
   CN: ['Hữu Nghị', 'Móng Cái', 'Lào Cai', 'Tà Lùng', 'Thanh Thủy'],
-  TH: ['Lao Bảo', 'Cầu Treo', 'Mộc Bài'],
+  KH: ['Mộc Bài', 'Xa Mát', 'Tịnh Biên', 'Vĩnh Xương', 'Lệ Thanh'],
 };
 export const gatesTo = (country: string) => GATES[country] ?? [];
 

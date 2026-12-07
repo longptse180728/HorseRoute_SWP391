@@ -34,7 +34,7 @@ export type AutoplanSource = {
 };
 export type Precision = 'MANUAL' | 'ADDRESS' | 'WARD' | 'CITY' | 'SEARCH';
 
-const COUNTRY: Record<string, 'VN' | 'CN' | 'TH'> = { vn: 'VN', 'viet nam': 'VN', vietnam: 'VN', cn: 'CN', 'trung quoc': 'CN', china: 'CN', th: 'TH', 'thai lan': 'TH', thailand: 'TH' };
+const COUNTRY: Record<string, 'VN' | 'CN' | 'KH'> = { vn: 'VN', 'viet nam': 'VN', vietnam: 'VN', cn: 'CN', 'trung quoc': 'CN', china: 'CN', kh: 'KH', campuchia: 'KH', cambodia: 'KH' };
 const plain = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 export const countryCode = (...values: (string | null | undefined)[]) => {
   for (const value of values) { const code = value ? COUNTRY[plain(value)] : undefined; if (code) return code; }
@@ -47,7 +47,7 @@ const parseBooking = (value: unknown): { sender?: Contact; recipient?: Contact; 
 
 const distance = new RouteDistanceService();
 /** Tọa độ một đầu tuyến: ưu tiên địa chỉ đầy đủ nếu nằm gần phường/tỉnh trong đơn; không thì lấy tâm phường hoặc tỉnh. */
-async function locateContact(contact: Contact | undefined, fallbackText: string | null, country: 'VN' | 'CN' | 'TH' | null, side: string) {
+async function locateContact(contact: Contact | undefined, fallbackText: string | null, country: 'VN' | 'CN' | 'KH' | null, side: string) {
   let area: { point: LngLat; precision: Precision } | null = null;
   // Phân biệt "không tìm thấy" với "dịch vụ bản đồ không phản hồi" để báo đúng nguyên nhân cho điều phối viên.
   let serviceDown = false;
@@ -101,7 +101,7 @@ async function placeName(latitude: number, longitude: number): Promise<string | 
     return place.length ? place.join(', ').slice(0, 200) : null;
   };
   try {
-    // Tên gốc giữ dấu tiếng Việt; ở Lào, Thái Lan, Trung Quốc tên gốc là chữ bản địa nên lấy tên tiếng Anh.
+    // Tên gốc giữ dấu tiếng Việt; ở Campuchia, Trung Quốc tên gốc là chữ bản địa nên lấy tên tiếng Anh.
     const local = await lookup('default');
     if (!local || LATIN.test(local)) return local;
     // Bản tiếng Anh vẫn có thể còn tên bản địa (làng nhỏ): chỉ giữ phần đọc được, không có thì bỏ tên.
@@ -111,7 +111,7 @@ async function placeName(latitude: number, longitude: number): Promise<string | 
     return latinPlace(await nominatimPlace(latitude, longitude));
   }
 }
-/** Chỉ giữ phần tên đọc được bằng chữ Latin (tên làng nhỏ ở Lào, Thái Lan có thể chỉ có chữ bản địa). */
+/** Chỉ giữ phần tên đọc được bằng chữ Latin (tên làng nhỏ ở Campuchia có thể chỉ có chữ bản địa). */
 function latinPlace(place: string | null) {
   if (!place) return null;
   const latin = place.split(', ').filter(part => LATIN.test(part));

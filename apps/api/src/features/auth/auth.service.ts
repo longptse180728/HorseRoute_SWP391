@@ -36,7 +36,7 @@ export class AuthService {
    throw new UnauthorizedException('Email hoặc mật khẩu không đúng, hoặc tài khoản không hoạt động.');
   }
   if(this.db)await clearFailedLogins(this.db,user.id);
-  // Đúng mật khẩu nhưng chưa xác minh email: báo riêng để web, mobile hiện bước nhập mã.
+  // Đúng mật khẩu nhưng chưa xác minh email: báo riêng để web hiện bước nhập mã.
   if(user.accountStatus==='PENDING'&&user.role===Role.CUSTOMER)throw notVerified();
   if(user.accountStatus!=='ACTIVE')throw new UnauthorizedException('Email hoặc mật khẩu không đúng, hoặc tài khoản không hoạt động.');
   return this.session(user);
