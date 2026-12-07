@@ -1,4 +1,4 @@
-// Thu nhỏ ảnh trước khi tải lên, giống app mobile: cạnh dài tối đa 1600px, JPEG chất lượng 0.8.
+// Thu nhỏ ảnh trước khi tải lên: cạnh dài tối đa 1600px, JPEG chất lượng 0.8.
 // Ảnh chụp từ điện thoại thường 3-5 MB; sau khi thu nhỏ còn vài trăm KB nên lưu hồ sơ nhanh hơn nhiều.
 export const PHOTO_MAX_SIDE = 1600;
 const QUALITY = 0.8;

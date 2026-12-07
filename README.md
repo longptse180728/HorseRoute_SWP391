@@ -12,7 +12,6 @@
 | --- | --- |
 | `apps/api` | Node.js 22, Express 5, TypeORM, MySQL 8.4, Redis, Socket.IO, JWT |
 | `apps/web` | React 18, Vite, Ant Design, MapLibre, Leaflet |
-| `apps/mobile` | Expo (React Native), cài riêng bằng npm, xem `apps/mobile/README.md` |
 | `packages/shared` | Kiểu dữ liệu, trạng thái, công thức tính giá dùng chung |
 
 **Cách nhóm dùng database:** mỗi người một MySQL trên máy mình (chạy bằng Docker). Dữ liệu ban đầu lấy từ file `wdp_full.sql` (bản sao DB cũ, **gửi riêng trong nhóm, không có trên GitHub**). Thay đổi cấu trúc bảng được đồng bộ bằng **migration** trong git: ai đổi cấu trúc thì viết migration và push, người khác `git pull` rồi chạy `pnpm db:setup`.
@@ -242,6 +241,3 @@ Làm lại DB từ đầu (xóa hết dữ liệu trên máy mình): `docker com
 ## Tài liệu khác
 
 - Quy trình Git (nhánh `main`, `dev`, nhánh tính năng, PR, review): [CONTRIBUTING.md](CONTRIBUTING.md)
-- README cũ của dự án (Docker đầy đủ, kiểm thử, demo, VNPay): [docs/README-cu.md](docs/README-cu.md)
-- App mobile: [apps/mobile/README.md](apps/mobile/README.md)
-- Đánh giá và kế hoạch xử lý lỗi: `docs/danh-gia-hoi-dong-10-11-2026.md`, `docs/ke-hoach-xu-ly-loi-10-11-2026.md`

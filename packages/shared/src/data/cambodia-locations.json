@@ -1,0 +1,337 @@
+[
+  {
+    "name": "Banteay Meanchey",
+    "wards": [
+      "Malai · ម៉ាឡៃ",
+      "Mongkol Borey · មង្គលបូរី",
+      "Ou Chrov · អូរជ្រៅ",
+      "Phnom Srok · ភ្នំស្រុក",
+      "Poipet · ប៉ោយប៉ែត",
+      "Preah Net Preah · ព្រះនេត្រព្រះ",
+      "Serei Saophoan · សិរីសោភ័ណ",
+      "Svay Chek · ស្វាយចេក",
+      "Thma Puok · ថ្មពួក"
+    ]
+  },
+  {
+    "name": "Battambang",
+    "wards": [
+      "Aek Phnom · ឯកភ្នំ",
+      "Banan · បាណន់",
+      "Battambang · បាត់ដំបង",
+      "Bavel · បវេល",
+      "Kamrieng · កំរៀង",
+      "Koas Krala · គាស់ក្រឡ",
+      "Moung Ruessei · មោងឫស្សី",
+      "Phnom Proek · ភ្នំព្រឹក",
+      "Rattanak Mondol · រតនមណ្ឌល",
+      "Ruk Kiri · រុក្ខគិរី",
+      "Samlout · សំឡូត",
+      "Sampov Lun · សំពៅលូន",
+      "Sangkae · សង្កែ",
+      "Thma Koul · ថ្មគោល"
+    ]
+  },
+  {
+    "name": "Kampong Cham",
+    "wards": [
+      "Batheay · បាធាយ",
+      "Chamkar Leu · ចំការលើ",
+      "Cheung Prey · ជើងព្រៃ",
+      "Kampong Cham · កំពង់ចាម",
+      "Kampong Siem · កំពង់សៀម",
+      "Kang Meas · កងមាស",
+      "Koh Sotin · កោះសូទិន",
+      "Prey Chho · ព្រៃឈរ",
+      "Srei Santho · ស្រីសន្ធរ",
+      "Stueng Trang · ស្ទឹងត្រង់"
+    ]
+  },
+  {
+    "name": "Kampong Chhnang",
+    "wards": [
+      "Barebo · បរិបូណ៌",
+      "Chol Kiri · ជលគិរី",
+      "Kampong Chhnang · កំពង់ឆ្នាំង",
+      "Kampong Leng · កំពង់លែង",
+      "Kampong Tralach · កំពង់ត្រឡាច",
+      "Rolea P'ie · រលាប្អៀរ",
+      "Samakki Mean Chey · សាមគ្គីមានជ័យ",
+      "Tuek Phos · ទឹកផុស"
+    ]
+  },
+  {
+    "name": "Kampong Speu",
+    "wards": [
+      "Aoral · ឱរ៉ាល់",
+      "Basaet · បរសេដ្ឋ",
+      "Chba Mon · ច្បារមន",
+      "Kong Pisei · គងពិសី",
+      "Phnom Sruoch · ភ្នំស្រួច",
+      "Samakki Muni Chey · សាមគ្គីមុនីជ័យ",
+      "Samraong Tong · សំរោងទង",
+      "Thpong · ថ្ពង",
+      "Udong Mae Chey · ឧដុង្គម៉ែជ័យ"
+    ]
+  },
+  {
+    "name": "Kampong Thom",
+    "wards": [
+      "Baray · បារាយណ៍",
+      "Kampong Svay · កំពង់ស្វាយ",
+      "Prasat Ballang · ប្រាសាទបល្ល័ង្គ",
+      "Prasat Sambo · ប្រាសាទសំបូរ",
+      "Sandan · សណ្ដាន់",
+      "Santuk · សន្ទុក",
+      "Stoung · ស្ទោង",
+      "Stueng Saen · ស្ទឹងសែន",
+      "Tang Kouk · តាំងគោក"
+    ]
+  },
+  {
+    "name": "Kampot",
+    "wards": [
+      "Angkor Chey · អង្គរជ័យ",
+      "Banteay Meas · បន្ទាយមាស",
+      "Bokor · បូកគោ",
+      "Chhuk · ឈូក",
+      "Chum Kiri · ជុំគិរី",
+      "Dang Tong · ដងទង់",
+      "Kampong Trach · កំពង់ត្រាច",
+      "Kampot · កំពត",
+      "Tuek Chhou · ទឹកឈូ"
+    ]
+  },
+  {
+    "name": "Kandal",
+    "wards": [
+      "Angk Snuol · អង្គស្នួល",
+      "Arey Ksat · អរិយក្សត្រ",
+      "Kandal Stueng · កណ្ដាលស្ទឹង",
+      "Khsach Kandal · ខ្សាច់កណ្ដាល",
+      "Kien Svay · កៀនស្វាយ",
+      "Koh Thom · កោះធំ",
+      "Leuk Daek · លើកដែក",
+      "Lvea Aem · ល្វាឯម",
+      "Mukh Kampul · មុខកំពូល",
+      "Ponhea Lueu · ពញាឮ",
+      "S'ang · ស្អាង",
+      "Sampeou Poun · សំពៅពូន",
+      "Ta Khmau · តាខ្មៅ"
+    ]
+  },
+  {
+    "name": "Kep",
+    "wards": [
+      "Damnak Chang'aeu · ដំណាក់ចង្អើរ",
+      "Kep · កែប"
+    ]
+  },
+  {
+    "name": "Koh Kong",
+    "wards": [
+      "Botum Sakor · បុទុមសាគរ",
+      "Khemara Phoumin · ខេមរភូមិន្ទ",
+      "Kiri Sakor · គិរីសាគរ",
+      "Koh Kong · កោះកុង",
+      "Mondol Seima · មណ្ឌលសីមា",
+      "Srae Ambel · ស្រែអំបិល",
+      "Thma Bang · ថ្មបាំង"
+    ]
+  },
+  {
+    "name": "Kratié",
+    "wards": [
+      "Chet Borei · ចិត្របុរី",
+      "Chhloung · ឆ្លូង",
+      "Kracheh · ក្រចេះ",
+      "Ou Krieng Saenchey · អូរគ្រៀងសែនជ័យ",
+      "Prek Prasap · ព្រែកប្រសព្វ",
+      "Sambo · សំបូរ",
+      "Snuol · ស្នួល"
+    ]
+  },
+  {
+    "name": "Mondulkiri",
+    "wards": [
+      "Kaev Seima · កែវសីមា",
+      "Koh Nhek · កោះញែក",
+      "Ou Reang · អូររាំង",
+      "Pech Chreada · ពេជ្រាដា",
+      "Saen Monorum · សែនមនោរម្យ"
+    ]
+  },
+  {
+    "name": "Oddar Meanchey",
+    "wards": [
+      "Anlong Veng · អន្លង់វែង",
+      "Banteay Ampil · បន្ទាយអំពិល",
+      "Chong Kal · ចុងកាល់",
+      "Samraong · សំរោង",
+      "Trapeang Prasat · ត្រពាំងប្រាសាទ"
+    ]
+  },
+  {
+    "name": "Pailin",
+    "wards": [
+      "Pailin · ប៉ៃលិន",
+      "Sala Krau · សាលាក្រៅ"
+    ]
+  },
+  {
+    "name": "Phnom Penh",
+    "wards": [
+      "Beung Kengkang · បឹងកេងកង",
+      "Chamka Mon · ចំការមន",
+      "Chba Ampou · ច្បារអំពៅ",
+      "Chroy Changva · ជ្រោយចង្វារ",
+      "Dangkao · ដង្កោ",
+      "Don Penh · ដូនពេញ",
+      "Kambol · កំបូល",
+      "Mian Chei · មានជ័យ",
+      "Po Saen Chei · ពោធិ៍សែនជ័យ",
+      "Pram Pi Meakara · ប្រាំពីរមករា",
+      "Prek Pnou · ព្រែកព្នៅ",
+      "Ruehsei Kaew · ឫស្សីកែវ",
+      "Saen Sok · សែនសុខ",
+      "Tual Kok · ទួលគោក"
+    ]
+  },
+  {
+    "name": "Preah Sihanouk",
+    "wards": [
+      "Kampong Saom · កំពង់សោម",
+      "Kampong Seila · កំពង់សីលា",
+      "Koh Rong · កោះរ៉ុង",
+      "Preah Sihanouk · ព្រះសីហនុ",
+      "Prey Nop · ព្រៃនប់",
+      "Stueng Haw · ស្ទឹងហាវ"
+    ]
+  },
+  {
+    "name": "Preah Vihear",
+    "wards": [
+      "Chey Saen · ជ័យសែន",
+      "Chhaep · ឆែប",
+      "Choam Ksan · ជាំក្សាន្ដ",
+      "Kulen · គូលែន",
+      "Preah Vihear · ព្រះវិហារ",
+      "Rovieng · រវៀង",
+      "Sangkum Thmei · សង្គមថ្មី",
+      "Tbaeng Mean Chey · ត្បែងមានជ័យ"
+    ]
+  },
+  {
+    "name": "Prey Veng",
+    "wards": [
+      "Ba Phnom · បាភ្នំ",
+      "Kamchay Mear · កំចាយមារ",
+      "Kampong Trabaek · កំពង់ត្របែក",
+      "Kanhchriech · កញ្ជ្រៀច",
+      "Me Sang · មេសាង",
+      "Pea Reang · ពារាំង",
+      "Peam Chor · ពាមជរ",
+      "Peam Ro · ពាមរក៍",
+      "Po Rieng · ពោធិ៍រៀង",
+      "Preah Sdach · ព្រះស្ដេច",
+      "Prey Veng · ព្រៃវែង",
+      "Sitho Kandal · ស៊ីធរកណ្ដាល",
+      "Svay Anto · ស្វាយអន្ទរ"
+    ]
+  },
+  {
+    "name": "Pursat",
+    "wards": [
+      "Bakan · បាកាន",
+      "Kandieng · កណ្ដៀង",
+      "Krako · ក្រគរ",
+      "Phnom Kravanh · ភ្នំក្រវ៉ាញ",
+      "Pursat · ពោធិ៍សាត់",
+      "Ta Lo Saen Chey · តាលោសែនជ័យ",
+      "Veal Veng · វាលវែង"
+    ]
+  },
+  {
+    "name": "Ratanakiri",
+    "wards": [
+      "Andung Meas · អណ្ដូងមាស",
+      "Ba Kaev · បរកែវ",
+      "Ban Lung · បានលុង",
+      "Koun Mom · កូនមុំ",
+      "Lumphat · លំផាត់",
+      "O Yadav · អូរយ៉ាដាវ",
+      "Ou Chum · អូរជុំ",
+      "Ta Veng · តាវែង",
+      "Veun Sai · វើនសៃ"
+    ]
+  },
+  {
+    "name": "Siem Reap",
+    "wards": [
+      "Angkor Chum · អង្គរជុំ",
+      "Angkor Thum · អង្គរធំ",
+      "Banteay Srei · បន្ទាយស្រី",
+      "Chi Kraeng · ជីក្រែង",
+      "Kralanh · ក្រឡាញ់",
+      "Prasat Bakong · ប្រាសាទបាគង",
+      "Puok · ពួក",
+      "Run Ta Aek Techo Saen · រុនតាឯកតេជោសែន",
+      "Siem Reap · សៀមរាប",
+      "Sout Nikum · សូទ្រនិគម",
+      "Srei Snam · ស្រីស្នំ",
+      "Svay Leu · ស្វាយលើ",
+      "Varin · វ៉ារិន"
+    ]
+  },
+  {
+    "name": "Stung Treng",
+    "wards": [
+      "Borei O Svay Saen Chey · បុរីអូរស្វាយសែនជ័យ",
+      "Sesan · សេសាន",
+      "Siem Bouk · សៀមបូក",
+      "Siem Pang · សៀមប៉ាង",
+      "Stueng Traeng · ស្ទឹងត្រែង",
+      "Thala Barivat · ថាឡាបរិវ៉ាត់"
+    ]
+  },
+  {
+    "name": "Svay Rieng",
+    "wards": [
+      "Bavet · បាវិត",
+      "Chantrea · ចន្ទ្រា",
+      "Kampong Rou · កំពង់រោទិ៍",
+      "Romeas Haek · រមាសហែក",
+      "Rumduol · រំដួល",
+      "Svay Chrom · ស្វាយជ្រំ",
+      "Svay Rieng · ស្វាយរៀង",
+      "Svay Teap · ស្វាយទាប"
+    ]
+  },
+  {
+    "name": "Takéo",
+    "wards": [
+      "Angkor Borei · អង្គរបូរី",
+      "Bati · បាទី",
+      "Borei Chol Sa · បូរីជលសារ",
+      "Doun Kaev · ដូនកែវ",
+      "Kaoh Andaet · កោះអណ្ដែត",
+      "Kiri Vong · គិរីវង់",
+      "Prey Kabbas · ព្រៃកប្បាស",
+      "Samraong · សំរោង",
+      "Tram Kak · ត្រាំកក់",
+      "Treang · ទ្រាំង"
+    ]
+  },
+  {
+    "name": "Tboung Khmum",
+    "wards": [
+      "Dambae · តំបែរ",
+      "Kroch Chhma · ក្រូចឆ្មារ",
+      "Memot · មេមត់",
+      "O Reang Ou · អូររាំងឪ",
+      "Ponhea Kraek · ពញាក្រែក",
+      "Suong · សួង",
+      "Tboung Khmum · ត្បូងឃ្មុំ"
+    ]
+  }
+]
