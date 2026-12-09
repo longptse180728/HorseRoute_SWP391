@@ -4,7 +4,9 @@
  * Nguồn: Thông tư 25/2016/TT-BNNPTNT (sửa bởi TT 04/2024), nghị định thư kiểm dịch ngựa của GACC,
  * quy định nhập khẩu động vật sống của MAFF/GDAHP Campuchia. Cần xác nhận với Cục Thú y trước khi dùng thật.
  */
-export const CLEARANCE_KINDS = ['IMPORT_PERMIT', 'TRADE_CONTRACT', 'PARTY_IDENTITY', 'ORIGIN_HEALTH_CERT'] as const;
+export const CLEARANCE_KINDS = ['IMPORT_PERMIT', 'TRADE_CONTRACT', 'PARTY_IDENTITY', 'ORIGIN_HEALTH_CERT',
+  // F-15 nhóm B: công ty làm thủ tục, chuyên viên tải giấy cơ quan cấp lên.
+  'EXPORT_HEALTH_CERT', 'CERT_OF_ORIGIN', 'IMPORT_QUARANTINE_CERT', 'CUSTOMS_DECLARATION'] as const;
 export type ClearanceKind = typeof CLEARANCE_KINDS[number];
 
 export const CLEARANCE_STATUSES = ['SUBMITTED', 'VALID', 'INVALID'] as const;
@@ -18,7 +20,9 @@ const IMPORT_AUTHORITY: Record<string, string> = {
 };
 const COUNTRY: Record<string, string> = { VN: 'Việt Nam', CN: 'Trung Quốc', KH: 'Campuchia' };
 
-export type ClearanceRequirement = { kind: ClearanceKind; label: string; hint: string; hasExpiry: boolean };
+/** CUSTOMER: khách nộp lúc đặt chuyến (nhóm A). COMPANY: công ty làm sau khi quản lý duyệt đơn (nhóm B). */
+export type ClearanceParty = 'CUSTOMER' | 'COMPANY';
+export type ClearanceRequirement = { kind: ClearanceKind; label: string; hint: string; hasExpiry: boolean; party?: ClearanceParty };
 
 const upper = (value: string | null | undefined) => (value ?? '').trim().toUpperCase();
 
@@ -40,6 +44,26 @@ export function requiredClearance(origin: string | null | undefined, destination
   ];
   if (to === 'VN') list.push({ kind: 'ORIGIN_HEALTH_CERT', label: `Giấy chứng nhận kiểm dịch của ${COUNTRY[from] ?? 'nước xuất'}`, hasExpiry: true,
     hint: 'Giấy chứng nhận thú y do cơ quan kiểm dịch nước xuất cấp cho từng ngựa trong lô.' });
+  return list;
+}
+
+/**
+ * F-15: giấy nhóm B công ty làm, theo chiều đi. Hiện ra khi quản lý duyệt đơn; chuyên viên được giao
+ * tải bản cơ quan cấp lên là có hiệu lực luôn. Chuyến chỉ được chuyển cho tài xế khi đủ nhóm A và nhóm B.
+ */
+export function companyClearance(origin: string | null | undefined, destination: string | null | undefined): ClearanceRequirement[] {
+  if (!isInternationalRoute(origin, destination)) return [];
+  const from = upper(origin), to = upper(destination), list: ClearanceRequirement[] = [];
+  if (from === 'VN') {
+    list.push({ kind: 'EXPORT_HEALTH_CERT', label: 'Giấy chứng nhận kiểm dịch động vật xuất khẩu (Mẫu 13a)', hasExpiry: true, party: 'COMPANY',
+      hint: 'Cơ quan thú y vùng thuộc Cục Thú y cấp sau khi kiểm dịch lô ngựa.' });
+    list.push({ kind: 'CERT_OF_ORIGIN', label: 'Giấy chứng nhận xuất xứ (C/O)', hasExpiry: false, party: 'COMPANY',
+      hint: `Phòng quản lý xuất nhập khẩu thuộc Bộ Công Thương cấp${to === 'CN' ? ' (mẫu E cho ACFTA)' : ' (mẫu D cho ATIGA)'}.` });
+  }
+  if (to === 'VN') list.push({ kind: 'IMPORT_QUARANTINE_CERT', label: 'Giấy chứng nhận kiểm dịch động vật nhập khẩu', hasExpiry: false, party: 'COMPANY',
+    hint: 'Chi cục kiểm dịch động vật vùng tại cửa khẩu cấp khi lô ngựa đạt kiểm dịch.' });
+  list.push({ kind: 'CUSTOMS_DECLARATION', label: `Tờ khai hải quan ${from === 'VN' ? 'xuất khẩu' : to === 'VN' ? 'nhập khẩu' : 'quá cảnh'}`, hasExpiry: false, party: 'COMPANY',
+    hint: 'Bản tờ khai đã được hải quan thông quan, trùng số tờ khai ở mục Thông quan.' });
   return list;
 }
 

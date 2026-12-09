@@ -5,7 +5,7 @@ import { parse } from '../../shared/utils/validation.util';
 import { User } from '../users/users.model';
 import { removeFile, saveFile, Upload } from '../documents/file-storage';
 import { clearanceState, orderArrival } from './clearance.gate';
-import { clearanceReviewSchema } from './clearance.validation';
+import { clearanceReviewSchema, companyUploadSchema } from './clearance.validation';
 
 /** Khách nộp được khi đơn còn ở giai đoạn đặt chuyến, thẩm định hoặc chuẩn bị. */
 const UPLOADABLE = ['DRAFT', 'NEED_INFO', 'PENDING', 'APPROVED', 'PREPARING'];
@@ -29,7 +29,7 @@ export class ClearanceService {
   async list(user: User, orderId: string) {
     return this.db.transaction(async m => {
       await this.order(m, user, orderId);
-      const { required, byKind } = await clearanceState(m, orderId);
+      const { required, byKind } = await clearanceState(m, orderId, false, true);
       const versions: any[] = required.length ? await m.query(`SELECT d.kind, CAST(v.attachment_id AS CHAR) attachmentId, v.version_no versionNo, a.original_name fileName
         FROM order_clearance_documents d JOIN order_clearance_versions v ON v.clearance_document_id=d.id JOIN attachments a ON a.id=v.attachment_id
         WHERE d.order_id=? ORDER BY v.version_no DESC`, [orderId]) : [];
@@ -54,7 +54,7 @@ export class ClearanceService {
         if (!UPLOADABLE.includes(order.status)) throw new ConflictException('Đơn ở trạng thái này không nộp thêm giấy tờ thông quan được.');
         const { required, byKind } = await clearanceState(m, orderId, true);
         if (!required.length) throw new BadRequestException('Chuyến trong nước không cần giấy tờ thông quan.');
-        const need = required.find(r => r.kind === kind);
+        const need = required.find(r => r.kind === kind && r.party === 'CUSTOMER');
         if (!need) throw new BadRequestException('Chiều đi này không yêu cầu loại giấy tờ đó.');
         const before = byKind.get(kind);
         if (before?.status === 'VALID') throw new ConflictException('Giấy tờ đã được duyệt hợp lệ, không thay được.');
@@ -82,9 +82,8 @@ export class ClearanceService {
       if (String(order.specialist_id ?? '') !== String(user.id)) throw new ForbiddenException('Bạn phải tiếp nhận thẩm định đơn này trước.');
       if (!REVIEWABLE.includes(order.status)) throw new ConflictException('Đơn không còn ở giai đoạn thẩm định.');
       const { required, byKind } = await clearanceState(m, orderId, true);
-      const need = required.find(r => r.kind === kind), row = byKind.get(kind);
+      const need = required.find(r => r.kind === kind && r.party === 'CUSTOMER'), row = byKind.get(kind);
       if (!need || !row) throw new NotFoundException('Khách chưa nộp giấy tờ này.');
-      // Giấy đang chờ thì duyệt hoặc trả về; giấy đã hợp lệ thì chỉ được yêu cầu giấy mới (trả về).
       // Giấy đã hợp lệ nghĩa là còn hạn quá ngày nhận ngựa dự kiến + 10 ngày, nên không mở lại.
       if (row.status !== 'SUBMITTED') {
         throw new ConflictException(row.status === 'VALID' ? 'Giấy tờ đã được duyệt hợp lệ.' : 'Chỉ duyệt giấy tờ đang chờ thẩm định.');
@@ -110,5 +109,45 @@ export class ClearanceService {
         [order.customer_id, content.slice(0, 500), orderId]);
       return { id: row.id, kind, status: input.decision, expiryDate: expiry, invalidReason: reason };
     });
+  }
+
+  /**
+   * F-15 nhóm B: chuyên viên được giao tải giấy cơ quan cấp lên; có hiệu lực ngay (công ty tự làm, không qua bước duyệt).
+   * Tải lại được để thay bản sai khi đơn chưa chạy. Giấy có hạn phải còn hạn tới ngày nhận ngựa dự kiến + 10 ngày.
+   */
+  async companyUpload(user: User, orderId: string, kind: ClearanceKind, file: Upload | undefined, body: unknown) {
+    if (user.role !== Role.SPECIALIST) throw new ForbiddenException('Chỉ chuyên viên tải giấy tờ công ty làm.');
+    const input = parse(companyUploadSchema, body ?? {});
+    if (!file) throw new BadRequestException('Chọn file PDF/JPG/PNG, tối đa 5 MB.');
+    const stored = await saveFile(file);
+    try {
+      return await this.db.transaction(async m => {
+        const order = await this.order(m, user, orderId);
+        if (String(order.specialist_id ?? '') !== String(user.id)) throw new ForbiddenException('Bạn phải tiếp nhận thẩm định đơn này trước.');
+        if (!REVIEWABLE.includes(order.status)) throw new ConflictException('Giấy công ty làm chỉ tải lên sau khi quản lý duyệt đơn và trước khi chuyến chạy.');
+        const { required, byKind } = await clearanceState(m, orderId, true, true);
+        const need = required.find(r => r.kind === kind && r.party === 'COMPANY');
+        if (!need) throw new BadRequestException('Chiều đi này không cần loại giấy công ty làm đó.');
+        let expiry: string | null = null;
+        if (need.hasExpiry) {
+          if (!input.expiryDate) throw new BadRequestException(`Nhập ngày hết hạn của ${need.label}.`);
+          const arrival = await orderArrival(m, orderId);
+          if (input.expiryDate < arrival.minExpiryDate) throw new BadRequestException({ code: 'CLEARANCE_EXPIRES_TOO_SOON',
+            message: `${need.label} hết hạn ${vn(input.expiryDate)}, phải còn hạn tới ít nhất ${vn(arrival.minExpiryDate)} (10 ngày sau ngày nhận ngựa dự kiến ${vn(arrival.arrivalDate)}).` });
+          expiry = input.expiryDate;
+        } else if (input.expiryDate) throw new BadRequestException(`${need.label} không có thời hạn, bỏ trống ngày hết hạn.`);
+        const before = byKind.get(kind);
+        const id = before?.id ?? String((await m.query("INSERT INTO order_clearance_documents(order_id,kind,status) VALUES (?,?,'VALID')", [orderId, kind])).insertId);
+        await m.query("UPDATE order_clearance_documents SET status='VALID',expiry_date=?,invalid_reason=NULL,reviewed_by=?,reviewed_at=UTC_TIMESTAMP() WHERE id=?", [expiry, user.id, id]);
+        const attachment = String((await m.query('INSERT INTO attachments(original_name,file_type,size_bytes,storage_path,uploaded_by) VALUES (?,?,?,?,?)',
+          [stored.name, stored.type, stored.size, stored.key, user.id])).insertId);
+        const [max] = await m.query('SELECT COALESCE(MAX(version_no),0) n FROM order_clearance_versions WHERE clearance_document_id=?', [id]);
+        const versionNo = Number(max.n) + 1;
+        await m.query('INSERT INTO order_clearance_versions(clearance_document_id,version_no,attachment_id,uploaded_by) VALUES (?,?,?,?)', [id, versionNo, attachment, user.id]);
+        await m.query("INSERT INTO audit_logs(actor_id,entity_type,entity_id,action,old_value,new_value) VALUES (?,'ORDER',?,'UPLOAD_COMPANY_CLEARANCE',?,?)",
+          [user.id, orderId, JSON.stringify({ kind, status: before?.status ?? 'MISSING', expiryDate: day(before?.expiry_date) }), JSON.stringify({ kind, status: 'VALID', expiryDate: expiry, versionNo, attachmentId: attachment })]);
+        return { id, kind, status: 'VALID', expiryDate: expiry, versionNo };
+      });
+    } catch (error) { await removeFile(stored.key); throw error; }
   }
 }

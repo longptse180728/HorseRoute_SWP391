@@ -292,10 +292,10 @@ export class TripsRepository {
       [orderId, orderId, tripId]);
     return { status: row?.status ?? null, badDocuments: Number(row?.badDocuments ?? 0) };
   }
-  /** F-02, F-13: giấy thông quan nhóm A chưa hợp lệ tới ngày đến dự kiến của chuyến. */
+  /** F-02, F-13, F-15: giấy thông quan nhóm A và nhóm B chưa hợp lệ tới ngày đến dự kiến của chuyến. */
   async clearanceProblems(orderId: string, tripId: string): Promise<string[]> {
     const [row] = await this.db.query(`SELECT DATE_FORMAT(COALESCE(planned_arrival_at,planned_departure_at,UTC_TIMESTAMP()),'%Y-%m-%d') until FROM trips WHERE id=?`, [tripId]);
-    return clearanceProblems(this.db, orderId, 'valid', row?.until ?? new Date().toISOString().slice(0, 10), true);
+    return clearanceProblems(this.db, orderId, 'valid', row?.until ?? new Date().toISOString().slice(0, 10), true, true);
   }
   /** B13: chuyến quốc tế và số tờ khai hải quan trong booking_details. */
   async customsStatus(orderId: string): Promise<{ international: boolean; customsCode: string; importPermit: string; border: string }> {

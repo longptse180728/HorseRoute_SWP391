@@ -66,8 +66,8 @@ const code = error => error.getResponse?.().code;
       const clearance = new ClearanceService(db);
       const pdf = () => ({ buffer: Buffer.from('%PDF-1.4 test'), originalname: 'giay.pdf', size: 13 });
       const status = error => error.getStatus?.();
-      assert.deepEqual((await clearance.list(customer, '100')).items.map(i => i.status), ['MISSING', 'MISSING', 'MISSING'], 'VN→CN cần 3 giấy nhóm A');
-      assert.deepEqual((await clearance.list(customer, '103')).items.map(i => i.kind), ['IMPORT_PERMIT', 'TRADE_CONTRACT', 'PARTY_IDENTITY', 'ORIGIN_HEALTH_CERT'], 'KH→VN cần thêm giấy kiểm dịch nước xuất');
+      assert.deepEqual((await clearance.list(customer, '100')).items.filter(i => i.party === 'CUSTOMER').map(i => i.status), ['MISSING', 'MISSING', 'MISSING'], 'VN→CN cần 3 giấy nhóm A');
+      assert.deepEqual((await clearance.list(customer, '103')).items.filter(i => i.party === 'CUSTOMER').map(i => i.kind), ['IMPORT_PERMIT', 'TRADE_CONTRACT', 'PARTY_IDENTITY', 'ORIGIN_HEALTH_CERT'], 'KH→VN cần thêm giấy kiểm dịch nước xuất');
       await assert.rejects(() => clearance.upload(customer, '101', 'IMPORT_PERMIT', pdf()), error => status(error) === 400, 'đơn trong nước');
       await assert.rejects(() => clearance.upload({ id: '2', role: 'CUSTOMER' }, '100', 'IMPORT_PERMIT', pdf()), error => status(error) === 404, 'khách khác');
       await assert.rejects(() => clearance.upload(customer, '100', 'ORIGIN_HEALTH_CERT', pdf()), error => status(error) === 400, 'chiều VN→CN không cần giấy kiểm dịch nước xuất');
@@ -121,6 +121,29 @@ const code = error => error.getResponse?.().code;
       await q(`UPDATE trips SET planned_arrival_at='2099-06-01 10:00:00' WHERE id=100`);
       await blocked(); // giấy phép nhập khẩu hết hạn 2099-04-02, trước ngày đến
       await q(`UPDATE order_clearance_documents SET expiry_date='2099-12-31' WHERE order_id=100 AND kind='IMPORT_PERMIT'`);
+      // F-15 nhóm B: đơn đã được quản lý duyệt thì hiện giấy công ty làm; thiếu thì chưa chuyển chuyến được.
+      const clearance = new ClearanceService(db), pdf = () => ({ buffer: Buffer.from('%PDF-1.4 test'), originalname: 'giay.pdf', size: 13 }), status = error => error.getStatus?.();
+      const company = (await clearance.list(specialist, '100')).items.filter(i => i.party === 'COMPANY');
+      assert.deepEqual(company.map(i => [i.kind, i.status]), [['EXPORT_HEALTH_CERT', 'MISSING'], ['CERT_OF_ORIGIN', 'MISSING'], ['CUSTOMS_DECLARATION', 'MISSING']], 'VN→CN: Mẫu 13a, C/O, tờ khai xuất khẩu');
+      assert.deepEqual((await clearance.list(customer, '102')).items.filter(i => i.party === 'COMPANY'), [], 'đơn nháp chưa có giấy nhóm B');
+      await blocked();
+      assert.ok((await trips.readiness(manager, '100')).blockers.some(b => b.code === 'CLEARANCE_REQUIRED' && /Mẫu 13a/.test(b.message ?? JSON.stringify(b))), 'lý do chặn nêu giấy nhóm B');
+      await assert.rejects(() => clearance.upload(customer, '100', 'CERT_OF_ORIGIN', pdf()), error => status(error) === 400, 'khách không nộp giấy nhóm B');
+      await assert.rejects(() => clearance.companyUpload(customer, '100', 'CERT_OF_ORIGIN', pdf(), {}), error => status(error) === 403, 'khách không tải giấy công ty');
+      await assert.rejects(() => clearance.companyUpload({ id: '6', role: 'SPECIALIST' }, '100', 'CERT_OF_ORIGIN', pdf(), {}), error => status(error) === 403, 'chuyên viên không được giao');
+      await assert.rejects(() => clearance.companyUpload(specialist, '100', 'IMPORT_PERMIT', pdf(), {}), error => status(error) === 400, 'giấy nhóm A không đi đường này');
+      await assert.rejects(() => clearance.companyUpload(specialist, '100', 'IMPORT_QUARANTINE_CERT', pdf(), {}), error => status(error) === 400, 'VN→CN không cần giấy kiểm dịch nhập khẩu');
+      await assert.rejects(() => clearance.companyUpload(specialist, '100', 'EXPORT_HEALTH_CERT', pdf(), {}), error => status(error) === 400, 'Mẫu 13a cần ngày hết hạn');
+      await assert.rejects(() => clearance.companyUpload(specialist, '100', 'EXPORT_HEALTH_CERT', pdf(), { expiryDate: '2099-06-05' }), error => code(error) === 'CLEARANCE_EXPIRES_TOO_SOON', 'hết hạn dưới 10 ngày sau ngày đến');
+      await assert.rejects(() => clearance.companyUpload(specialist, '100', 'CERT_OF_ORIGIN', pdf(), { expiryDate: '2099-12-31' }), error => status(error) === 400, 'C/O không có hạn');
+      await assert.rejects(() => clearance.companyUpload(specialist, '101', 'CUSTOMS_DECLARATION', pdf(), {}), error => [400, 403].includes(status(error)), 'đơn trong nước');
+      await clearance.companyUpload(specialist, '100', 'EXPORT_HEALTH_CERT', pdf(), { expiryDate: '2099-07-01' });
+      await clearance.companyUpload(specialist, '100', 'CERT_OF_ORIGIN', pdf(), {});
+      await blocked(); // còn thiếu tờ khai
+      await clearance.companyUpload(specialist, '100', 'CUSTOMS_DECLARATION', pdf(), {});
+      await clearance.companyUpload(specialist, '100', 'CUSTOMS_DECLARATION', pdf(), {}); // tải lại bản đúng: thêm phiên bản, vẫn hợp lệ
+      assert.equal(Number((await q(`SELECT MAX(v.version_no) n FROM order_clearance_versions v JOIN order_clearance_documents d ON d.id=v.clearance_document_id WHERE d.order_id=100 AND d.kind='CUSTOMS_DECLARATION'`))[0].n), 2);
+      assert.equal(Number((await q(`SELECT COUNT(*) n FROM audit_logs WHERE entity_id=100 AND action='UPLOAD_COMPANY_CLEARANCE'`))[0].n), 4);
       await assert.rejects(() => trips.releaseToDriver(manager, '100', { depositWaiverReason: 'Khách quen' }), error => !['CLEARANCE_REQUIRED', 'ASSESSMENT_REQUIRED', 'DEPOSIT_REQUIRED'].includes(code(error)), 'qua hết bước giấy tờ, dừng ở kiểm tra lộ trình');
       await assert.rejects(() => trips.releaseToDriver(manager, '101', { depositWaiverReason: 'Khách quen' }), error => code(error) !== 'CLEARANCE_REQUIRED', 'chuyến trong nước không bị hỏi');
       assert.deepEqual((await trips.readiness(manager, '100')).customs, { required: true, customsCode: 'TK-1023', satisfied: true });
