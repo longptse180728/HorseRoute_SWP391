@@ -83,6 +83,6 @@ export class DocumentsService {
  const permit=stored?await this.attach(m,user,stored):null;
  await this.repository.updateDossier(m, [dto.status,user.id,dto.status==='SUBMITTED'?dto.date:s.submitted_at,dto.status==='SUBMITTED'?dto.receiptCode!.trim():s.receipt_code,['APPROVED','REJECTED'].includes(dto.status)?dto.date:null,dto.reason?.trim()||null,dto.status==='REJECTED'?dto.reason!.trim():null,permit,id]);await this.audit(m,user.id,'DOSSIER',id,'STATUS_CHANGE',s,{...dto,permitAttachmentId:permit},dto.reason);await this.notify(m,o,`Đơn ${o.order_code}: hồ sơ cơ quan cập nhật ${dto.status}${dto.reason?' — '+dto.reason:''}.`);return {id,status:dto.status};});}catch(e){if(stored)await removeFile(stored.key);throw e;}
  }
- async download(user:User,orderId:string,id:string){const attachment=await this.db.transaction(async m=>{await this.order(m,user,orderId);const [a]=await this.repository.findOrderAttachment(m, [id,orderId,orderId]);if(!a)throw new NotFoundException('Không tìm thấy file.');return a;});return {...attachment,buffer:await loadFile(attachment.storage_path)};}
+ async download(user:User,orderId:string,id:string){const attachment=await this.db.transaction(async m=>{await this.order(m,user,orderId);const [a]=await this.repository.findOrderAttachment(m, [id,orderId,orderId,orderId]);if(!a)throw new NotFoundException('Không tìm thấy file.');return a;});return {...attachment,buffer:await loadFile(attachment.storage_path)};}
 }
 

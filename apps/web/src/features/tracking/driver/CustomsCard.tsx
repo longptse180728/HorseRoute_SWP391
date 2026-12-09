@@ -3,7 +3,7 @@ import { FileProtectOutlined } from '@ant-design/icons';
 import type { ICustomsInfo, ITripHorse } from '@my-project/shared';
 
 /**
- * B13: giấy tờ tài xế cần khi qua cửa khẩu của chuyến quốc tế: số tờ khai hải quan, giấy phép nhập khẩu, cửa khẩu dự kiến
+ * B13: giấy tờ tài xế cần khi qua cửa khẩu của chuyến quốc tế: số tờ khai hải quan, cửa khẩu dự kiến
  * và hộ chiếu từng con ngựa. Chuyến trong nước (customs null) không hiện.
  */
 export default function CustomsCard({ customs, horses }: { customs: ICustomsInfo | null | undefined; horses: ITripHorse[] }) {
@@ -15,7 +15,6 @@ export default function CustomsCard({ customs, horses }: { customs: ICustomsInfo
     <section className="drv-card drv-customs" aria-label="Giấy tờ thông quan">
       <h3 className="drv-card-title"><FileProtectOutlined /> Giấy tờ thông quan</h3>
       {row('Số tờ khai hải quan', customs.customsCode, 'Chưa có, hỏi điều phối trước khi tới cửa khẩu')}
-      {row('Giấy phép nhập khẩu', customs.importPermit, 'Chưa có')}
       {row('Cửa khẩu dự kiến', customs.border, 'Theo lộ trình')}
       {horses.length > 0 && <div className="drv-customs-row"><span>Hộ chiếu ngựa</span>
         <strong>{horses.map(h => `${h.name} (${h.passportNo})`).join(', ')}</strong></div>}

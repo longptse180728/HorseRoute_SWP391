@@ -10,6 +10,7 @@ module.exports = async function reviewChecks({ db, base, tokens, read, check }) 
   async function fixture({planStatus='PENDING_APPROVAL',orderStatus='PREPARING',legs=[leg()],horses=1,vehicles}={}) {
     const id=String(next++);
     await db.query('INSERT INTO orders(id,order_code,customer_id,status) VALUES (?,?,1,?)',[id,'REVIEW-'+id,orderStatus]);
+    await db.query("INSERT INTO specialist_assessments(order_id,specialist_id,status) VALUES (?,1,'APPROVED')",[id]);
     await db.query('INSERT INTO trips(id,order_id,planned_by,plan_status,planned_departure_at,planned_arrival_at) VALUES (?,?,3,?,?,?)',
       [id,id,planStatus,legs.length?new Date(legs[0].plannedDepartureAt):null,legs.length?new Date(legs.at(-1).plannedArrivalAt):null]);
     for(let i=0;i<legs.length;i++) {
@@ -96,6 +97,32 @@ module.exports = async function reviewChecks({ db, base, tokens, read, check }) 
     const [audit]=await db.query("SELECT CAST(actor_id AS CHAR) actor FROM audit_logs WHERE entity_type='ORDER' AND entity_id=? AND action='MARK_READY'",[id]);assert.equal(audit.actor,'2');
     const [notes]=await db.query("SELECT COUNT(*) n FROM notifications WHERE related_type='ORDER' AND related_id=? AND event_type='ORDER_READY'",[id]);assert.equal(Number(notes.n),4);
     assert.equal((await request(id,{},'2','start-transport')).status,409,'a trip is handed to the crew only once');
+  });
+  await run('F-01: start-transport is blocked without an APPROVED assessment or with an invalid horse document, and no reason can waive it',async()=>{
+    const waiver={depositWaiverReason:'Khách quen, cam kết chuyển khoản trước ngày giao'};
+    const expectBlocked=async(id,label)=>{
+      const readiness=await (await request(id,undefined,'2','readiness','GET')).json();
+      assert.equal(readiness.canStart,false,label);assert.ok(readiness.blockers.some(b=>b.code==='ASSESSMENT_REQUIRED'),label);
+      const res=await request(id,waiver,'2','start-transport'),body=await res.json();
+      assert.deepEqual([res.status,body.code],[409,'ASSESSMENT_REQUIRED'],label+' '+JSON.stringify(body));
+      assert.equal((await db.query('SELECT status FROM orders WHERE id=?',[id]))[0].status,'PREPARING',label);
+    };
+    const none=await fixture();await review(none);await db.query('DELETE FROM specialist_assessments WHERE order_id=?',[none]);
+    await expectBlocked(none,'no assessment');
+    for(const status of ['IN_REVIEW','NEED_INFO','REJECTED']) {
+      const id=await fixture();await review(id);await db.query('UPDATE specialist_assessments SET status=? WHERE order_id=?',[status,id]);
+      await expectBlocked(id,status);
+    }
+    await db.query("INSERT INTO document_types(name,description,has_expiry) SELECT 'F01 test','x',1 WHERE NOT EXISTS(SELECT 1 FROM document_types WHERE has_expiry=1)");
+    const [type]=await db.query('SELECT id FROM document_types WHERE has_expiry=1 LIMIT 1');
+    const expiring=await fixture();await review(expiring);
+    const [horse]=await db.query('SELECT id FROM horses WHERE order_id=?',[expiring]);
+    await db.query("INSERT INTO documents(horse_id,document_type_id,status,expiry_date) VALUES (?,?,'VALID','2029-12-31')",[horse.id,type.id]);
+    await expectBlocked(expiring,'document expires before planned arrival');
+    await db.query("UPDATE documents SET expiry_date='2030-06-01',status='SUBMITTED' WHERE horse_id=?",[horse.id]);
+    await expectBlocked(expiring,'document re-uploaded and not yet reviewed');
+    await db.query("UPDATE documents SET status='VALID' WHERE horse_id=?",[horse.id]);
+    const ok=await request(expiring,waiver,'2','start-transport');assert.equal(ok.status,200,await ok.text());
   });
   await run('Review requires PENDING_APPROVAL and a plannable Order',async()=>{
     for(const planStatus of ['DRAFT','APPROVED']) {const id=await fixture({planStatus});await unchanged(id,409);await unchanged(id,409,{decision:'RETURNED',reason:'No'});}

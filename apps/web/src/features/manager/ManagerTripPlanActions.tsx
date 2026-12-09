@@ -7,13 +7,13 @@ import { isAxiosError } from 'axios';
 import { getTripAssignments, getTripDetail, reviewTripPlan } from '../../modules/trips/api/trips.api';
 import { RouteMap } from '../../modules/coordinator/maps/RouteMap';
 import { errorMessage } from '../tracking/tracking.api';
+import OrderClearancePanel from '../documents/OrderClearancePanel';
 import './manager-trip-plan.css';
 
 type Readiness = { valid: boolean; canStart: boolean; blockers: { code: string; message: string }[]; deposit?: { required: number | null; paid: number; satisfied: boolean };
   customs?: { required: boolean; customsCode: string | null; satisfied: boolean } };
-/** Lý do ngoại lệ khi chuyển chuyến: thiếu cọc (A5), chuyến quốc tế chưa có số tờ khai hải quan (B13). */
-type Waivers = { deposit?: string; customs?: string };
-const CUSTOMS_TEXT = 'Chuyến quốc tế chưa có số tờ khai hải quan. Khách hoặc chuyên viên có thể bổ sung ở chi tiết đơn.';
+/** Lý do ngoại lệ khi chuyển chuyến: chỉ còn thiếu cọc (A5). Giấy tờ thông quan và số tờ khai không có ngoại lệ (F-02). */
+type Waivers = { deposit?: string };
 const money = (value: number) => value.toLocaleString('vi-VN') + ' đ';
 /** A5: khách chưa đủ cọc thì quản lý phải nêu lý do mới chuyển chuyến được. */
 const depositText = (d: NonNullable<Readiness['deposit']>) => d.required === null
@@ -26,8 +26,8 @@ const hiddenReadinessMessages = new Set([
 
 export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarget }: { tripId: string; onUpdated: () => void; contentTarget: HTMLElement | null }) {
   const [reject, setReject] = useState(false), [reason, setReason] = useState('');
-  // Hộp lý do: mỗi khoản thiếu (cọc, tờ khai) một ô lý do; null là hộp đang đóng.
-  const [waiver, setWaiver] = useState<{ deposit?: string; customs?: string } | null>(null), [waiverReason, setWaiverReason] = useState<Waivers>({});
+  // Hộp lý do thiếu cọc; null là hộp đang đóng.
+  const [waiver, setWaiver] = useState<{ deposit?: string } | null>(null), [waiverReason, setWaiverReason] = useState<Waivers>({});
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const { message } = App.useApp(), qc = useQueryClient();
   const detail = useQuery({ queryKey: ['manager-trip-plan', tripId], queryFn: ({ signal }) => getTripDetail(tripId, signal) });
@@ -46,18 +46,16 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
         if (!data.canStart) { setError(data.blockers.map(b => b.message).join(' ') || 'Trạng thái chuyến đã thay đổi.'); await detail.refetch(); return; }
         const need = {
           ...(data.deposit && !data.deposit.satisfied && !reasons.deposit ? { deposit: depositText(data.deposit) } : {}),
-          ...(data.customs && !data.customs.satisfied && !reasons.customs ? { customs: CUSTOMS_TEXT } : {}),
         };
-        if (need.deposit || need.customs) { setWaiver({ ...(reasons.deposit ? { deposit: waiver?.deposit } : {}), ...need }); return; }
+        if (need.deposit) { setWaiver(need); return; }
         try {
           await api.post(`/trips/${tripId}/start-transport`, {
-            ...(reasons.deposit ? { depositWaiverReason: reasons.deposit } : {}), ...(reasons.customs ? { customsWaiverReason: reasons.customs } : {}),
+            ...(reasons.deposit ? { depositWaiverReason: reasons.deposit } : {}),
           });
         } catch (failure) {
-          // Khách vừa hủy, tiền hoặc tờ khai thay đổi giữa hai lần gọi: hỏi lý do thay vì báo lỗi chung.
+          // Tiền cọc thay đổi giữa hai lần gọi: hỏi lý do thay vì báo lỗi chung.
           const body = isAxiosError(failure) ? failure.response?.data as { code?: string; message?: string } | undefined : undefined;
           if (body?.code === 'DEPOSIT_REQUIRED' && !reasons.deposit) { setWaiver({ ...waiver, deposit: body.message || 'Khách chưa đủ cọc.' }); return; }
-          if (body?.code === 'CUSTOMS_REQUIRED' && !reasons.customs) { setWaiver({ ...waiver, customs: body.message || CUSTOMS_TEXT }); return; }
           throw failure;
         }
         setWaiver(null); setWaiverReason({});
@@ -88,20 +86,15 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
       <Input.TextArea aria-label="Lý do trả lại" value={reason} onChange={e => setReason(e.target.value)} maxLength={255} rows={4} placeholder="Nhập lý do từ chối" />
       {error && <Alert type="error" title={error} />}
     </Modal>
-    <Modal title={waiver?.deposit && waiver?.customs ? 'Chuyển chuyến khi còn thiếu cọc và tờ khai' : waiver?.customs ? 'Chuyển chuyến khi chưa có số tờ khai hải quan' : 'Chuyển chuyến khi khách chưa đủ cọc'}
+    <Modal title="Chuyển chuyến khi khách chưa đủ cọc"
       open={waiver !== null} onCancel={() => !busy && setWaiver(null)} closable={!busy} maskClosable={!busy}
       okText="Vẫn chuyển chuyến" cancelText="Quay lại" confirmLoading={busy} cancelButtonProps={{ disabled: busy }}
-      okButtonProps={{ danger: true, disabled: (!!waiver?.deposit && (waiverReason.deposit ?? '').trim().length < 5) || (!!waiver?.customs && (waiverReason.customs ?? '').trim().length < 5) }}
-      onOk={() => void act('START', { deposit: waiver?.deposit ? waiverReason.deposit?.trim() : undefined, customs: waiver?.customs ? waiverReason.customs?.trim() : undefined })}>
+      okButtonProps={{ danger: true, disabled: (waiverReason.deposit ?? '').trim().length < 5 }}
+      onOk={() => void act('START', { deposit: waiverReason.deposit?.trim() })}>
       {waiver?.deposit && <>
         <p>{waiver.deposit}</p>
         <p>Tài xế sẽ nhận chuyến dù khách chưa đặt cọc đủ. Nêu lý do để lưu vào nhật ký (ít nhất 5 ký tự).</p>
         <Input.TextArea aria-label="Lý do ngoại lệ tiền cọc" value={waiverReason.deposit ?? ''} onChange={e => setWaiverReason({ ...waiverReason, deposit: e.target.value })} maxLength={255} rows={3} showCount placeholder="Ví dụ: khách quen, cam kết chuyển khoản trước ngày giao" />
-      </>}
-      {waiver?.customs && <>
-        <p style={waiver.deposit ? { marginTop: 16 } : undefined}>{waiver.customs}</p>
-        <p>Tài xế sẽ qua cửa khẩu khi chưa có số tờ khai trên hệ thống. Nêu lý do để lưu vào nhật ký (ít nhất 5 ký tự).</p>
-        <Input.TextArea aria-label="Lý do ngoại lệ tờ khai hải quan" value={waiverReason.customs ?? ''} onChange={e => setWaiverReason({ ...waiverReason, customs: e.target.value })} maxLength={255} rows={3} showCount placeholder="Ví dụ: tờ khai nộp trực tiếp tại cửa khẩu, đại lý hải quan sẽ gửi số" />
       </>}
       {error && <Alert type="error" title={error} />}
     </Modal>
@@ -111,7 +104,7 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
           {readiness.isFetching && <p>Đang kiểm tra điều kiện và xung đột lịch…</p>}
           {readiness.isError && <Alert type="error" title="Chưa kiểm tra được điều kiện kế hoạch" action={<Button onClick={() => void readiness.refetch()}>Thử lại</Button>} />}
           {visibleReadinessBlockers.map((b, i) => <Alert key={i} type="warning" showIcon title={b.message} />)}
-          {readiness.data?.customs && !readiness.data.customs.satisfied && <Alert type="warning" showIcon title="Chưa có số tờ khai hải quan" description={`${CUSTOMS_TEXT} Chỉ chuyển chuyến cho tài xế khi có lý do ngoại lệ; lý do được lưu vào nhật ký.`} />}
+          {trip && <OrderClearancePanel orderId={String(trip.orderId)} status={trip.orderStatus} mode="view" />}
           {readiness.data?.customs?.customsCode && <Alert type="info" showIcon title={`Số tờ khai hải quan: ${readiness.data.customs.customsCode}`} />}
           {readiness.data?.deposit && !readiness.data.deposit.satisfied && <Alert type="warning" showIcon title="Khách chưa đủ tiền cọc" description={`${depositText(readiness.data.deposit)} Chỉ chuyển chuyến cho tài xế khi có lý do ngoại lệ; lý do được lưu vào nhật ký.`} />}
           {readiness.data?.valid && <Alert className="mgr-plan-valid-alert" type="success" showIcon title="Kế hoạch hợp lệ tại thời điểm kiểm tra. Hệ thống sẽ kiểm tra lại khi duyệt hoặc chuyển chuyến." />}

@@ -101,6 +101,6 @@ export class DocumentsRepository {
     return db.query('UPDATE dossiers SET status=?,specialist_id=?,submitted_at=?,receipt_code=?,result_at=?,result=?,rejection_reason=?,permit_attachment_id=? WHERE id=?', parameters);
   }
   findOrderAttachment(db: QueryExecutor, parameters: any[] = []) {
-    return db.query(`SELECT a.* FROM attachments a WHERE a.id=? AND (EXISTS(SELECT 1 FROM document_versions v JOIN documents d ON d.id=v.document_id JOIN horses h ON h.id=d.horse_id WHERE v.attachment_id=a.id AND h.order_id=?) OR EXISTS(SELECT 1 FROM dossiers s JOIN horses h ON h.id=s.horse_id WHERE s.permit_attachment_id=a.id AND h.order_id=?))`, parameters);
+    return db.query(`SELECT a.* FROM attachments a WHERE a.id=? AND (EXISTS(SELECT 1 FROM document_versions v JOIN documents d ON d.id=v.document_id JOIN horses h ON h.id=d.horse_id WHERE v.attachment_id=a.id AND h.order_id=?) OR EXISTS(SELECT 1 FROM dossiers s JOIN horses h ON h.id=s.horse_id WHERE s.permit_attachment_id=a.id AND h.order_id=?) OR EXISTS(SELECT 1 FROM order_clearance_versions cv JOIN order_clearance_documents cd ON cd.id=cv.clearance_document_id WHERE cv.attachment_id=a.id AND cd.order_id=?))`, parameters);
   }
 }

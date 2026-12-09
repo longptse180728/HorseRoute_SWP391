@@ -13,6 +13,7 @@ import { routeInputKey, routePlanSchema, verifyRouteToken } from './trip-route-p
 import { previewRoutes } from './trip-map-provider';
 import { autoRoutePlanSchema, buildAutoRoutePlan } from './trip-autoplan';
 import { AUTOPLAN_PARAM_CODES, autoplanParams, longestContinuousDrive } from './route-autoplan';
+import { complianceBlockers } from './trips.compliance';
 
 /** Đủ cọc: có báo giá đã duyệt và tổng tiền đã trả ít nhất bằng tiền cọc. Chưa có báo giá thì coi là chưa đủ. */
 export const depositSatisfied = (money: { deposit: number | null; paid: number }) => money.deposit !== null && money.paid >= money.deposit;
@@ -305,6 +306,7 @@ export class TripsService {
         const response = error.getResponse();
         blockers.push({ code: 'PLAN_NOT_READY', message: typeof response === 'string' ? response : String(response.message || 'Kế hoạch chưa hợp lệ.') });
       }
+      blockers.push(...await complianceBlockers(repo, orderId, id));
       // Cọc không chặn canStart: quản lý vẫn chuyển được nếu nêu lý do ngoại lệ (A5). Giao diện dựa vào deposit để hỏi lý do.
       const money = await repo.depositStatus(orderId);
       const deposit = { required: money.deposit, paid: money.paid, satisfied: depositSatisfied(money) };
@@ -318,7 +320,7 @@ export class TripsService {
   async releaseToDriver(account: User, rawId: string, body: unknown): Promise<TripDetail> {
     if (account.role !== Role.MANAGER) throw new ForbiddenException('Chỉ quản lý được chuyển chuyến cho tài xế.');
     const id = parse(tripIdSchema, rawId);
-    const { depositWaiverReason, customsWaiverReason } = parse(startTransportSchema, body ?? {});
+    const { depositWaiverReason } = parse(startTransportSchema, body ?? {});
     return this.repository.transaction(async repo => {
       const orderId = await repo.orderId(id);
       if (!orderId) throw new NotFoundException('Không tìm thấy chuyến.');
@@ -326,18 +328,15 @@ export class TripsService {
       if (!order || !trip || trip.orderId !== orderId || trip.planStatus !== 'APPROVED' || order.status !== 'PREPARING') {
         throw new ConflictException('Chỉ chuyển chuyến khi kế hoạch APPROVED và đơn PREPARING.');
       }
+      // F-01, F-02: giấy tờ chưa đủ thì không chuyển chuyến, không có lý do ngoại lệ.
+      const compliance = await complianceBlockers(repo, orderId, id);
+      if (compliance.length) throw new ConflictException({ code: compliance[0].code, message: compliance.map(b => b.message).join(' ') });
       // A5: khách chưa đủ cọc thì không chuyển chuyến, trừ khi quản lý nêu lý do ngoại lệ (ghi audit).
       const money = await repo.depositStatus(orderId);
       if (!depositSatisfied(money) && !depositWaiverReason) {
         throw new ConflictException({ code: 'DEPOSIT_REQUIRED', message: money.deposit === null
           ? 'Đơn chưa có báo giá được duyệt nên chưa xác định được tiền cọc. Nêu lý do nếu vẫn chuyển chuyến.'
           : `Khách mới trả ${money.paid.toLocaleString('vi-VN')} đ trên ${money.deposit.toLocaleString('vi-VN')} đ tiền cọc. Nêu lý do nếu vẫn chuyển chuyến.` });
-      }
-      // B13: chuyến quốc tế chưa có số tờ khai hải quan thì không chuyển chuyến, trừ khi quản lý nêu lý do (ghi audit).
-      const customs = await repo.customsStatus(orderId);
-      const missingCustoms = customs.international && !customs.customsCode;
-      if (missingCustoms && !customsWaiverReason) {
-        throw new ConflictException({ code: 'CUSTOMS_REQUIRED', message: 'Chuyến quốc tế chưa có số tờ khai hải quan. Khách hoặc chuyên viên bổ sung ở chi tiết đơn, hoặc nêu lý do nếu vẫn chuyển chuyến.' });
       }
       const legs = await repo.lockLegs(id);
       if (legs.some(l => l.status !== 'NOT_STARTED' || l.actualDepartureAt || l.actualArrivalAt) || await repo.hasHistory(id)) {
@@ -348,7 +347,6 @@ export class TripsService {
       if (!await repo.markOrderReady(orderId)) throw new ConflictException('Trạng thái đơn đã thay đổi.');
       await repo.auditOrderReady(account.id, orderId, id, order.status);
       if (!depositSatisfied(money) && depositWaiverReason) await repo.auditDepositWaiver(account.id, orderId, id, money, depositWaiverReason);
-      if (missingCustoms && customsWaiverReason) await repo.auditCustomsWaiver(account.id, orderId, id, customsWaiverReason);
       await repo.notifyOrderReady(orderId, id);
       return service.detail(account, id);
     });

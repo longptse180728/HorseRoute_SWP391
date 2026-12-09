@@ -10,7 +10,8 @@ import { DraftOrderDto, OrderDto, OrderQueryDto, ReviewDto } from './orders.dto'
 import { parse } from '../../shared/utils/validation.util';
 import { orderSchema } from './orders.validation';
 import { cancelOrder } from './order-cancel';
-import { updateCustoms } from './order-customs';
+import { clearanceProblems } from '../clearance/clearance.gate';
+import { customsOf, updateCustoms } from './order-customs';
 
 type Row = Record<string, any>;
 const editable = ['DRAFT','NEED_INFO'];
@@ -184,7 +185,10 @@ export class OrdersService {
         const date=payload.desiredDepartureDate||'';
         const validDate=/^[1-9]\d{3}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0,10)===date;
         await this.repository.updateDraft(m, [payload.originAddress?.trim()||null,payload.originCountry||null,payload.destinationAddress?.trim()||null,payload.destinationCountry||null,validDate?date:null,payload.specialRequirements||null,JSON.stringify(payload),id]);
-        await m.query('UPDATE orders SET booking_details=? WHERE id=?',[payload.booking?JSON.stringify(payload.booking):null,id]);
+        // Khách không tự điền thông quan: giữ số tờ khai, cửa khẩu do chuyên viên, điều phối đã nhập (nếu có).
+        const [kept]=await m.query('SELECT booking_details FROM orders WHERE id=?',[id]);
+        const keep=customsOf(kept?.booking_details);
+        await m.query('UPDATE orders SET booking_details=? WHERE id=?',[payload.booking?JSON.stringify({...payload.booking,...keep}):null,id]);
         await this.audit(m,user,id!,old?'EDIT':'CREATE',previous,payload);
         return {id};
       });
@@ -228,6 +232,9 @@ export class OrdersService {
         const capacity=dto.booking.vehicleCapacity??{LIGHT:2,MEDIUM:6,HEAVY:9}[dto.booking.vehicleClass];
         if(dto.horses.length>capacity)throw fieldError({booking:'Số ngựa vượt sức chứa của hạng xe.'});
       }
+      // F-13: chuyến quốc tế phải nộp đủ giấy tờ thông quan nhóm A trước khi gửi đơn.
+      const clearance=await clearanceProblems(m,id,'submitted',new Date().toISOString().slice(0,10),true);
+      if(clearance.length)throw new ConflictException({code:'CLEARANCE_REQUIRED',message:clearance.join(' ')});
       const kept=new Set<string>();
       for(const [index,h] of dto.horses.entries()) {
         // IDs belong to this order only. Never accept another customer's horse ID.

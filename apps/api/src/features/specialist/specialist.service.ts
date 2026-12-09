@@ -3,6 +3,7 @@ import { User } from '../users/users.model';
 import { DocumentsService } from '../documents/documents.service';
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '../../shared/core/error.response';
 import { loadFile } from '../documents/file-storage';
+import { clearanceProblems } from '../clearance/clearance.gate';
 import { socketService } from '../../shared/socket/socket.service';
 
 type Row=Record<string,any>;
@@ -78,6 +79,7 @@ export class SpecialistService {
       const [unchecked]=await m.query("SELECT COUNT(*) n FROM horses h WHERE h.order_id=? AND h.order_status<>'REMOVED' AND NOT EXISTS(SELECT 1 FROM documents d WHERE d.horse_id=h.id)",[id]);
 
       if(decision==='APPROVED'&&(!documents.length||missing.length||Number(unchecked.n)>0)) throw new ConflictException('Cần duyệt hợp lệ và kiểm tra thời hạn của tất cả giấy tờ trước khi duyệt hồ sơ.');
+      if(decision==='APPROVED'){const clearance=await clearanceProblems(m,id,'valid',today,true);if(clearance.length)throw new ConflictException({code:'CLEARANCE_REQUIRED',message:clearance.join(' ')});}
       if(decision!=='APPROVED'&&!note.trim()) throw new BadRequestException('Cần ghi rõ lý do hoặc nội dung bổ sung.');
       if(decision==='NEED_INFO'&&!documents.some(d=>['NOT_SUBMITTED','INVALID','EXPIRED'].includes(d.status))) throw new ConflictException('Hãy chọn đúng giấy tờ cần bổ sung trước khi gửi kết luận.');
 

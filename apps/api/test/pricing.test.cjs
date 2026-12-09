@@ -44,7 +44,16 @@ test('excess kilometres use lower anchor plus per-km rate, with continuous price
 test('fare intervals retain coverage metadata and reject distance beyond coverage',()=>{
  assert.equal(calculateEstimate(initialPricingConfig,{...input,distanceKm:51},'1').distanceBandKm,150);
  assert.equal(calculateEstimate(initialPricingConfig,{...input,distanceKm:150},'1').distanceBandKm,150);
- assert.throws(()=>calculateEstimate(initialPricingConfig,{...input,distanceKm:1501},'1'),/phạm vi/);
+ // F-03: past the last anchor (1500 km) the price extrapolates with the final segment's per-km rate.
+ const transport=km=>calculateEstimate(initialPricingConfig,{...input,distanceKm:km},'1').items.filter(i=>['TRANSPORT','EXCESS_DISTANCE'].includes(i.code)).reduce((s,i)=>s+i.amount,0);
+ const lightPerKm=(31815000-23940000)/500;assert.equal(lightPerKm,15750);
+ assert.equal(transport(1500),31815000);
+ assert.equal(transport(1501),31815000+15750);
+ assert.equal(transport(2500),31815000+1000*15750);
+ assert.equal(transport(4500),31815000+3000*15750);
+ assert.equal(transport(6498),31815000+4998*15750);
+ for(const [a,b] of [[1000,1499],[1499,1500],[1500,1501],[1501,2500],[2500,4500]])assert.ok(transport(b)>transport(a),`giá ${b} km phải lớn hơn ${a} km`);
+ assert.throws(()=>calculateEstimate({...initialPricingConfig,distanceRates:[initialPricingConfig.distanceRates[0]]},{...input,distanceKm:51},'1'),/phạm vi/);
 });
 test('vehicle capacity is enforced for every class',()=>{
  for(const [vehicleClass,limit] of [['LIGHT',2],['MEDIUM',6],['HEAVY',9]])assert.throws(()=>calculateEstimate(initialPricingConfig,{...input,vehicleClass,horseCount:limit+1},'1'),/sức chứa/);

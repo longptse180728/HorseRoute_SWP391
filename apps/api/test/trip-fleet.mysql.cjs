@@ -24,6 +24,7 @@ const name='wdp_flow3_test_'+crypto.randomBytes(8).toString('hex');let admin,db;
  await q(`INSERT INTO vehicles(id,vehicle_type,capacity_stalls,license_plate,status) VALUES(20,'HEAVY',9,'TEST20','AVAILABLE'),(21,'HEAVY',9,'TEST21','AVAILABLE')`);
  await q(`INSERT INTO locations(id,name,location_type,country,timezone) VALUES(1,'A','REST_STOP','VN','Asia/Ho_Chi_Minh'),(2,'B','REST_STOP','VN','Asia/Ho_Chi_Minh')`);
  await q(`INSERT INTO orders(id,order_code,customer_id,status) VALUES(100,'TEST100',1,'APPROVED'),(101,'TEST101',1,'APPROVED')`);
+ await q("INSERT INTO specialist_assessments(order_id,specialist_id,status) VALUES (100,1,'APPROVED'),(101,1,'APPROVED')");
  await q(`INSERT INTO trips(id,order_id,plan_status,planned_by) VALUES(100,100,'DRAFT',3),(101,101,'DRAFT',3)`);
  for(let i=0;i<18;i++) for(const order of [100,101]) await q(`INSERT INTO horses(order_id,owner_id,name,passport_no) VALUES(?,1,'H',?)`,[order,`${order}-${i}`]);
  const svc=new TripsService(new TripsRepository(db)), actor={id:'3',role:'COORDINATOR'},manager={id:'4',role:'MANAGER'};

@@ -12,6 +12,7 @@ import { healthRoutes } from '../features/health/health.routes';
 import { usersRoutes } from '../features/users/users.routes';
 import { ordersRoutes } from '../features/orders/orders.routes';
 import { documentsRoutes } from '../features/documents/documents.routes';
+import { clearanceRoutes } from '../features/clearance/clearance.routes';
 import { notificationsRoutes } from '../features/notifications/notifications.routes';
 import { vehiclesRoutes } from '../features/vehicles/vehicles.routes';
 import { locationsRoutes } from '../features/locations/locations.routes';
@@ -36,6 +37,7 @@ export function apiRoutes(services: Services, tokens: TokenService, userRequestL
   router.use('/users', usersRoutes(services.users));
   router.use('/orders', ordersRoutes(services.orders));
   router.use('/documents', documentsRoutes(services.documents));
+  router.use('/clearance', clearanceRoutes(services.clearance));
   router.use('/trips', tripsRoutes(services.trips));
   router.use('/maps', mapsRoutes());
   router.use('/vehicles', vehiclesRoutes(services.vehicles));

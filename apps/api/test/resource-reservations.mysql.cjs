@@ -21,7 +21,7 @@ const name='wdp_flow3_test_'+crypto.randomBytes(8).toString('hex');let admin,db;
  for(let id=10;id<18;id++){await q("INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES (?,?,'x',?,'DRIVER_ESCORT','ACTIVE')",[id,id+'@test','Person '+id]);await q("INSERT INTO crew_profiles(user_id,crew_type,work_status) VALUES (?,?,'AVAILABLE')",[id,id%2?'ESCORT':'DRIVER']);}
  for(let id=20;id<24;id++)await q("INSERT INTO vehicles(id,vehicle_type,capacity_stalls,license_plate,status) VALUES (?,'HEAVY',9,?,'AVAILABLE')",[id,'TEST-'+id]);
  for(let id=100;id<106;id++){
- await q("INSERT INTO orders(id,order_code,customer_id,status) VALUES (?,?,1,'APPROVED')",[id,'TEST-'+id]);
+ await q("INSERT INTO orders(id,order_code,customer_id,status) VALUES (?,?,1,'APPROVED')",[id,'TEST-'+id]);await q("INSERT INTO specialist_assessments(order_id,specialist_id,status) VALUES (?,1,'APPROVED')",[id]);
  await q("INSERT INTO trips(id,order_id,plan_status,planned_by) VALUES (?,?,'DRAFT',3)",[id,id]);
  await q("INSERT INTO horses(order_id,owner_id,name,passport_no) VALUES (?,1,'Horse',?)",[id,'H-'+id]);}
  const svc=new TripsService(new TripsRepository(db)),tracking=new TrackingService(new TrackingRepository(db));

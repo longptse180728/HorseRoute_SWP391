@@ -30,18 +30,21 @@ export function calculateEstimate(config: PricingConfig, input: EstimateInput, v
   const capacity = input.vehicleCapacity ?? vehicleCapacities[input.vehicleClass];
   if (!(input.vehicleClass === 'MEDIUM' ? [4,6] : [vehicleCapacities[input.vehicleClass]]).includes(capacity)) throw new Error('Sức chứa không phù hợp hạng xe.');
   if (!Number.isInteger(input.horseCount) || input.horseCount < 1 || input.horseCount > capacity) throw new Error('Số ngựa vượt sức chứa hạng xe.');
-  const band = config.distanceRates.find(row => row.km >= input.distanceKm);
+  const rates = config.distanceRates, last = rates[rates.length - 1];
+  // Past the last anchor, keep charging the per-km rate of the final segment (linear extrapolation).
+  const band = rates.find(row => row.km >= input.distanceKm) ?? (rates.length >= 2 ? last : undefined);
   if (!band) throw new Error('Quãng đường vượt phạm vi bảng giá. Cần báo giá riêng.');
   const items: PriceEstimate['items'] = [];
   const add = (code: string, label: string, quantity: number, unitPrice: number) => items.push({ code, label, quantity, unitPrice, amount: Math.round(quantity * unitPrice) });
   const vehicle = input.vehicleClass.toLowerCase() as 'light' | 'medium' | 'heavy';
-  const index = config.distanceRates.indexOf(band);
+  const index = rates.indexOf(band), beyond = input.distanceKm > band.km;
   // Anchor prices remain unchanged; between anchors charge only the excess km.
-  const base = index > 0 && input.distanceKm < band.km ? config.distanceRates[index - 1] : band;
+  const base = index > 0 && input.distanceKm < band.km ? rates[index - 1] : band;
   add('TRANSPORT', `Cước xe ${input.vehicleClass} · gồm ${base.km} km`, 1, base[vehicle]);
   if (input.distanceKm > base.km) {
     const excessKm = input.distanceKm - base.km;
-    const perKm = (band[vehicle] - base[vehicle]) / (band.km - base.km);
+    const from = beyond ? rates[rates.length - 2] : base, to = beyond ? last : band;
+    const perKm = (to[vehicle] - from[vehicle]) / (to.km - from.km);
     add('EXCESS_DISTANCE', `Vượt ${excessKm} km × ${perKm.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} đ/km`, excessKm, perKm);
   }
   add('CREW', 'Tài xế + hộ tống / ngày', input.durationDays, config.fees.crewPerDay);

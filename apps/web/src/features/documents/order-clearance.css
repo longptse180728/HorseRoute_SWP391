@@ -1,0 +1,25 @@
+.ocl { container-type: inline-size; }
+.ocl h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; }
+.ocl h3 span { font-size: 13px; font-weight: 400; color: var(--color-text-muted); }
+.ocl-note { margin: 0 0 12px; color: var(--color-text-muted); }
+.ocl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ocl-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); }
+.ocl-item.is-valid { border-color: var(--color-success); }
+.ocl-item.is-invalid { border-color: var(--color-error); }
+.ocl-copy { display: grid; gap: 4px; min-width: 0; }
+.ocl-copy small { color: var(--color-text-muted); }
+.ocl-status { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--color-text-muted); }
+.ocl-status.is-valid { color: var(--color-success); }
+.ocl-status.is-invalid { color: var(--color-error); }
+.ocl-status.is-submitted { color: var(--color-accent); }
+.ocl-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ocl-field { display: grid; gap: 6px; margin-top: 8px; }
+/* Cột hẹp (màn chuyên viên, điện thoại): tên giấy một hàng, trạng thái và nút xuống hàng dưới. */
+@container (max-width: 640px) {
+  .ocl-item { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ocl-actions { justify-content: flex-start; }
+}
+.ocl-arrival { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface-muted); }
+.ocl-arrival div { display: grid; gap: 2px; }
+.ocl-arrival small, .ocl-arrival span, .ocl-hint { color: var(--color-text-muted); font-size: 13px; }
+.ocl-arrival strong { font-size: 18px; color: var(--color-brand); }
