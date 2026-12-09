@@ -11,7 +11,7 @@ export type TripRow = Omit<TripSummary, 'plannedDepartureAt' | 'plannedArrivalAt
   originAddress: string; destinationAddress: string; routePlan: unknown; routePlanRevision: number;
 };
 export type TripListRow = Omit<TripRow, 'routePlan' | 'routePlanRevision'> & {
-  desiredDepartureDate: string | null; requestedPickupTime: string | null; horseCount: number | string;
+  desiredDepartureDate: string | null; requestedPickupTime: string | null; horseCount: number | string; customerName?: string;
 };
 export type LegRow = Omit<TripLeg, 'plannedDepartureAt' | 'plannedArrivalAt' | 'fromLocationId' | 'fromLocationName' | 'toLocationId' | 'toLocationName'> & {
   fromLocationId: string | null; fromLocationName: string | null;
@@ -313,9 +313,17 @@ export class TripsRepository {
       VALUES (?,'TRIP_CREW_CHANGED',?,'TRIP',?,'IN_APP')`, [userId,
       role ? `${label}: bạn được phân công vai trò ${roleName}.` : `${label}: phân công của bạn đã được gỡ.`, tripId]);
   }
-  async list(scope: TripScope, limit: number, offset: number): Promise<{ rows: TripListRow[]; total: number }> {
+  async list(scope: TripScope, limit: number, offset: number, filters: { search?: string; status?: string } = {}): Promise<{ rows: TripListRow[]; total: number }> {
     const where = scopeWhere(scope);
+    // Scope remains mandatory for both the results and filtered count.
+    if (filters.status && filters.status !== 'all') { where.sql += ' AND o.status=?'; where.args.push(filters.status); }
+    if (filters.search) {
+      const term = '%' + filters.search.replace(/[!%_]/g, value => '!' + value) + '%';
+      where.sql += " AND (CONCAT_WS(' ',o.order_code,o.origin_address,o.destination_address) LIKE ? ESCAPE '!' OR EXISTS (SELECT 1 FROM users customer WHERE customer.id=o.customer_id AND customer.full_name LIKE ? ESCAPE '!'))";
+      where.args.push(term, term);
+    }
     const rows: TripListRow[] = await this.db.query(`SELECT ${listColumns},
+      (SELECT customer.full_name FROM users customer WHERE customer.id=o.customer_id) AS customerName,
       DATE_FORMAT(o.desired_departure_date, '%Y-%m-%d') AS desiredDepartureDate,
       CASE WHEN JSON_TYPE(JSON_EXTRACT(o.booking_details, '$.pickupTime')) = 'STRING'
         THEN JSON_UNQUOTE(JSON_EXTRACT(o.booking_details, '$.pickupTime')) ELSE NULL END AS requestedPickupTime,

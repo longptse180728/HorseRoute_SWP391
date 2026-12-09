@@ -1,3 +1,4 @@
+import { fileErrorMessage } from '../../lib/file-error';
 import { DateInput } from '../../components/DateInput';
 import {useFeedback} from '../../components/useFeedback';
 import './document-horse-groups.css';
@@ -50,7 +51,7 @@ export default function DocumentsWorkspace({role,initialOrderId}:{role:string;in
  async function open(id:string){setBusy(true);try{setDetail((await api.get<Detail>('/documents/orders/'+id)).data);}catch(e){report(e);}finally{setBusy(false);}}
  useEffect(()=>{if(initialOrderId)void open(initialOrderId);},[initialOrderId]);
  const action:Action=async work=>{if(busy)return false;setBusy(true);try{await work();setDetail((await api.get<Detail>(url)).data);void messageApi.success({key:'documents-feedback',content:'Đã lưu cập nhật hồ sơ.'});return true;}catch(e){report(e);return false;}finally{setBusy(false);}};
- async function download(id:string,name:string){setBusy(true);try{const r=await api.get(url+'/files/'+id,{responseType:'blob'});setPreview({file:r.data,name});}catch{void messageApi.error({key:'documents-feedback',content:'Không xem được file. Kiểm tra quyền truy cập hoặc file chưa có trong kho tài liệu.',duration:5});}finally{setBusy(false);}}
+ async function download(id:string,name:string){setBusy(true);try{const r=await api.get(url+'/files/'+id,{responseType:'blob'});setPreview({file:r.data,name});}catch(e){void messageApi.error({key:'documents-feedback',content:await fileErrorMessage(e),duration:8});}finally{setBusy(false);}}
 
  if(initialOrderId) return <section className="manager-order-documents">
   {preview&&<DocumentPreview file={preview.file} name={preview.name} onClose={()=>setPreview(null)}/>}

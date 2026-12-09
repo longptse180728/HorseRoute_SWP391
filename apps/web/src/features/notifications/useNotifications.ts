@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { App } from 'antd';
 import { api } from '../../lib/axios';
 import type { Notice } from './NotificationsPanel';
-import { onNoticeChange } from './notice-meta';
+import { onNoticeChange, publishNoticeChange } from './notice-meta';
 
 /** Dữ liệu và thao tác cho NotificationsPanel (tải danh sách, đánh dấu đã đọc). */
 export function useNotifications(accountId: string) {
@@ -33,6 +33,7 @@ export function useNotifications(accountId: string) {
     try {
       await api.post('/notifications/' + id + '/read');
       setNotifications(items => items.map(item => (item.id === id ? { ...item, is_read: 1 } : item)));
+      publishNoticeChange();
     } catch {
       void message.error({ key: 'notifications-feedback', content: 'Chưa thể đánh dấu thông báo. Hãy thử lại.', duration: 5 });
     } finally {
@@ -62,6 +63,7 @@ export function useNotifications(accountId: string) {
     const results = await Promise.allSettled(ids.map(id => api.post('/notifications/' + id + '/read')));
     const done = new Set(ids.filter((_, index) => results[index].status === 'fulfilled'));
     setNotifications(items => items.map(item => (done.has(item.id) ? { ...item, is_read: 1 } : item)));
+    if (done.size) publishNoticeChange();
     if (done.size < ids.length) void message.error({ key: 'notifications-feedback', content: 'Một số thông báo chưa đánh dấu được. Hãy thử lại.', duration: 5 });
   }
 

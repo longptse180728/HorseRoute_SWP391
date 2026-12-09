@@ -1,9 +1,11 @@
+import { noticeLink } from '../../../features/notifications/notice-meta';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Empty, Popover, Segmented, Spin, Tooltip } from 'antd';
+import { Button, Empty, Popover, Segmented, Spin, Tooltip } from 'antd';
 import { BellOutlined, ExclamationCircleFilled, NotificationOutlined } from '@ant-design/icons';
 import type { Notice } from '../../../features/notifications/NotificationsPanel';
 import { timeAgo } from '../../../features/notifications/time-ago';
+import NotificationCountBadge from '../../../features/notifications/NotificationCountBadge';
 import { coordinatorPaths } from '../routes/coordinator.paths';
 import { useIncidentCenter } from './IncidentCenter';
 
@@ -54,6 +56,7 @@ export default function CoordinatorBell() {
                   </span>
                   {!notice.is_read && <span className="coord-bell-dot" aria-label="Chưa đọc" />}
                 </button>
+                {isOpen&&!incident&&<div className="coord-bell-actions"><Button size="small" onClick={()=>{setOpen(false);navigate(noticeLink('COORDINATOR',{id:notice.id,content:notice.content,createdAt:notice.created_at||'',relatedType:notice.related_type,relatedId:notice.related_id,orderId:notice.order_id,eventType:notice.event_type}));}}>Xem chi tiết</Button></div>}
                 {isOpen && incident && notice.related_id && (
                   <div className="coord-bell-actions">
                     <Button type="primary" danger size="small" onClick={() => { setOpen(false); goHandle(String(notice.related_id)); }}>Xử lý sự cố</Button>
@@ -76,9 +79,9 @@ export default function CoordinatorBell() {
       content={content} arrow={false} classNames={{ root: 'coord-bell-popover' }}
     >
       <Tooltip title={open ? undefined : 'Thông báo'}>
-        <Badge count={unreadCount} size="small" offset={[-4, 4]} className="coord-bell-badge">
+        <NotificationCountBadge count={unreadCount}>
           <Button icon={<BellOutlined />} aria-label={`Thông báo${unreadCount ? ` (${unreadCount} chưa đọc)` : ''}`} />
-        </Badge>
+        </NotificationCountBadge>
       </Tooltip>
     </Popover>
   );

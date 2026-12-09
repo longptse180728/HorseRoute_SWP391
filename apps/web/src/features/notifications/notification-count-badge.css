@@ -1,0 +1,11 @@
+.notification-count-badge {
+  display: inline-flex;
+  line-height: 1;
+}
+
+.notification-count-badge .ant-badge-count {
+  background: #dc2626;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px #fff;
+}
