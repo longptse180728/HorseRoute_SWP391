@@ -76,7 +76,7 @@ route('get', '/orders/sender-profile', 'Customer: thông tin người gửi cho 
 route('get', '/orders/{id}', 'Chi tiết đơn và lịch sử', 'Flow 1 - Orders');
 route('delete', '/orders/{id}', 'Customer: xóa đơn DRAFT của chính mình; đơn đã gửi trả 409', 'Flow 1 - Orders');
 route('put', '/orders/{id}', 'Customer: sửa đơn DRAFT hoặc NEED_INFO', 'Flow 1 - Orders', { body: 'DraftOrderDto' });
-route('put', '/orders/{id}/customs', 'B13: Customer (chủ đơn), Specialist, Manager bổ sung số tờ khai hải quan (customsCode), giấy phép nhập khẩu (importPermit), cửa khẩu dự kiến (border) cho chuyến quốc tế, từ khi gửi đơn tới khi đang vận chuyển. Body strict cả ba trường (chuỗi, có thể rỗng). Ghi audit UPDATE_CUSTOMS và báo điều phối viên phụ trách. Đơn trong nước hoặc trạng thái khác trả 409', 'Flow 1 - Orders');
+route('put', '/orders/{id}/customs', 'B13, F-14: Specialist được giao nhập số tờ khai hải quan { customsCode }; Coordinator chọn cửa khẩu dự kiến { border }. Body strict, gửi một trong hai trường. Customer, Manager, vai trò khác hoặc sai trường của mình trả 403. Ghi audit UPDATE_CUSTOMS, báo điều phối phụ trách. Đơn nháp 404; đơn trong nước hoặc trạng thái ngoài PENDING..IN_TRANSIT trả 409', 'Flow 1 - Orders');
 route('get', '/orders/{id}/review-options', 'Manager: điều phối viên và quy định phù hợp', 'Flow 1 - Orders');
 route('post', '/orders/{id}/submit', 'Customer: gửi duyệt đơn hoàn chỉnh', 'Flow 1 - Orders', { status: 201 });
 route('post', '/orders/{id}/review', 'Manager: duyệt, yêu cầu bổ sung hoặc từ chối', 'Flow 1 - Orders', { body: 'ReviewDto', status: 201 });
@@ -92,9 +92,9 @@ route('post', '/documents/orders/{orderId}/dossiers/{id}', 'Specialist: cập nh
 route('get', '/documents/orders/{orderId}/files/{id}', 'Tải file sau khi kiểm tra quyền', 'Flow 2 - Documents', { binary: true });
 
 // F-13: giấy tờ thông quan nhóm A của đơn quốc tế (VN↔CN, VN↔KH).
-route('get', '/clearance/orders/{orderId}', 'F-13: danh sách giấy thông quan cần nộp theo chiều đi và trạng thái từng giấy (MISSING, SUBMITTED, VALID, INVALID). Customer chủ đơn, Specialist, Manager, Coordinator', 'Flow 2 - Documents');
+route('get', '/clearance/orders/{orderId}', 'F-13: danh sách giấy thông quan cần nộp theo chiều đi và trạng thái từng giấy (MISSING, SUBMITTED, VALID, INVALID), kèm arrival: ngày nhận ngựa dự kiến (kế hoạch chuyến, hoặc ngày đi + quãng đường / 500 km mỗi ngày) và minExpiryDate = ngày nhận + 10 ngày. Customer chủ đơn, Specialist, Manager, Coordinator', 'Flow 2 - Documents');
 route('post', '/clearance/orders/{orderId}/{kind}', 'F-13: Customer chủ đơn nộp hoặc nộp lại một giấy (PDF/JPG/PNG ≤ 5 MB) khi đơn ở DRAFT, NEED_INFO, PENDING, APPROVED, PREPARING. Đơn trong nước hoặc loại giấy không cần cho chiều đi trả 400; giấy đã VALID trả 409. Ghi audit UPLOAD_CLEARANCE', 'Flow 2 - Documents', { multipart: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } }, status: 201 });
-route('post', '/clearance/orders/{orderId}/{kind}/review', 'F-13: Specialist được giao duyệt giấy đang SUBMITTED: { decision: VALID, expiryDate? } (bắt buộc với giấy có hạn, không ở quá khứ) hoặc { decision: INVALID, reason 5–255 ký tự }. Ghi audit REVIEW_CLEARANCE và báo khách', 'Flow 2 - Documents');
+route('post', '/clearance/orders/{orderId}/{kind}/review', 'F-13: Specialist được giao duyệt giấy đang SUBMITTED: { decision: VALID, expiryDate? } (bắt buộc với giấy có hạn; trước minExpiryDate trả 400 CLEARANCE_EXPIRES_TOO_SOON) hoặc { decision: INVALID, reason 5–255 ký tự }. Giấy đã VALID chỉ nhận INVALID (yêu cầu khách cung cấp giấy mới). Ghi audit REVIEW_CLEARANCE và báo khách', 'Flow 2 - Documents');
 for (const path of ['/api/v1/clearance/orders/{orderId}/{kind}', '/api/v1/clearance/orders/{orderId}/{kind}/review'])
   for (const operation of Object.values(paths[path]) as any[]) operation.parameters = operation.parameters.map((p: any) => p.name === 'kind' ? { ...p, schema: { type: 'string', enum: [...CLEARANCE_KINDS] } } : p);
 Object.assign(paths, tripPaths, trackingPaths, vehiclePaths, locationPaths);

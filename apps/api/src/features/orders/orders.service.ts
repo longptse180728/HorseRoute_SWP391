@@ -11,7 +11,7 @@ import { parse } from '../../shared/utils/validation.util';
 import { orderSchema } from './orders.validation';
 import { cancelOrder } from './order-cancel';
 import { clearanceProblems } from '../clearance/clearance.gate';
-import { updateCustoms } from './order-customs';
+import { customsOf, updateCustoms } from './order-customs';
 
 type Row = Record<string, any>;
 const editable = ['DRAFT','NEED_INFO'];
@@ -185,7 +185,10 @@ export class OrdersService {
         const date=payload.desiredDepartureDate||'';
         const validDate=/^[1-9]\d{3}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0,10)===date;
         await this.repository.updateDraft(m, [payload.originAddress?.trim()||null,payload.originCountry||null,payload.destinationAddress?.trim()||null,payload.destinationCountry||null,validDate?date:null,payload.specialRequirements||null,JSON.stringify(payload),id]);
-        await m.query('UPDATE orders SET booking_details=? WHERE id=?',[payload.booking?JSON.stringify(payload.booking):null,id]);
+        // Khách không tự điền thông quan: giữ số tờ khai, cửa khẩu do chuyên viên, điều phối đã nhập (nếu có).
+        const [kept]=await m.query('SELECT booking_details FROM orders WHERE id=?',[id]);
+        const keep=customsOf(kept?.booking_details);
+        await m.query('UPDATE orders SET booking_details=? WHERE id=?',[payload.booking?JSON.stringify({...payload.booking,...keep}):null,id]);
         await this.audit(m,user,id!,old?'EDIT':'CREATE',previous,payload);
         return {id};
       });

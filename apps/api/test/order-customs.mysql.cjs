@@ -34,27 +34,38 @@ const code = error => error.getResponse?.().code;
     const customer = { id: '1', role: 'CUSTOMER' }, manager = { id: '4', role: 'MANAGER' }, specialist = { id: '5', role: 'SPECIALIST' };
     process.env.DOCUMENT_STORAGE_DIR = require('path').join(require('os').tmpdir(), name);
 
-    await check('khách bổ sung số tờ khai sau khi đặt; chuyên viên sửa được; khách khác, đơn trong nước, đơn nháp thì không', async () => {
-      const saved = await orders.updateCustoms(customer, '100', { customsCode: 'TK-1023', importPermit: '', border: 'Hữu Nghị' });
-      assert.deepEqual(saved, { id: '100', customsCode: 'TK-1023', importPermit: '', border: 'Hữu Nghị' });
-      await orders.updateCustoms({ id: '5', role: 'SPECIALIST' }, '100', { customsCode: 'TK-1023', importPermit: 'GP-88', border: 'Hữu Nghị' });
+    await check('F-14: chuyên viên được giao nhập số tờ khai, điều phối chọn cửa khẩu; khách, quản lý, tài xế không sửa được', async () => {
+      const coordinator = { id: '3', role: 'COORDINATOR' };
+      await q(`INSERT INTO specialist_assessments(order_id,specialist_id,status) VALUES (100,5,'IN_REVIEW')`);
+      await q(`INSERT INTO orders(id,order_code,customer_id,status,origin_address,destination_address,origin_country,destination_country,booking_details) VALUES (104,'F14-DONE',1,'DELIVERED','Hà Nội','Nam Ninh','VN','CN','{}')`);
+      assert.deepEqual(await orders.updateCustoms(specialist, '100', { customsCode: 'TK-1023' }), { id: '100', customsCode: 'TK-1023', importPermit: '', border: 'Hữu Nghị' });
+      assert.deepEqual(await orders.updateCustoms(coordinator, '100', { border: 'Tà Lùng' }), { id: '100', customsCode: 'TK-1023', importPermit: '', border: 'Tà Lùng' });
       const [{ b }] = await q(`SELECT booking_details b FROM orders WHERE id=100`);
       const stored = typeof b === 'string' ? JSON.parse(b) : b;
-      assert.deepEqual([stored.customsCode, stored.importPermit, stored.pickupTime], ['TK-1023', 'GP-88', '07:00 – 09:00'], 'giữ các trường khác của booking_details');
+      assert.deepEqual([stored.customsCode, stored.border, stored.pickupTime], ['TK-1023', 'Tà Lùng', '07:00 – 09:00'], 'giữ các trường khác của booking_details');
       assert.equal(Number((await q(`SELECT COUNT(*) n FROM audit_logs WHERE entity_id=100 AND action='UPDATE_CUSTOMS'`))[0].n), 2);
-      assert.match((await q(`SELECT content FROM notifications WHERE recipient_id=3 AND event_type='ORDER_CUSTOMS_UPDATED' ORDER BY id LIMIT 1`))[0].content, /B13-INT đã có số tờ khai hải quan TK-1023/);
-      await assert.rejects(() => orders.updateCustoms({ id: '2', role: 'CUSTOMER' }, '100', { customsCode: 'X', importPermit: '', border: '' }), /Không tìm thấy đơn/);
-      await assert.rejects(() => orders.updateCustoms(customer, '101', { customsCode: 'X', importPermit: '', border: '' }), /Chỉ chuyến quốc tế/);
-      await assert.rejects(() => orders.updateCustoms(customer, '102', { customsCode: 'X', importPermit: '', border: '' }), /không sửa được/);
-      await assert.rejects(() => orders.updateCustoms(customer, '100', { customsCode: 'X'.repeat(81), importPermit: '', border: '' }));
-      await assert.rejects(() => orders.updateCustoms({ id: '7', role: 'DRIVER_ESCORT' }, '100', { customsCode: 'X', importPermit: '', border: '' }), /Không đủ quyền/);
+      assert.match((await q(`SELECT content FROM notifications WHERE recipient_id=3 AND event_type='ORDER_CUSTOMS_UPDATED' ORDER BY id LIMIT 1`))[0].content, /F14|B13-INT đã có số tờ khai hải quan TK-1023/, 'điều phối được báo khi chuyên viên nhập số tờ khai');
+      await orders.updateCustoms(coordinator, '100', { border: 'Hữu Nghị' });
+      const forbidden = error => error.getStatus?.() === 403;
+      await assert.rejects(() => orders.updateCustoms(customer, '100', { customsCode: 'X' }), forbidden, 'khách không nhập số tờ khai');
+      await assert.rejects(() => orders.updateCustoms(manager, '100', { customsCode: 'X' }), forbidden, 'quản lý không nhập số tờ khai');
+      await assert.rejects(() => orders.updateCustoms({ id: '7', role: 'DRIVER_ESCORT' }, '100', { customsCode: 'X' }), forbidden);
+      await assert.rejects(() => orders.updateCustoms(specialist, '100', { border: 'Móng Cái' }), forbidden, 'chuyên viên không chọn cửa khẩu');
+      await assert.rejects(() => orders.updateCustoms(coordinator, '100', { customsCode: 'X' }), forbidden, 'điều phối không nhập số tờ khai');
+      await q(`INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES (6,'spec2@test','x','Chuyên viên khác','SPECIALIST','ACTIVE')`);
+      await assert.rejects(() => orders.updateCustoms({ id: '6', role: 'SPECIALIST' }, '100', { customsCode: 'X' }), forbidden, 'chuyên viên không được giao');
+      await assert.rejects(() => orders.updateCustoms(specialist, '100', { customsCode: 'TK', importPermit: 'GP-88' }), error => error.getStatus?.() === 400, 'không còn ô số giấy phép');
+      await assert.rejects(() => orders.updateCustoms(specialist, '100', {}), error => error.getStatus?.() === 400);
+      await assert.rejects(() => orders.updateCustoms(coordinator, '101', { border: 'Hữu Nghị' }), /Chỉ chuyến quốc tế/);
+      await assert.rejects(() => orders.updateCustoms(coordinator, '102', { border: 'Hữu Nghị' }), /Không tìm thấy đơn/, 'đơn nháp');
+      await assert.rejects(() => orders.updateCustoms(coordinator, '104', { border: 'Hữu Nghị' }), /không sửa được/);
+      await assert.rejects(() => orders.updateCustoms(specialist, '100', { customsCode: 'X'.repeat(81) }));
     });
 
     await check('F-13: giấy thông quan nhóm A: chỉ khách chủ đơn quốc tế nộp được, chuyên viên được giao mới duyệt, giấy đã hợp lệ không thay được', async () => {
       const clearance = new ClearanceService(db);
       const pdf = () => ({ buffer: Buffer.from('%PDF-1.4 test'), originalname: 'giay.pdf', size: 13 });
       const status = error => error.getStatus?.();
-      await q(`INSERT INTO specialist_assessments(order_id,specialist_id,status) VALUES (100,5,'IN_REVIEW')`);
       assert.deepEqual((await clearance.list(customer, '100')).items.map(i => i.status), ['MISSING', 'MISSING', 'MISSING'], 'VN→CN cần 3 giấy nhóm A');
       assert.deepEqual((await clearance.list(customer, '103')).items.map(i => i.kind), ['IMPORT_PERMIT', 'TRADE_CONTRACT', 'PARTY_IDENTITY', 'ORIGIN_HEALTH_CERT'], 'KH→VN cần thêm giấy kiểm dịch nước xuất');
       await assert.rejects(() => clearance.upload(customer, '101', 'IMPORT_PERMIT', pdf()), error => status(error) === 400, 'đơn trong nước');
@@ -64,7 +75,6 @@ const code = error => error.getResponse?.().code;
       await clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf());
       assert.match((await q(`SELECT content FROM notifications WHERE recipient_id=5 ORDER BY id DESC LIMIT 1`))[0].content, /Giấy phép nhập khẩu/);
       await assert.rejects(() => clearance.review({ id: '4', role: 'MANAGER' }, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-01-01' }), error => status(error) === 403, 'quản lý không duyệt từng giấy');
-      await q(`INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES (6,'spec2@test','x','Chuyên viên khác','SPECIALIST','ACTIVE')`);
       await assert.rejects(() => clearance.review({ id: '6', role: 'SPECIALIST' }, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-01-01' }), error => [403, 409].includes(status(error)), 'chuyên viên không được giao');
       await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'INVALID', reason: 'mờ' }), error => status(error) === 400, 'lý do quá ngắn');
       await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID' }), error => status(error) === 400, 'giấy có hạn cần ngày hết hạn');
@@ -72,11 +82,21 @@ const code = error => error.getResponse?.().code;
       await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'INVALID', reason: 'Bản chụp bị mờ, không đọc được số giấy phép' });
       assert.match((await q(`SELECT content FROM notifications WHERE recipient_id=1 ORDER BY id DESC LIMIT 1`))[0].content, /bị trả về/);
       await clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf());
-      await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-01-01' });
+      // Ngày đi 2099-03-10, chưa có quãng đường nên lấy quãng xa nhất VN↔CN 6.498 km = 13 ngày: nhận ngựa 2099-03-23, giấy phải còn hạn tới 2099-04-02.
+      const { arrival } = await clearance.list(specialist, '100');
+      assert.deepEqual([arrival.arrivalDate, arrival.travelDays, arrival.minExpiryDate, arrival.source], ['2099-03-23', 13, '2099-04-02', 'ESTIMATE']);
+      await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-04-01' }), error => code(error) === 'CLEARANCE_EXPIRES_TOO_SOON', 'còn hạn dưới 10 ngày sau ngày nhận');
+      await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-04-02' });
       await assert.rejects(() => clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf()), error => status(error) === 409, 'giấy đã hợp lệ');
+      await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-05-01' }), error => status(error) === 409, 'không duyệt lại giấy đã hợp lệ');
+      // Yêu cầu giấy mới cho giấy đã hợp lệ: giấy quay về bị trả về, khách nộp lại được.
+      await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'INVALID', reason: 'Chuyến lùi lịch, cần giấy phép còn hạn dài hơn' });
+      assert.match((await q(`SELECT content FROM notifications WHERE recipient_id=1 ORDER BY id DESC LIMIT 1`))[0].content, /cần Giấy phép nhập khẩu của nước nhận mới/);
+      await clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf());
+      await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-04-02' });
       const versions = await q(`SELECT COUNT(*) n FROM order_clearance_versions v JOIN order_clearance_documents d ON d.id=v.clearance_document_id WHERE d.order_id=100`);
-      assert.equal(Number(versions[0].n), 2);
-      assert.equal(Number((await q(`SELECT COUNT(*) n FROM audit_logs WHERE entity_id=100 AND action IN ('UPLOAD_CLEARANCE','REVIEW_CLEARANCE')`))[0].n), 4);
+      assert.equal(Number(versions[0].n), 3);
+      assert.equal(Number((await q(`SELECT COUNT(*) n FROM audit_logs WHERE entity_id=100 AND action IN ('UPLOAD_CLEARANCE','REVIEW_CLEARANCE')`))[0].n), 7);
     });
 
     await check('F-13: gửi đơn và kết luận thẩm định bị chặn khi thiếu giấy thông quan', async () => {
@@ -103,7 +123,7 @@ const code = error => error.getResponse?.().code;
       assert.ok((await trips.readiness(manager, '100')).blockers.some(b => b.code === 'CLEARANCE_REQUIRED'));
       await q(`UPDATE orders SET booking_details=JSON_SET(booking_details,'$.customsCode','TK-1023') WHERE id=100`);
       await q(`UPDATE trips SET planned_arrival_at='2099-06-01 10:00:00' WHERE id=100`);
-      await blocked(); // giấy phép nhập khẩu hết hạn 2099-01-01, trước ngày đến
+      await blocked(); // giấy phép nhập khẩu hết hạn 2099-04-02, trước ngày đến
       await q(`UPDATE order_clearance_documents SET expiry_date='2099-12-31' WHERE order_id=100 AND kind='IMPORT_PERMIT'`);
       await assert.rejects(() => trips.releaseToDriver(manager, '100', { depositWaiverReason: 'Khách quen' }), error => !['CLEARANCE_REQUIRED', 'ASSESSMENT_REQUIRED', 'DEPOSIT_REQUIRED'].includes(code(error)), 'qua hết bước giấy tờ, dừng ở kiểm tra lộ trình');
       await assert.rejects(() => trips.releaseToDriver(manager, '101', { depositWaiverReason: 'Khách quen' }), error => code(error) !== 'CLEARANCE_REQUIRED', 'chuyến trong nước không bị hỏi');
@@ -115,7 +135,7 @@ const code = error => error.getResponse?.().code;
       await q(`INSERT INTO trip_assignments(trip_id,user_id,role,assigned_by,assigned_at) VALUES (100,7,'DRIVER',3,UTC_TIMESTAMP()),(101,7,'DRIVER',3,UTC_TIMESTAMP())`);
       const tracking = new TrackingService(new TrackingRepository(db), undefined, { emitToUsers() {} });
       const driver = { id: '7', role: 'DRIVER_ESCORT' };
-      assert.deepEqual((await tracking.getTripDetail(driver, '100')).customs, { customsCode: 'TK-1023', importPermit: 'GP-88', border: 'Hữu Nghị' });
+      assert.deepEqual((await tracking.getTripDetail(driver, '100')).customs, { customsCode: 'TK-1023', importPermit: null, border: 'Hữu Nghị' });
       assert.equal((await tracking.getTripDetail(driver, '101')).customs, null);
     });
     checks.done();

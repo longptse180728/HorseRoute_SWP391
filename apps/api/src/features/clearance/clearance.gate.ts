@@ -1,4 +1,4 @@
-import { ClearanceRequirement, requiredClearance } from '@my-project/shared';
+import { ClearanceRequirement, estimateArrival, requiredClearance } from '@my-project/shared';
 
 type Query = { query(sql: string, args?: unknown[]): Promise<any> };
 export type ClearanceRow = { id: string; kind: string; status: string; expiry_date: Date | string | null; invalid_reason: string | null };
@@ -32,4 +32,15 @@ export async function clearanceProblems(db: Query, orderId: string, level: 'subm
     }
   }
   return problems;
+}
+
+/** Ngày nhận ngựa dự kiến của đơn: theo kế hoạch chuyến nếu điều phối đã lập, không thì ngày đi + quãng đường khách đặt. */
+export async function orderArrival(db: Query, orderId: string) {
+  const [o] = await db.query(`SELECT o.origin_country, o.destination_country, DATE_FORMAT(o.desired_departure_date,'%Y-%m-%d') departure,
+    JSON_UNQUOTE(JSON_EXTRACT(o.booking_details,'$.distanceKm')) distance,
+    (SELECT DATE_FORMAT(MAX(t.planned_arrival_at),'%Y-%m-%d') FROM trips t WHERE t.order_id=o.id) planned
+    FROM orders o WHERE o.id=?`, [orderId]);
+  const foreign = o?.destination_country !== 'VN' ? o?.destination_country : o?.origin_country;
+  return estimateArrival({ plannedArrival: o?.planned ?? null, departureDate: o?.departure ?? null, distanceKm: Number(o?.distance) || null,
+    foreignCountry: foreign ?? 'CN', today: new Date().toISOString().slice(0, 10) });
 }

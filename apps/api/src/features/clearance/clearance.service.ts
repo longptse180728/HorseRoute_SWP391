@@ -4,7 +4,7 @@ import { BadRequestException, ConflictException, ForbiddenException, NotFoundExc
 import { parse } from '../../shared/utils/validation.util';
 import { User } from '../users/users.model';
 import { removeFile, saveFile, Upload } from '../documents/file-storage';
-import { clearanceState } from './clearance.gate';
+import { clearanceState, orderArrival } from './clearance.gate';
 import { clearanceReviewSchema } from './clearance.validation';
 
 /** Khách nộp được khi đơn còn ở giai đoạn đặt chuyến, thẩm định hoặc chuẩn bị. */
@@ -12,6 +12,7 @@ const UPLOADABLE = ['DRAFT', 'NEED_INFO', 'PENDING', 'APPROVED', 'PREPARING'];
 /** Chuyên viên duyệt khi đơn đã qua bước quản lý duyệt và chưa chạy. */
 const REVIEWABLE = ['APPROVED', 'PREPARING'];
 
+const vn = (isoDay: string) => isoDay.split('-').reverse().join('/');
 const day = (value: unknown) => value ? (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10) : null;
 
 export class ClearanceService {
@@ -34,6 +35,7 @@ export class ClearanceService {
         WHERE d.order_id=? ORDER BY v.version_no DESC`, [orderId]) : [];
       return {
         international: required.length > 0,
+        arrival: required.length ? await orderArrival(m, orderId) : null,
         items: required.map(need => {
           const row = byKind.get(need.kind), latest = versions.find(v => v.kind === need.kind);
           return { ...need, id: row?.id ?? null, status: row?.status ?? 'MISSING', expiryDate: day(row?.expiry_date), invalidReason: row?.invalid_reason ?? null,
@@ -82,12 +84,18 @@ export class ClearanceService {
       const { required, byKind } = await clearanceState(m, orderId, true);
       const need = required.find(r => r.kind === kind), row = byKind.get(kind);
       if (!need || !row) throw new NotFoundException('Khách chưa nộp giấy tờ này.');
-      if (row.status !== 'SUBMITTED') throw new ConflictException('Chỉ duyệt giấy tờ đang chờ thẩm định.');
+      // Giấy đang chờ thì duyệt hoặc trả về; giấy đã hợp lệ thì chỉ được yêu cầu giấy mới (trả về).
+      if (row.status !== 'SUBMITTED' && !(row.status === 'VALID' && input.decision === 'INVALID')) {
+        throw new ConflictException(row.status === 'VALID' ? 'Giấy tờ đã hợp lệ. Muốn thay thì yêu cầu khách cung cấp giấy mới.' : 'Chỉ duyệt giấy tờ đang chờ thẩm định.');
+      }
       const today = new Date().toISOString().slice(0, 10);
       let expiry: string | null = null;
       if (input.decision === 'VALID' && need.hasExpiry) {
         if (!input.expiryDate) throw new BadRequestException(`Nhập ngày hết hạn của ${need.label}.`);
         if (input.expiryDate < today) throw new BadRequestException('Giấy tờ đã hết hạn, hãy trả về để khách nộp lại.');
+        const arrival = await orderArrival(m, orderId);
+        if (input.expiryDate < arrival.minExpiryDate) throw new BadRequestException({ code: 'CLEARANCE_EXPIRES_TOO_SOON',
+          message: `${need.label} hết hạn ${vn(input.expiryDate)}, phải còn hạn tới ít nhất ${vn(arrival.minExpiryDate)} (10 ngày sau ngày nhận ngựa dự kiến ${vn(arrival.arrivalDate)}). Hãy yêu cầu khách cung cấp giấy mới.` });
         expiry = input.expiryDate;
       }
       const reason = input.decision === 'INVALID' ? input.reason : null;
@@ -96,6 +104,7 @@ export class ClearanceService {
       await m.query("INSERT INTO audit_logs(actor_id,entity_type,entity_id,action,old_value,new_value,reason) VALUES (?,'ORDER',?,'REVIEW_CLEARANCE',?,?,?)",
         [user.id, orderId, JSON.stringify({ kind, status: row.status }), JSON.stringify({ kind, status: input.decision, expiryDate: expiry }), reason]);
       const content = input.decision === 'VALID' ? `Đơn ${order.order_code}: ${need.label} đã được duyệt hợp lệ.`
+        : row.status === 'VALID' ? `Đơn ${order.order_code}: chuyên viên cần ${need.label} mới. ${reason} Vui lòng nộp giấy mới.`
         : `Đơn ${order.order_code}: ${need.label} bị trả về. ${reason} Vui lòng nộp lại.`;
       await m.query("INSERT INTO notifications(recipient_id,event_type,content,related_type,related_id,channel) VALUES (?,'DOCUMENT_REVIEWED',?,'ORDER',?,'IN_APP')",
         [order.customer_id, content.slice(0, 500), orderId]);
