@@ -4,6 +4,7 @@ import { trackingPaths, trackingSchemas, trackingTag } from './openapi.tracking'
 import { vehiclePaths, vehicleSchemas, vehiclesTag } from './openapi.vehicles';
 import { locationPaths, locationSchemas, locationsTag } from './openapi.locations';
 import { z } from 'zod';
+import { CLEARANCE_KINDS } from '@my-project/shared';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { loginSchema, registerSchema } from '../../features/auth/auth.validation';
 import { draftOrderSchema, orderSchema, reviewSchema, orderQuerySchema, draftHorseSchema, horseSchema } from '../../features/orders/orders.validation';
@@ -90,6 +91,12 @@ route('post', '/documents/orders/{orderId}/items/{id}/request', 'Specialist: yê
 route('post', '/documents/orders/{orderId}/dossiers/{id}', 'Specialist: cập nhật hồ sơ; APPROVED cần file giấy phép', 'Flow 2 - Documents', { status: 201, multipart: { ...schemas.DossierUpdateDto, properties: { ...schemas.DossierUpdateDto.properties, file: { type: 'string', format: 'binary' } } } });
 route('get', '/documents/orders/{orderId}/files/{id}', 'Tải file sau khi kiểm tra quyền', 'Flow 2 - Documents', { binary: true });
 
+// F-13: giấy tờ thông quan nhóm A của đơn quốc tế (VN↔CN, VN↔KH).
+route('get', '/clearance/orders/{orderId}', 'F-13: danh sách giấy thông quan cần nộp theo chiều đi và trạng thái từng giấy (MISSING, SUBMITTED, VALID, INVALID). Customer chủ đơn, Specialist, Manager, Coordinator', 'Flow 2 - Documents');
+route('post', '/clearance/orders/{orderId}/{kind}', 'F-13: Customer chủ đơn nộp hoặc nộp lại một giấy (PDF/JPG/PNG ≤ 5 MB) khi đơn ở DRAFT, NEED_INFO, PENDING, APPROVED, PREPARING. Đơn trong nước hoặc loại giấy không cần cho chiều đi trả 400; giấy đã VALID trả 409. Ghi audit UPLOAD_CLEARANCE', 'Flow 2 - Documents', { multipart: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } }, status: 201 });
+route('post', '/clearance/orders/{orderId}/{kind}/review', 'F-13: Specialist được giao duyệt giấy đang SUBMITTED: { decision: VALID, expiryDate? } (bắt buộc với giấy có hạn, không ở quá khứ) hoặc { decision: INVALID, reason 5–255 ký tự }. Ghi audit REVIEW_CLEARANCE và báo khách', 'Flow 2 - Documents');
+for (const path of ['/api/v1/clearance/orders/{orderId}/{kind}', '/api/v1/clearance/orders/{orderId}/{kind}/review'])
+  for (const operation of Object.values(paths[path]) as any[]) operation.parameters = operation.parameters.map((p: any) => p.name === 'kind' ? { ...p, schema: { type: 'string', enum: [...CLEARANCE_KINDS] } } : p);
 Object.assign(paths, tripPaths, trackingPaths, vehiclePaths, locationPaths);
 route('get','/manager/overview','Manager: thống kê tiếp nhận đơn','Manager');
 route('get','/manager/quote-orders','Manager: đơn đã duyệt để lập giá','Manager');

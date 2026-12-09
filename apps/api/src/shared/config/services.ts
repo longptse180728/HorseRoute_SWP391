@@ -1,5 +1,6 @@
 import { CustomerService } from '../../features/customer/customer.service';
 import { SpecialistService } from '../../features/specialist/specialist.service';
+import { ClearanceService } from '../../features/clearance/clearance.service';
 import { TripsService } from '../../features/trips/trips.service';
 import { TripsRepository } from '../../features/trips/trips.repository';
 import { DataSource } from 'typeorm';
@@ -42,6 +43,7 @@ export function createServices(db: DataSource, tokens: TokenService, mailer: Mai
     pricing: new PricingService(db),
     manager: new ManagerService(db),
     specialist: new SpecialistService(db),
+    clearance: new ClearanceService(db),
     payments: new PaymentsService(db),
     accounts: new AccountsService(db, mailer),
   };

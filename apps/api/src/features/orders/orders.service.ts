@@ -10,6 +10,7 @@ import { DraftOrderDto, OrderDto, OrderQueryDto, ReviewDto } from './orders.dto'
 import { parse } from '../../shared/utils/validation.util';
 import { orderSchema } from './orders.validation';
 import { cancelOrder } from './order-cancel';
+import { clearanceProblems } from '../clearance/clearance.gate';
 import { updateCustoms } from './order-customs';
 
 type Row = Record<string, any>;
@@ -228,6 +229,9 @@ export class OrdersService {
         const capacity=dto.booking.vehicleCapacity??{LIGHT:2,MEDIUM:6,HEAVY:9}[dto.booking.vehicleClass];
         if(dto.horses.length>capacity)throw fieldError({booking:'Số ngựa vượt sức chứa của hạng xe.'});
       }
+      // F-13: chuyến quốc tế phải nộp đủ giấy tờ thông quan nhóm A trước khi gửi đơn.
+      const clearance=await clearanceProblems(m,id,'submitted',new Date().toISOString().slice(0,10),true);
+      if(clearance.length)throw new ConflictException({code:'CLEARANCE_REQUIRED',message:clearance.join(' ')});
       const kept=new Set<string>();
       for(const [index,h] of dto.horses.entries()) {
         // IDs belong to this order only. Never accept another customer's horse ID.

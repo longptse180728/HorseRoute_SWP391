@@ -4,7 +4,10 @@ const {openApiDocument:doc}=require('../src/shared/config/openapi');
 test('Swagger preserves all routes, registration, nested horses and multipart security',()=>{
  const registration=doc.components.schemas.RegisterDto;
  for(const field of ['email','password','fullName','phone','address'])assert.ok(registration.required.includes(field),field);
- assert.equal(Object.values(doc.paths).reduce((n,p)=>n+Object.keys(p).length,0),101); // +1: PUT /orders/{id}/customs (B13), +1: GET /orders/sender-profile
+ assert.equal(Object.values(doc.paths).reduce((n,p)=>n+Object.keys(p).length,0),104); // +1: PUT /orders/{id}/customs (B13), +1: GET /orders/sender-profile, +3: giấy thông quan (F-13)
+ assert.ok(doc.paths['/api/v1/clearance/orders/{orderId}/{kind}'].post.requestBody.content['multipart/form-data']);
+ assert.ok(doc.paths['/api/v1/clearance/orders/{orderId}/{kind}'].post.parameters.find(p=>p.name==='kind').schema.enum.includes('IMPORT_PERMIT'));
+ assert.ok(!JSON.stringify(doc.paths['/api/v1/trips/{id}/start-transport']).includes('customsWaiverReason'));
  assert.deepEqual(doc.paths['/api/v1/auth/register'].post.security,[]);
  assert.ok(doc.paths['/api/v1/orders/{id}/review'].post.security.length);
  assert.ok(doc.components.schemas.DraftOrderDto.properties.horses.items.$ref);
