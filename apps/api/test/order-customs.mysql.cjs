@@ -16,6 +16,8 @@ const options = { type: 'mysql', host: testDb.host, port: testDb.port, username:
 const name = 'wdp_flow3_test_' + crypto.randomBytes(8).toString('hex'); let admin, db;
 const checks = createChecks(); const { check } = checks;
 const code = error => error.getResponse?.().code;
+// F-15: khách khai số giấy, ngày cấp (và ngày hết hạn nếu giấy có hạn) mỗi lần nộp.
+const decl = kind => ['IMPORT_PERMIT', 'ORIGIN_HEALTH_CERT'].includes(kind) ? { docNumber: 'GP-' + kind, issuedDate: '2026-01-01', expiryDate: '2099-04-02' } : { docNumber: 'HD-' + kind, issuedDate: '2026-01-01' };
 
 (async () => {
   try {
@@ -68,31 +70,45 @@ const code = error => error.getResponse?.().code;
       const status = error => error.getStatus?.();
       assert.deepEqual((await clearance.list(customer, '100')).items.map(i => i.status), ['MISSING', 'MISSING', 'MISSING'], 'VN→CN cần 3 giấy nhóm A');
       assert.deepEqual((await clearance.list(customer, '103')).items.map(i => i.kind), ['IMPORT_PERMIT', 'TRADE_CONTRACT', 'PARTY_IDENTITY', 'ORIGIN_HEALTH_CERT'], 'KH→VN cần thêm giấy kiểm dịch nước xuất');
-      await assert.rejects(() => clearance.upload(customer, '101', 'IMPORT_PERMIT', pdf()), error => status(error) === 400, 'đơn trong nước');
-      await assert.rejects(() => clearance.upload({ id: '2', role: 'CUSTOMER' }, '100', 'IMPORT_PERMIT', pdf()), error => status(error) === 404, 'khách khác');
-      await assert.rejects(() => clearance.upload(customer, '100', 'ORIGIN_HEALTH_CERT', pdf()), error => status(error) === 400, 'chiều VN→CN không cần giấy kiểm dịch nước xuất');
-      await assert.rejects(() => clearance.upload(customer, '100', 'IMPORT_PERMIT', { buffer: Buffer.from('not a pdf'), originalname: 'x.txt', size: 9 }), error => status(error) === 400, 'file sai định dạng');
-      await clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf());
+      await assert.rejects(() => clearance.upload(customer, '101', 'IMPORT_PERMIT', pdf(), decl('IMPORT_PERMIT')), error => status(error) === 400, 'đơn trong nước');
+      await assert.rejects(() => clearance.upload({ id: '2', role: 'CUSTOMER' }, '100', 'IMPORT_PERMIT', pdf(), decl('IMPORT_PERMIT')), error => status(error) === 404, 'khách khác');
+      await assert.rejects(() => clearance.upload(customer, '100', 'ORIGIN_HEALTH_CERT', pdf(), decl('ORIGIN_HEALTH_CERT')), error => status(error) === 400, 'chiều VN→CN không cần giấy kiểm dịch nước xuất');
+      await assert.rejects(() => clearance.upload(customer, '100', 'IMPORT_PERMIT', { buffer: Buffer.from('not a pdf'), originalname: 'x.txt', size: 9 }, decl('IMPORT_PERMIT')), error => status(error) === 400, 'file sai định dạng');
+      await assert.rejects(() => clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf(), {}), error => status(error) === 400, 'F-15: thiếu số giấy');
+      await assert.rejects(() => clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf(), { docNumber: 'GP-1', issuedDate: '2026-01-01' }), error => status(error) === 400, 'F-15: giấy có hạn phải khai ngày hết hạn');
+      await assert.rejects(() => clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf(), { docNumber: 'GP-1', issuedDate: '2026-01-01', expiryDate: '2025-12-31' }), error => status(error) === 400, 'F-15: hết hạn trước ngày cấp');
+      await assert.rejects(() => clearance.upload(customer, '100', 'TRADE_CONTRACT', pdf(), { docNumber: 'HD-1', issuedDate: '2026-01-01', expiryDate: '2099-01-01' }), error => status(error) === 400, 'F-15: giấy không thời hạn không nhận ngày hết hạn');
+      await assert.rejects(() => clearance.upload(customer, '100', 'TRADE_CONTRACT', pdf(), { docNumber: 'HD-1', issuedDate: '2026-01-01', status: 'VALID' }), error => status(error) === 400, 'F-15: khách không tự đặt trạng thái hợp lệ');
+      assert.equal(Number((await q(`SELECT COUNT(*) n FROM order_clearance_documents WHERE order_id=100`))[0].n), 0, 'khai sai thì không lưu gì');
+      await clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf(), decl('IMPORT_PERMIT'));
       assert.match((await q(`SELECT content FROM notifications WHERE recipient_id=5 ORDER BY id DESC LIMIT 1`))[0].content, /Giấy phép nhập khẩu/);
       await assert.rejects(() => clearance.review({ id: '4', role: 'MANAGER' }, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-01-01' }), error => status(error) === 403, 'quản lý không duyệt từng giấy');
       await assert.rejects(() => clearance.review({ id: '6', role: 'SPECIALIST' }, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-01-01' }), error => [403, 409].includes(status(error)), 'chuyên viên không được giao');
       await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'INVALID', reason: 'mờ' }), error => status(error) === 400, 'lý do quá ngắn');
-      await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID' }), error => status(error) === 400, 'giấy có hạn cần ngày hết hạn');
+      await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', issuedDate: '2100-01-01' }), error => status(error) === 400, 'ngày cấp ở tương lai');
       await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2000-01-01' }), error => status(error) === 400, 'giấy đã hết hạn');
       await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'INVALID', reason: 'Bản chụp bị mờ, không đọc được số giấy phép' });
       assert.match((await q(`SELECT content FROM notifications WHERE recipient_id=1 ORDER BY id DESC LIMIT 1`))[0].content, /bị trả về/);
-      await clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf());
+      await clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf(), decl('IMPORT_PERMIT'));
       // Ngày đi 2099-03-10, chưa có quãng đường nên lấy quãng xa nhất VN↔CN 6.498 km = 13 ngày: nhận ngựa 2099-03-23, giấy phải còn hạn tới 2099-04-02.
       const { arrival } = await clearance.list(specialist, '100');
       assert.deepEqual([arrival.arrivalDate, arrival.travelDays, arrival.minExpiryDate, arrival.source], ['2099-03-23', 13, '2099-04-02', 'ESTIMATE']);
       await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-04-01' }), error => code(error) === 'CLEARANCE_EXPIRES_TOO_SOON', 'còn hạn dưới 10 ngày sau ngày nhận');
-      await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-04-02' });
-      await assert.rejects(() => clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf()), error => status(error) === 409, 'giấy đã hợp lệ');
+      assert.deepEqual((await clearance.list(specialist, '100')).items[0].declared, { docNumber: 'GP-IMPORT_PERMIT', issuedDate: '2026-01-01', expiryDate: '2099-04-02' }, 'chuyên viên thấy số khách khai');
+      // Chuyên viên đối chiếu file gốc, sửa số giấy khách khai sai: ghi đè có lưu vết từ → sang.
+      await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', docNumber: 'GP-2099-0001' });
+      const [verifiedRow] = await q(`SELECT doc_number, DATE_FORMAT(issued_date,'%Y-%m-%d') issued, DATE_FORMAT(expiry_date,'%Y-%m-%d') expiry FROM order_clearance_documents WHERE order_id=100 AND kind='IMPORT_PERMIT'`);
+      assert.deepEqual([verifiedRow.doc_number, verifiedRow.issued, verifiedRow.expiry], ['GP-2099-0001', '2026-01-01', '2099-04-02'], 'số đã xác thực');
+      const [overrideLog] = await q(`SELECT actor_id, new_value FROM audit_logs WHERE entity_id=100 AND action='REVIEW_CLEARANCE' ORDER BY id DESC LIMIT 1`);
+      const logged = typeof overrideLog.new_value === 'string' ? JSON.parse(overrideLog.new_value) : overrideLog.new_value;
+      assert.equal(String(overrideLog.actor_id), '5');
+      assert.deepEqual(logged.overrides, [{ field: 'docNumber', from: 'GP-IMPORT_PERMIT', to: 'GP-2099-0001' }], 'audit ghi từ → sang');
+      await assert.rejects(() => clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf(), decl('IMPORT_PERMIT')), error => status(error) === 409, 'giấy đã hợp lệ');
       await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-05-01' }), error => status(error) === 409, 'không duyệt lại giấy đã hợp lệ');
       // Yêu cầu giấy mới cho giấy đã hợp lệ: giấy quay về bị trả về, khách nộp lại được.
       await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'INVALID', reason: 'Chuyến lùi lịch, cần giấy phép còn hạn dài hơn' });
       assert.match((await q(`SELECT content FROM notifications WHERE recipient_id=1 ORDER BY id DESC LIMIT 1`))[0].content, /cần Giấy phép nhập khẩu của nước nhận mới/);
-      await clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf());
+      await clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf(), decl('IMPORT_PERMIT'));
       await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-04-02' });
       const versions = await q(`SELECT COUNT(*) n FROM order_clearance_versions v JOIN order_clearance_documents d ON d.id=v.clearance_document_id WHERE d.order_id=100`);
       assert.equal(Number(versions[0].n), 3);
@@ -110,7 +126,7 @@ const code = error => error.getResponse?.().code;
       await assert.rejects(() => specialistService.conclude(specialist, '100', 'APPROVED', '', 1), error => code(error) === 'CLEARANCE_REQUIRED');
       const clearance = new ClearanceService(db);
       const pdf = () => ({ buffer: Buffer.from('%PDF-1.4 test'), originalname: 'giay.pdf', size: 13 });
-      for (const kind of ['TRADE_CONTRACT', 'PARTY_IDENTITY']) { await clearance.upload(customer, '100', kind, pdf()); await clearance.review(specialist, '100', kind, { decision: 'VALID' }); }
+      for (const kind of ['TRADE_CONTRACT', 'PARTY_IDENTITY']) { await clearance.upload(customer, '100', kind, pdf(), decl(kind)); await clearance.review(specialist, '100', kind, { decision: 'VALID' }); }
       await specialistService.conclude(specialist, '100', 'APPROVED', '', 1);
     });
 

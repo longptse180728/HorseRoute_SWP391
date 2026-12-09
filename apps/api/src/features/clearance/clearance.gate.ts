@@ -1,7 +1,7 @@
 import { ClearanceRequirement, estimateArrival, requiredClearance } from '@my-project/shared';
 
 type Query = { query(sql: string, args?: unknown[]): Promise<any> };
-export type ClearanceRow = { id: string; kind: string; status: string; expiry_date: Date | string | null; invalid_reason: string | null };
+export type ClearanceRow = { id: string; kind: string; status: string; expiry_date: Date | string | null; invalid_reason: string | null; doc_number: string | null; issued_date: Date | string | null };
 
 const day = (value: Date | string | null) => value === null ? null : (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10);
 
@@ -10,7 +10,7 @@ export async function clearanceState(db: Query, orderId: string, lock = false) {
   const [order] = await db.query('SELECT origin_country, destination_country FROM orders WHERE id=?', [orderId]);
   const required: ClearanceRequirement[] = requiredClearance(order?.origin_country, order?.destination_country);
   const rows: ClearanceRow[] = required.length ? await db.query(
-    `SELECT CAST(id AS CHAR) id, kind, status, expiry_date, invalid_reason FROM order_clearance_documents WHERE order_id=?${lock ? ' FOR UPDATE' : ''}`, [orderId]) : [];
+    `SELECT CAST(id AS CHAR) id, kind, status, expiry_date, invalid_reason, doc_number, issued_date FROM order_clearance_documents WHERE order_id=?${lock ? ' FOR UPDATE' : ''}`, [orderId]) : [];
   return { required, rows, byKind: new Map(rows.map(r => [r.kind, r])) };
 }
 
