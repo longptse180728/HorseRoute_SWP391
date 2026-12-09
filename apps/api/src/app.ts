@@ -12,6 +12,7 @@ import { errorHandler } from './shared/middlewares/error.middleware';
 import { NotFoundException } from './shared/core/error.response';
 import { openApiDocument } from './shared/config/openapi';
 import { requestContext } from './shared/middlewares/request.middleware';
+import { publicTrackingRoutes } from './features/public-tracking/public-tracking.routes';
 export function createApp(options: { services: Services; tokens: TokenService; corsOrigin: string; production?: boolean; requestLimit?: number; userRequestLimit?: number }) {
   const app = express();
   app.disable('x-powered-by');
@@ -22,6 +23,7 @@ export function createApp(options: { services: Services; tokens: TokenService; c
   app.use(helmet());
   app.use(compression());
   app.use(cors({ origin: options.corsOrigin.split(',').map(value => value.trim()).filter(Boolean), credentials: true, exposedHeaders: ['X-Request-ID'] }));
+  app.use('/api/v1/public/tracking', publicTrackingRoutes(options.services.publicTracking));
   app.use(express.json({ limit: '1mb' }));
   // Bản đồ/GPS có limiter riêng theo người dùng (tracking.routes.ts), không tính vào giới hạn chung theo IP.
   app.use('/api/v1', createRateLimiter(options.requestLimit ?? IP_REQUEST_LIMIT, { skip: req => TRACKMAP_PATH.test(req.path) }), apiRoutes(options.services, options.tokens, options.userRequestLimit));

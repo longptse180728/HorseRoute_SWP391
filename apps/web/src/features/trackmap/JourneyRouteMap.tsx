@@ -1,0 +1,66 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { Layer, Marker, Source, type MapRef } from 'react-map-gl/maplibre';
+import type { JourneyMapModel, JourneySegment } from '../journey/journey.types';
+import BaseMap from './BaseMap';
+import { DEFAULT_VIEW } from './map-style';
+import { planView, VN_VIEW } from './map-view-plan';
+
+export function journeyLines(lines: JourneySegment[]) {
+  return { type: 'FeatureCollection' as const, features: lines.map(line => ({
+    type: 'Feature' as const, properties: { id: line.key }, geometry: { type: 'LineString' as const, coordinates: line.coordinates },
+  })) };
+}
+
+/** Presentation only. Fetching, permissions, polling and visibility stay in actor adapters. */
+export default function JourneyRouteMap({ model, idPrefix = 'journey-route', colors, fitOnResize = false }: {
+  model: JourneyMapModel; idPrefix?: 'journey-route' | 'customer-route';
+  colors?: { planned?: string; confirmed?: string; casing?: string };
+  fitOnResize?: boolean;
+}) {
+  const ref = useRef<MapRef>(null);
+  const cleanupResize = useRef<(() => void) | null>(null);
+  const latestFit = useRef<() => void>(() => {});
+  const planned = useMemo(() => journeyLines(model.planned), [model.planned]);
+  const confirmed = useMemo(() => journeyLines(model.confirmed), [model.confirmed]);
+  function fit() {
+    const instance = ref.current;
+    if (!instance) return;
+    const container = instance.getContainer();
+    const plan = planView(model.boundsPoints, { width: container.clientWidth, height: container.clientHeight });
+    const home = () => instance.jumpTo({ center: [VN_VIEW.longitude, VN_VIEW.latitude], zoom: VN_VIEW.zoom });
+    if (plan.kind === 'default') home();
+    else if (plan.kind === 'point') instance.jumpTo({ center: plan.center, zoom: plan.zoom });
+    else { try { instance.fitBounds(plan.bounds, { padding: 28, maxZoom: plan.maxZoom, duration: 0 }); } catch { home(); } }
+  }
+  latestFit.current = fit;
+  useEffect(fit, [model.fitKey]);
+  useEffect(() => () => cleanupResize.current?.(), []);
+  return (
+    <BaseMap ref={ref} initialViewState={DEFAULT_VIEW} onLoad={() => {
+      fit();
+      if (fitOnResize && ref.current) {
+        const instance = ref.current, resize = () => latestFit.current();
+        cleanupResize.current?.(); instance.on('resize', resize);
+        cleanupResize.current = () => { instance.off('resize', resize); };
+      }
+    }} scrollZoom={false} dragRotate={false}>
+      <Source id={idPrefix} type="geojson" data={planned}>
+        <Layer id={`${idPrefix}-casing`} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': colors?.casing ?? '#ffffff', 'line-width': 8 }} />
+        <Layer id={`${idPrefix}-rest`} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': colors?.planned ?? '#b9cfc9', 'line-width': 5 }} />
+      </Source>
+      <Source id={`${idPrefix}-done`} type="geojson" data={confirmed}>
+        <Layer id={`${idPrefix}-done`} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': colors?.confirmed ?? '#0c3e47', 'line-width': 5 }} />
+      </Source>
+      {model.stops.map((stop, index) => (
+        <Marker key={stop.key} longitude={stop.lng} latitude={stop.lat} anchor="center">
+          <span className={'crm-stop' + (model.stopStyle === 'endpoints' ? (index === 0 ? ' is-start' : index === model.stops.length - 1 ? ' is-end' : '') : '')} role="img" aria-label={stop.label} title={stop.label} />
+        </Marker>
+      ))}
+      {model.position && (
+        <Marker longitude={model.position.lng} latitude={model.position.lat} anchor="center" className="drm-vehicle-marker">
+          <span className={model.positionStyle === 'vehicle' ? 'drm-vehicle crm-truck' : 'crm-stop is-start'} role="img" aria-label={model.position.label} title={model.position.label} />
+        </Marker>
+      )}
+    </BaseMap>
+  );
+}

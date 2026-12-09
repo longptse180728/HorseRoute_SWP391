@@ -1,0 +1,39 @@
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { PublicTrackingController } from './public-tracking.controller';
+import { lookupPublicTracking } from './public-tracking.api';
+import type { LookupPair } from './lookup-input';
+import { clearPublicTrackingHandoff, consumePublicTrackingHandoff } from './public-tracking-handoff';
+
+export function usePublicTracking() {
+  const controller = useMemo(() => new PublicTrackingController({ request: lookupPublicTracking,
+    now: Date.now, later: (work, delay) => setTimeout(work, delay), cancel: timer => clearTimeout(timer) }), []);
+  const handoffRef = useRef<LookupPair | null>(null);
+  const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
+  useEffect(() => {
+    controller.mount(document.visibilityState === 'hidden');
+    if (!handoffRef.current) {
+      handoffRef.current = consumePublicTrackingHandoff();
+    }
+    const pending = handoffRef.current;
+    if (pending) {
+      controller.submit(pending.orderCode, pending.phoneLast4);
+      queueMicrotask(() => { handoffRef.current = null; });
+    }
+    const visibility = () => controller.setHidden(document.visibilityState === 'hidden');
+    const pagehide = () => { handoffRef.current = null; clearPublicTrackingHandoff(); controller.clear(); };
+    const pageshow = (event: PageTransitionEvent) => { if (event.persisted) { handoffRef.current = null; clearPublicTrackingHandoff(); controller.clear(); } };
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', pagehide); window.addEventListener('pageshow', pageshow);
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', pagehide); window.removeEventListener('pageshow', pageshow);
+      controller.dispose();
+    };
+  }, [controller]);
+  const submit = useCallback((orderCode: string, phoneLast4: string) => {
+    handoffRef.current = null;
+    clearPublicTrackingHandoff();
+    return controller.submit(orderCode, phoneLast4);
+  }, [controller]);
+  return { state, submit, refresh: controller.refresh };
+}

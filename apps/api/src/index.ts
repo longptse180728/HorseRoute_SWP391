@@ -82,7 +82,7 @@ export async function startServer(overrides: Partial<typeof defaults> = {}) {
     await step('application', () => {
       redis = dependencies.createRedis(env);
       const tokens = new TokenService(env.JWT_SECRET);
-      services = dependencies.createServices(db!, tokens);
+      services = dependencies.createServices(db!, tokens, undefined, redis);
       server = dependencies.createServer(dependencies.createApp({
         services, tokens, corsOrigin: env.CORS_ORIGIN, production: env.NODE_ENV === 'production',
       }));
@@ -153,7 +153,8 @@ export function createServerlessHandler(overrides: Partial<typeof defaults> = {}
           const env = dependencies.loadEnvironment();
           db = dependencies.createDatabase(env);
           const tokens = new TokenService(env.JWT_SECRET);
-          const services = dependencies.createServices(db, tokens);
+          const redis = dependencies.createRedis(env);
+          const services = dependencies.createServices(db, tokens, undefined, redis);
           const app = dependencies.createApp({
             services,
             tokens,

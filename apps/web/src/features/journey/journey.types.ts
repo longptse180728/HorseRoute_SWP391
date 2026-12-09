@@ -1,0 +1,15 @@
+export type JourneyLanguage = 'vi' | 'en';
+export type JourneyCoordinate = [number, number];
+export type JourneySegment = { key: string; coordinates: JourneyCoordinate[] };
+export interface JourneyMapModel {
+  planned: JourneySegment[];
+  confirmed: JourneySegment[];
+  stops: { key: string; label: string; lng: number; lat: number }[];
+  position: { lng: number; lat: number; label: string } | null;
+  positionStyle: 'vehicle' | 'checkpoint';
+  stopStyle: 'endpoints' | 'checkpoints';
+  boundsPoints: JourneyCoordinate[];
+  fitKey: string;
+}
+export type JourneyEvent = { key: string; at: string; title: string; detail: string | null };
+export type JourneyTimeLabel = { day: string; time: string };
