@@ -16,6 +16,7 @@ export interface TripDetail extends TripSummary {
   routePlan: import('./trip-route-plan').RoutePlan | null; routePlanRevision: number; legs: TripLeg[];
 }
 export interface TripListItem extends TripSummary {
+  originAddress?: string; destinationAddress?: string; customerName?: string;
   tripId: string; orderStatus: string; desiredDepartureDate: string | null;
   requestedPickupTime: string | null; horseCount: number;
 }

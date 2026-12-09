@@ -1,13 +1,13 @@
 /* Khung Driver/Escort theo Figma "Vận chuyển ngựa" (D1/D1b). Bảng màu teal/gold của thiết kế chỉ dùng trong .drs,
    các vai trò khác giữ DashboardShell và màu theme-tokens. */
 .drs {
-  --drs-navy: #0b3b42; --drs-navy2: #14606a; --drs-gold: #f4b942; --drs-gold-hover: #e9ab2c; --drs-brown: #2b1a00;
-  --drs-mint: #b2d2d2; --drs-nav-text: #dbf0f0; --drs-bg: #f6faf9; --drs-card: #fff; --drs-line: #d8e6e6;
-  --drs-muted: #546d71; --drs-ink: #0d2a2e; --drs-soft: #e7f1f1; --drs-red: #dc2626; --drs-red-bg: #fef2f2;
+  --drs-navy: #23483d; --drs-navy2: #193e32; --drs-gold: #815d3b; --drs-gold-hover: #815d3b; --drs-brown: #ffffff;
+  --drs-mint: #c8d4cb; --drs-nav-text: #e4ece5; --drs-bg: #f7f7f2; --drs-card: #fff; --drs-line: #dedfd8;
+  --drs-muted: #66716b; --drs-ink: #242a27; --drs-soft: #eeefe9; --drs-red: #dc2626; --drs-red-bg: #fef2f2;
   --drs-red-soft: #fee2e2; --drs-red-text: #b91c1c; --drs-orange: #ea580c; --drs-yellow: #ca8a04;
   --drv-map-h: clamp(380px, calc(100svh - 300px), 1000px);
   --drs-green: #166534; --drs-green-bg: #dcfce7; --drs-radius: 12px; --drs-radius-card: 20px;
-  /* Màu bản đồ lộ trình (Figma D1/D1b: nền đất, nước, đường, tuyến); đọc bởi trackmap/driver-map-theme.ts */
+  /* Màu bản đồ lộ trình (Figma D1/D1b: nền đất, nước, đường, tuyến); đọc bởi trackmap/route-map-theme.ts */
   --drs-map-land: #e2efe8; --drs-map-water: #c9e3ec; --drs-map-park: #d3e9d9; --drs-map-road: #ffffff; --drs-map-road-major: #fbf8ec;
   --drs-map-road-case: #cddbd4; --drs-map-label: #546d71; --drs-map-label-faint: #8fa3a6; --drs-route-rest: #f7d98b; --drs-route-done: #d18e12; --drs-route-halo: #0b3b42; --drs-map-end: #16a34a;
   display: flex; min-height: 100svh; background: var(--drs-bg); color: var(--drs-ink);
@@ -24,31 +24,32 @@
 /* Sidebar: nền kéo hết chiều cao trang; phần nội dung sticky cao đúng 100vh, cuộn riêng khi dài, thẻ user nằm đáy. */
 .drs-sidebar {
   width: 264px; flex-shrink: 0; align-self: stretch;
-  background: linear-gradient(105deg, var(--drs-navy) 0%, var(--drs-navy2) 83%); color: #fff;
+  background: var(--staff-sidebar-background, #193e32); color: #fff;
 }
 .drs-sidebar-inner {
   position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: 8px; padding: 28px 18px;
 }
 .drs-sidebar-inner > * { flex-shrink: 0; }
-.drs-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; font-size: 19px; font-weight: 800; white-space: nowrap; }
+.drs-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; font-size: 24px; font-weight: 800; white-space: nowrap; }
 .drs-brand > span, .drs-avatar {
-  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
-  background: var(--drs-gold); color: var(--drs-navy); font-size: 18px; font-weight: 800;
+  display: inline-grid; place-items: center; width: 43px; height: 43px; border-radius: 13px; flex-shrink: 0;
+  background: var(--staff-sidebar-mark-background, #815d3b); color: #fff; font-size: 18px; font-weight: 800;
 }
 .drs-role {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px;
-  background: rgb(244 185 66 / 14%); color: var(--drs-gold); font-size: 12px; font-weight: 700;
+  background: var(--staff-sidebar-role-background, rgba(255,189,63,.15)); color: var(--staff-sidebar-role-color, #ffc24a); font-size: 13px; font-weight: 700;
 }
-.drs-nav-label { padding: 18px 8px 6px; font-size: 11px; font-weight: 700; letter-spacing: .88px; color: var(--drs-mint); }
+.drs-role::before { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--staff-sidebar-role-color, #ffc24a); content: ""; }
+.drs-nav-label { padding: 18px 8px 6px; font-size: 11px; font-weight: 700; letter-spacing: .88px; color: var(--staff-sidebar-section-text, #b2d2d2); }
 .drs-sidebar nav { display: grid; gap: 8px; }
 .drs-sidebar nav button {
-  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: var(--drs-radius);
-  background: none; color: var(--drs-nav-text); font-size: 15px; font-weight: 500; text-align: left;
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 12px 14px; border: 0; border-radius: 12px;
+  background: none; color: var(--staff-sidebar-text, #d4e5e7); font-size: 15px; font-weight: 500; text-align: left;
 }
 .drs-sidebar nav button > span { display: inline-flex; font-size: 20px; }
 .drs-sidebar nav button:hover { background: rgb(255 255 255 / 8%); }
-.drs-sidebar nav button[aria-current=page] { background: var(--drs-gold); color: var(--drs-brown); font-weight: 700; }
+.drs-sidebar nav button[aria-current=page] { background: var(--staff-sidebar-selected-background, #e9e3d9); color: var(--staff-sidebar-selected-text, #23483d); font-weight: 700; }
 .drs-user {
   margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: rgb(255 255 255 / 6%);
 }

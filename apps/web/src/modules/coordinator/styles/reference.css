@@ -1,13 +1,13 @@
 .coordinator-scope {
-  --navy: #0f4d55;
-  --navy-dark: #0b424a;
-  --ink: #102f34;
-  --muted: #607b80;
-  --bg: #f4faf9;
+  --navy: #23483d;
+  --navy-dark: #193e32;
+  --ink: #242a27;
+  --muted: #66716b;
+  --bg: #f7f7f2;
   --card: #ffffff;
-  --line: #d4e4e4;
-  --amber: #ffbd3f;
-  --amber-soft: #fff9e8;
+  --line: #dedfd8;
+  --amber: #815d3b;
+  --amber-soft: #f5efe7;
   --green: #18a45b;
   --green-soft: #d9f8e5;
   --red: #ee2f3c;
@@ -25,12 +25,12 @@
   top: 0;
   height: 100vh;
   padding: 26px 18px 18px;
-  background: linear-gradient(180deg, #154f57, #145b63) !important;
+  background: linear-gradient(180deg, #193e32, #23483d) !important;
   overflow: hidden;
 }
 .coordinator-scope .brand { display: flex; align-items: center; gap: 13px; color: #fff; font-size: 24px; font-weight: 850; padding: 0 8px; margin-bottom: 26px; white-space: nowrap; }
 .coordinator-scope .brand-collapsed { justify-content: center; padding: 0; }
-.coordinator-scope .brand-mark { width: 43px; height: 43px; flex: 0 0 43px; border-radius: 13px; display: grid; place-items: center; background: var(--amber); color: var(--navy); font-size: 22px; font-weight: 900; }
+.coordinator-scope .brand-mark { width: 43px; height: 43px; flex: 0 0 43px; border-radius: 13px; display: grid; place-items: center; background: var(--staff-sidebar-mark-background, #815d3b); color: var(--navy); font-size: 22px; font-weight: 900; }
 .coordinator-scope .role-chip { display: inline-flex; align-items: center; gap: 9px; padding: 9px 14px; margin: 0 8px 20px; border-radius: 11px; background: rgba(255, 189, 63, .15); color: #ffc24a; font-size: 13px; font-weight: 800; }
 .coordinator-scope .role-chip span { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
 .coordinator-scope .sider-toggle { height: 42px; color: #d6e7e9 !important; background: rgba(255,255,255,.07) !important; border-color: rgba(255,255,255,.14) !important; margin-bottom: 18px; }
@@ -58,7 +58,7 @@
 .coordinator-scope .header-tools .ant-btn { height: 46px; border-radius: 12px; }
 .coordinator-scope .app-content { padding: 10px 40px 52px; min-width: 0; max-width: 100%; }
 .coordinator-scope .page-state { min-height: 52vh; display: grid; place-items: center; }
-.coordinator-scope .page-actions { display: flex; justify-content: flex-end; margin-bottom: 18px; }
+.coordinator-scope .page-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; margin-bottom: 18px; }
 
 .coordinator-scope .ant-card { border-color: var(--line); box-shadow: 0 1px 2px rgba(12,66,74,.025); }
 .coordinator-scope .ant-card .ant-card-head-title { font-size: 18px; font-weight: 800; }

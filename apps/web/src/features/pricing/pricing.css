@@ -21,7 +21,7 @@
 .pricing-fees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .pricing-fees small,.mgr .pricing-workspace .pricing-fees small{display:block;margin:0;min-height:18px;font-size:12px;line-height:18px;font-weight:400;color:#7a8e93}
 .pricing-fees label{gap:6px}.pricing-fees input{margin-top:2px}
-.pricing-actions{display:flex;align-items:center;justify-content:end;gap:12px;margin-top:24px;padding-top:20px;border-top:1px solid #e4eded}
+.pricing-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:end;gap:12px;margin-top:24px;padding-top:20px;border-top:1px solid #e4eded}
 .pricing-actions>span{margin-right:auto;color:#70878d;font-size:12px;line-height:20px}.pricing-publish-time{margin-block:20px}.pricing-publish-time+p{font-size:12px;line-height:20px;color:#70878d}
 @media(max-width:1050px){.pricing-fees{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.pricing-toolbar{grid-template-columns:1fr;gap:12px}.pricing-toolbar>.ant-btn{justify-self:start}.pricing-metadata{grid-template-columns:1fr;gap:16px}.pricing-editor{padding:18px}.pricing-actions{flex-wrap:wrap}.pricing-actions>span{flex-basis:100%}}

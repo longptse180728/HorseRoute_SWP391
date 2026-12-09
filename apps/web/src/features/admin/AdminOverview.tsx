@@ -100,10 +100,9 @@ export default function AdminOverview({
       {/* Banner */}
       <div className="adm-overview-banner">
         <div>
-          <h2>Xin chào, {adminName} 👋</h2>
+          <h2>Quản lý tài khoản</h2>
           <p>
-            Không gian làm việc Quản trị viên HorseRoute. Theo dõi toàn diện nhân sự các bộ phận, cấp quyền
-            nghiệp vụ, khóa tài khoản nghỉ việc và giám sát tính toàn vẹn của hệ thống.
+            Tạo tài khoản nhân sự và xử lý các tài khoản cần hỗ trợ.
           </p>
           <div style={{ marginTop: 18 }}>
             <Space size={10} wrap>
@@ -230,7 +229,7 @@ export default function AdminOverview({
 
       {/* 2 Columns: Guidelines & Ratio */}
       <div className="adm-grid-2col">
-        <div className="adm-card">
+        <details className="adm-card"><summary>Hướng dẫn quản trị tài khoản</summary>
           <h2>Quy chuẩn Quản trị &amp; Bảo mật</h2>
           <small style={{ color: 'var(--muted)', display: 'block', margin: '4px 0 16px' }}>
             Quy trình vận hành tài khoản an toàn
@@ -281,7 +280,7 @@ export default function AdminOverview({
               </div>
             </div>
           </div>
-        </div>
+        </details>
 
         <div className="adm-card">
           <h2>Tỷ lệ phân bổ nhân sự</h2>

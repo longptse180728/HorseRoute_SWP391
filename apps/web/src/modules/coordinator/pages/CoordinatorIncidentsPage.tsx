@@ -77,7 +77,7 @@ export default function CoordinatorIncidentsPage() {
           <Segmented<Scope>
             value={scope} onChange={setScope} block
             options={[
-              { value: 'open', label: <span>Đang mở <b className="coord-inc-count is-open">{lists.open.length}</b></span> },
+              { value: 'open', label: <span>Đang mở <b className={'coord-inc-count'+(lists.open.length?' is-open':'')}>{lists.open.length}</b></span> },
               { value: 'closed', label: <span>Đã xử lý <b className="coord-inc-count">{lists.closed.length}</b></span> },
             ]}
           />

@@ -1,10 +1,12 @@
+import BrandLogo from '../../../components/BrandLogo';
 import AccountProfile from '../../../components/AccountProfile';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Badge, Button, Drawer, Input } from 'antd';
+import { Button, Drawer, Input } from 'antd';
 import { BellOutlined, CalendarOutlined, HistoryOutlined, LogoutOutlined, ReloadOutlined, SearchOutlined, TruckOutlined, WarningOutlined } from '@ant-design/icons';
 import type { CrewRole, IUser } from '@my-project/shared';
 import LogoutDialog from '../../auth/pages/components/LogoutDialog';
 import NotificationsPanel from '../../notifications/NotificationsPanel';
+import NotificationCountBadge from '../../notifications/NotificationCountBadge';
 import { useNotifications } from '../../notifications/useNotifications';
 import { DriverNoticeProvider, useDriverNotice } from './DriverNotices';
 import { OpenAlertsList } from './OpenAlertsList';
@@ -104,7 +106,7 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
 
       <aside className="drs-sidebar">
         <div className="drs-sidebar-inner">
-          <div className="drs-brand"><span aria-hidden="true">H</span>HorseRoute</div>
+          <div className="drs-brand"><span aria-hidden="true"><BrandLogo size={32}/></span>HorseRoute</div>
           <div className="drs-role">{role} · {roleLabel}</div>
           <p className="drs-nav-label">ĐIỀU HƯỚNG</p>
           <nav aria-label={`Điều hướng ${roleLabel.toLowerCase()}`}>
@@ -133,9 +135,9 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
               />
             )}
             {topbarAction}
-            <Badge count={unreadCount} overflowCount={9} size="small" offset={[-6, 6]}>
+            <NotificationCountBadge count={unreadCount}>
               <Button className="drs-tool" icon={<BellOutlined />} aria-label={`Thông báo${unreadCount ? `, ${unreadCount} chưa đọc` : ''}`} onClick={() => { setAlertsListOpen(false); setBellOpen(true); }} />
-            </Badge>
+            </NotificationCountBadge>
             <span className="drs-tool drs-date"><CalendarOutlined aria-hidden="true" /><time dateTime={new Date().toISOString().slice(0, 10)}>{date.charAt(0).toUpperCase() + date.slice(1)}</time></span>
           </div>
         </header>
