@@ -18,25 +18,7 @@ const IMPORT_AUTHORITY: Record<string, string> = {
 };
 const COUNTRY: Record<string, string> = { VN: 'Việt Nam', CN: 'Trung Quốc', KH: 'Campuchia' };
 
-export type ClearanceRequirement = { kind: ClearanceKind; label: string; hint: string; hasExpiry: boolean; numberLabel: string };
-
-/** F-15: số liệu trên giấy. Khách khai khi nộp; chuyên viên đối chiếu, sửa nếu sai rồi mới có hiệu lực. */
-export type ClearanceDeclaration = { docNumber: string; issuedDate: string; expiryDate: string | null };
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Kiểm tra số liệu khai báo; trả câu lỗi tiếng Việt hoặc null. Dùng chung cho form khách, hộp duyệt và API. */
-export function declarationProblem(input: Partial<ClearanceDeclaration>, need: Pick<ClearanceRequirement, 'hasExpiry' | 'numberLabel'>, today: string): string | null {
-  const docNumber = (input.docNumber ?? '').trim();
-  if (!docNumber) return `Nhập ${need.numberLabel.toLowerCase()}.`;
-  if (docNumber.length > 50) return `${need.numberLabel} tối đa 50 ký tự.`;
-  if (!input.issuedDate || !ISO_DAY.test(input.issuedDate)) return 'Nhập ngày cấp.';
-  if (input.issuedDate > today) return 'Ngày cấp không được ở tương lai.';
-  if (need.hasExpiry) {
-    if (!input.expiryDate || !ISO_DAY.test(input.expiryDate)) return 'Nhập ngày hết hạn ghi trên giấy.';
-    if (input.expiryDate <= input.issuedDate) return 'Ngày hết hạn phải sau ngày cấp.';
-  } else if (input.expiryDate) return 'Giấy này không có thời hạn, bỏ trống ngày hết hạn.';
-  return null;
-}
+export type ClearanceRequirement = { kind: ClearanceKind; label: string; hint: string; hasExpiry: boolean };
 
 const upper = (value: string | null | undefined) => (value ?? '').trim().toUpperCase();
 
@@ -49,14 +31,14 @@ export function requiredClearance(origin: string | null | undefined, destination
   if (!isInternationalRoute(origin, destination)) return [];
   const from = upper(origin), to = upper(destination);
   const list: ClearanceRequirement[] = [
-    { kind: 'IMPORT_PERMIT', label: 'Giấy phép nhập khẩu của nước nhận', hasExpiry: true, numberLabel: 'Số giấy phép',
+    { kind: 'IMPORT_PERMIT', label: 'Giấy phép nhập khẩu của nước nhận', hasExpiry: true,
       hint: `Do ${IMPORT_AUTHORITY[to] ?? 'cơ quan thú y nước nhận'} cấp cho lô ngựa này. Bên nhận xin, khách tải bản chụp lên.` },
-    { kind: 'TRADE_CONTRACT', label: 'Hợp đồng và hóa đơn thương mại', hasExpiry: false, numberLabel: 'Số hợp đồng',
+    { kind: 'TRADE_CONTRACT', label: 'Hợp đồng và hóa đơn thương mại', hasExpiry: false,
       hint: 'Hợp đồng mua bán, chuyển nhượng hoặc cho mượn thi đấu, kèm hóa đơn ghi giá trị lô ngựa (gộp một file PDF).' },
-    { kind: 'PARTY_IDENTITY', label: 'Giấy tờ pháp lý người xuất và người nhập', hasExpiry: false, numberLabel: 'Số ĐKKD hoặc CCCD người xuất',
+    { kind: 'PARTY_IDENTITY', label: 'Giấy tờ pháp lý người xuất và người nhập', hasExpiry: false,
       hint: 'Giấy đăng ký kinh doanh, hoặc CCCD/hộ chiếu nếu là cá nhân, của cả hai bên (gộp một file PDF).' },
   ];
-  if (to === 'VN') list.push({ kind: 'ORIGIN_HEALTH_CERT', label: `Giấy chứng nhận kiểm dịch của ${COUNTRY[from] ?? 'nước xuất'}`, hasExpiry: true, numberLabel: 'Số giấy chứng nhận',
+  if (to === 'VN') list.push({ kind: 'ORIGIN_HEALTH_CERT', label: `Giấy chứng nhận kiểm dịch của ${COUNTRY[from] ?? 'nước xuất'}`, hasExpiry: true,
     hint: 'Giấy chứng nhận thú y do cơ quan kiểm dịch nước xuất cấp cho từng ngựa trong lô.' });
   return list;
 }
