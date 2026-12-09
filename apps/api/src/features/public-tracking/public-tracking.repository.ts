@@ -1,0 +1,131 @@
+import type { DataSource, EntityManager } from 'typeorm';
+import type { JourneyData } from './public-tracking-map';
+
+export type StoredTime = Date | string | null;
+export interface TrackingOrder {
+  id: string; status: string; recipientPhone: unknown; bookingPhone: unknown;
+  originCountry: string; destinationCountry: string; reviewedBy: string | null; reviewedAt: StoredTime;
+  tripId: string | null; plannedBy: string | null; plannedDepartureAt: StoredTime; plannedArrivalAt: StoredTime;
+}
+export interface ApprovalRow {
+  actorId: string | null; occurredAt: StoredTime; oldValue: unknown; newValue: unknown;
+}
+export interface EventRow { kind: string; at: StoredTime }
+export interface OverviewRow {
+  horseCount: number; actualDepartureAt: StoredTime; actualArrivalAt: StoredTime;
+  deliveredAt: StoredTime; lastMilestoneAt: StoredTime;
+}
+export interface WelfareRow { conditionStatus: string | null; loggedAt: StoredTime }
+export interface TrackingReader {
+  order(code: string): Promise<TrackingOrder | null>;
+  approvals(orderId: string): Promise<ApprovalRow[]>;
+  overview(orderId: string, tripId: string): Promise<OverviewRow>;
+  events(orderId: string, tripId: string, international: boolean): Promise<EventRow[]>;
+  welfare(orderId: string, tripId: string): Promise<WelfareRow[]>;
+  journey(orderId: string, tripId: string): Promise<JourneyData | null>;
+}
+export interface PublicTrackingStore {
+  read<T>(work: (reader: TrackingReader) => Promise<T>): Promise<T>;
+}
+
+/** Each lookup uses a consistent, read-only snapshot. No private Customer service or writes. */
+export class PublicTrackingRepository implements PublicTrackingStore {
+  constructor(private readonly db: DataSource) {}
+  read<T>(work: (reader: TrackingReader) => Promise<T>): Promise<T> {
+    return this.db.transaction('REPEATABLE READ', manager => work(new Reader(manager)));
+  }
+}
+
+class Reader implements TrackingReader {
+  constructor(private readonly db: EntityManager) {}
+  async journey(orderId: string, tripId: string): Promise<JourneyData | null> {
+    const [row] = await this.db.query(`SELECT CAST(t.id AS CHAR) AS tripId,CAST(t.order_id AS CHAR) AS orderId,
+      t.plan_status AS planStatus,t.route_plan AS routePlan,t.route_plan_revision AS revision,
+      t.approved_at AS approvedAt,CAST(t.approved_by AS CHAR) AS approvedBy,
+      (SELECT COUNT(*) FROM audit_logs a WHERE a.entity_type='TRIP' AND a.entity_id=t.id AND a.action='SAVE_ROUTE_PLAN') AS saveCount,
+      (SELECT a.new_value FROM audit_logs a WHERE a.entity_type='TRIP' AND a.entity_id=t.id AND a.action='SAVE_ROUTE_PLAN' ORDER BY a.id DESC LIMIT 1) AS savedPlan,
+      (SELECT a.occurred_at FROM audit_logs a WHERE a.entity_type='TRIP' AND a.entity_id=t.id AND a.action='SAVE_ROUTE_PLAN' ORDER BY a.id DESC LIMIT 1) AS savedAt,
+      (SELECT a.new_value FROM audit_logs a WHERE a.entity_type='TRIP' AND a.entity_id=t.id AND a.action='REVIEW_PLAN' ORDER BY a.id DESC LIMIT 1) AS reviewPlan,
+      (SELECT a.occurred_at FROM audit_logs a WHERE a.entity_type='TRIP' AND a.entity_id=t.id AND a.action='REVIEW_PLAN' ORDER BY a.id DESC LIMIT 1) AS reviewAt,
+      (SELECT CAST(a.actor_id AS CHAR) FROM audit_logs a WHERE a.entity_type='TRIP' AND a.entity_id=t.id AND a.action='REVIEW_PLAN' ORDER BY a.id DESC LIMIT 1) AS approvalActor
+      FROM trips t WHERE t.id=? AND t.order_id=? LIMIT 1`, [tripId, orderId]);
+    if (!row) return null;
+    const legs = await this.db.query(`SELECT CAST(l.id AS CHAR) AS id FROM legs l JOIN trips t ON t.id=l.trip_id
+      WHERE t.id=? AND t.order_id=? ORDER BY l.seq_no LIMIT 2`, [tripId, orderId]);
+    const evidence = await this.db.query(`SELECT CAST(l.id AS CHAR) AS legId,w.waypoint_id AS waypointId,'CHECKIN' AS kind,w.occurred_at AS at
+      FROM leg_waypoint_checkins w JOIN legs l ON l.id=w.leg_id JOIN trips t ON t.id=l.trip_id WHERE t.id=? AND t.order_id=?
+      UNION ALL SELECT CAST(l.id AS CHAR) AS legId,NULL AS waypointId,m.milestone_type AS kind,m.occurred_at AS at
+      FROM leg_milestones m JOIN legs l ON l.id=m.leg_id JOIN trips t ON t.id=l.trip_id WHERE t.id=? AND t.order_id=? LIMIT 101`,
+    [tripId, orderId, tripId, orderId]);
+    if (evidence.length > 100) return null;
+    return { orderId: row.orderId, tripId: row.tripId, planStatus: row.planStatus, revision: Number(row.revision),
+      saveCount: Number(row.saveCount), routePlan: row.routePlan, savedPlan: row.savedPlan, savedAt: row.savedAt,
+      approvedAt: row.approvedAt, approvedBy: row.approvedBy, approvalActor: row.approvalActor,
+      reviewPlan: row.reviewPlan, reviewAt: row.reviewAt, legs, evidence };
+  }
+  async order(code: string): Promise<TrackingOrder | null> {
+    const rows: TrackingOrder[] = await this.db.query(`SELECT CAST(o.id AS CHAR) AS id, o.status,
+      o.recipient_phone AS recipientPhone, JSON_EXTRACT(o.booking_details,'$.recipient.phone') AS bookingPhone,
+      o.origin_country AS originCountry, o.destination_country AS destinationCountry,
+      CAST(o.reviewed_by AS CHAR) AS reviewedBy, o.reviewed_at AS reviewedAt,
+      CAST(t.id AS CHAR) AS tripId, CAST(t.planned_by AS CHAR) AS plannedBy,
+      t.planned_departure_at AS plannedDepartureAt, t.planned_arrival_at AS plannedArrivalAt
+      FROM orders o LEFT JOIN trips t ON t.order_id=o.id WHERE o.order_code=? LIMIT 1`, [code]);
+    // MySQL JSON extraction can return a serialized JSON scalar, depending on the driver.
+    const row = rows[0];
+    if (!row) return null;
+    if (typeof row.bookingPhone === 'string' && row.bookingPhone.startsWith('"')) {
+      try { row.bookingPhone = JSON.parse(row.bookingPhone); } catch { row.bookingPhone = null; }
+    }
+    return row;
+  }
+  approvals(orderId: string): Promise<ApprovalRow[]> {
+    return this.db.query(`SELECT CAST(actor_id AS CHAR) AS actorId, occurred_at AS occurredAt,
+      old_value AS oldValue, new_value AS newValue FROM audit_logs
+      WHERE entity_type='ORDER' AND entity_id=? AND action='REVIEW'
+      ORDER BY occurred_at DESC,id DESC LIMIT 101`, [orderId]);
+  }
+  async overview(orderId: string, tripId: string): Promise<OverviewRow> {
+    const [row] = await this.db.query(`SELECT
+      (SELECT COUNT(*) FROM horses WHERE order_id=? AND order_status='NORMAL') AS horseCount,
+      MIN(CASE WHEN m.milestone_type='DEPARTED' AND l.seq_no=1 THEN m.occurred_at END) AS actualDepartureAt,
+      MAX(CASE WHEN m.milestone_type='ARRIVED_AT_STOP' AND l.seq_no=
+        (SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id) THEN m.occurred_at END) AS actualArrivalAt,
+      MAX(CASE WHEN m.milestone_type='DELIVERED' AND l.seq_no=
+        (SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id) THEN m.occurred_at END) AS deliveredAt,
+      MAX(m.occurred_at) AS lastMilestoneAt
+      FROM trips t LEFT JOIN legs l ON l.trip_id=t.id LEFT JOIN leg_milestones m ON m.leg_id=l.id
+      WHERE t.id=? AND t.order_id=? GROUP BY t.id`, [orderId, tripId, orderId]);
+    return row;
+  }
+  events(orderId: string, tripId: string, international: boolean): Promise<EventRow[]> {
+    return this.db.query(`SELECT kind, at FROM (
+      SELECT m.milestone_type AS kind,m.occurred_at AS at,0 AS source,m.id AS sortId
+      FROM leg_milestones m JOIN legs l ON l.id=m.leg_id JOIN trips t ON t.id=l.trip_id
+      WHERE t.id=? AND t.order_id=? AND (?=1 OR m.milestone_type<>'CUSTOMS_CLEARED')
+      UNION ALL
+      SELECT 'WAYPOINT_CHECKIN' AS kind,w.occurred_at AS at,1 AS source,w.id AS sortId
+      FROM leg_waypoint_checkins w JOIN legs l ON l.id=w.leg_id JOIN trips t ON t.id=l.trip_id
+      JOIN JSON_TABLE(t.route_plan,'$.waypoints[*]' COLUMNS(
+        waypointId VARCHAR(64) PATH '$.id',kind VARCHAR(20) PATH '$.kind')) p ON p.waypointId=w.waypoint_id
+      WHERE t.id=? AND t.order_id=? AND t.plan_status='APPROVED' AND t.approved_at IS NOT NULL
+        AND w.occurred_at>=t.approved_at AND p.kind IN ('ORIGIN','REST_STOP','BORDER','DESTINATION')
+        AND (?=1 OR p.kind<>'BORDER')
+      ) public_events ORDER BY at DESC,source DESC,sortId DESC LIMIT 201`,
+    [tripId, orderId, international ? 1 : 0, tripId, orderId, international ? 1 : 0]);
+  }
+  welfare(orderId: string, tripId: string): Promise<WelfareRow[]> {
+    return this.db.query(`SELECT latest.condition_status AS conditionStatus, latest.logged_at AS loggedAt
+      FROM horses h LEFT JOIN (
+        SELECT hl.horse_id,hl.condition_status,hl.logged_at,
+          ROW_NUMBER() OVER(PARTITION BY hl.horse_id ORDER BY hl.logged_at DESC,hl.sent_at DESC,hl.id DESC) AS rn
+        FROM horse_logs hl JOIN legs l ON l.id=hl.leg_id JOIN trips t ON t.id=l.trip_id
+        JOIN horses scoped ON scoped.id=hl.horse_id AND scoped.order_id=t.order_id
+        WHERE t.id=? AND t.order_id=? AND hl.report_status='SENT' AND hl.send_to_customer=1
+          AND NOT EXISTS (SELECT 1 FROM horse_logs c JOIN legs cl ON cl.id=c.leg_id
+            WHERE c.corrects_log_id=hl.id AND c.horse_id=hl.horse_id AND cl.trip_id=t.id
+              AND c.report_status='SENT' AND c.send_to_customer=1)
+      ) latest ON latest.horse_id=h.id AND latest.rn=1
+      WHERE h.order_id=? AND h.order_status='NORMAL'`, [tripId, orderId, orderId]);
+  }
+}

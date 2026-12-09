@@ -1,4 +1,5 @@
 import type { IOrderTimeline } from '@my-project/shared';
+import JourneyEventList from '../../journey/JourneyEventList';
 
 /** Một mốc trong dòng thời gian của khách (giống trang theo dõi đơn của sàn thương mại điện tử). */
 type JourneyEvent = { key: string; at: string; title: string; detail: string | null };
@@ -104,21 +105,7 @@ export default function CustomerJourneyTimeline({ timeline, now = Date.now() }: 
         {list.length === 0 ? (
           <p className="trk-muted">Chuyến đã sẵn sàng. Các mốc sẽ hiện ở đây ngay khi tài xế cập nhật.</p>
         ) : (
-          <ol className="trk-events">
-            {list.map((event, index) => {
-              const when = whenLabel(event.at, now);
-              return (
-                <li key={event.key} className={index === 0 ? 'is-latest' : undefined}>
-                  <time dateTime={event.at}><span>{when.day}</span><span>{when.time}</span></time>
-                  <span className="trk-event-dot" aria-hidden="true" />
-                  <div>
-                    <strong>{event.title}</strong>
-                    {event.detail && <p>{event.detail}</p>}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+          <JourneyEventList events={list} whenLabel={at => whenLabel(at, now)} />
         )}
       </section>
     </>

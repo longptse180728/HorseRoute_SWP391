@@ -24,10 +24,18 @@ import { ManagerService } from '../../features/manager/manager.service';
 import { PaymentsService } from '../../features/payments/payments.service';
 import { AccountsService } from '../../features/accounts/accounts.service';
 import { createMailer, type Mailer } from '../mail/mailer';
+import type Redis from 'ioredis';
+import { PublicTrackingRepository } from '../../features/public-tracking/public-tracking.repository';
+import { PublicTrackingService } from '../../features/public-tracking/public-tracking.service';
+import { RedisTrackingLimiter } from '../../features/public-tracking/public-tracking-limiter';
 
-export function createServices(db: DataSource, tokens: TokenService, mailer: Mailer = createMailer()) {
+export function createServices(db: DataSource, tokens: TokenService, mailer: Mailer = createMailer(), redis?: Redis) {
   const users = new UsersService(new UsersRepository(db.getRepository(User)));
   return {
+    publicTracking: {
+      service: new PublicTrackingService(new PublicTrackingRepository(db)),
+      limiter: new RedisTrackingLimiter(redis),
+    },
     customer: new CustomerService(db),
     trips: new TripsService(new TripsRepository(db)),
     vehicles: new VehiclesService(new VehiclesRepository(db)),

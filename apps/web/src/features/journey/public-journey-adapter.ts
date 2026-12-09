@@ -1,0 +1,43 @@
+import type { PublicJourneyMapData, PublicJourneyTimelineData } from '@my-project/shared';
+import type { JourneyCoordinate, JourneyEvent, JourneyLanguage, JourneyMapModel, JourneySegment } from './journey.types';
+
+const isPoint = (point: unknown): point is JourneyCoordinate => Array.isArray(point) && point.length === 2 &&
+  typeof point[0] === 'number' && Number.isFinite(point[0]) && Math.abs(point[0]) <= 180 &&
+  typeof point[1] === 'number' && Number.isFinite(point[1]) && Math.abs(point[1]) <= 90;
+export const coverageNotice = {
+  vi: 'Bản đồ hiển thị các mốc hành trình được phép công bố.',
+  en: 'The map displays publicly shareable journey checkpoints.',
+} as const;
+
+export function publicMapModel(map: PublicJourneyMapData | null): JourneyMapModel | null {
+  if (!map || map.coverage !== 'PUBLIC_CHECKPOINTS_ONLY') return null;
+  const segments = (items: { coordinates: JourneyCoordinate[] }[], prefix: string): JourneySegment[] => items.flatMap((item, index) => {
+    // Dropping individual malformed vertices would join an unknown gap. Drop the whole segment instead.
+    if (item.coordinates.length < 2 || !item.coordinates.every(isPoint)) return [];
+    return [{ key: `${prefix}-${index}`, coordinates: item.coordinates.map(point => [point[0], point[1]] as JourneyCoordinate) }];
+  });
+  const planned = segments(map.plannedSegments, 'planned');
+  const confirmed = segments(map.confirmedSegments, 'confirmed');
+  const stops = map.waypoints.flatMap((point, index) => isPoint([point.lng, point.lat])
+    ? [{ key: `point-${index}`, label: point.label, lng: point.lng!, lat: point.lat! }] : []);
+  const position = map.position && isPoint([map.position.lng, map.position.lat])
+    ? { lng: map.position.lng, lat: map.position.lat, label: map.position.label } : null;
+  const boundsPoints: JourneyCoordinate[] = [...planned.flatMap(line => line.coordinates), ...confirmed.flatMap(line => line.coordinates),
+    ...stops.map(stop => [stop.lng, stop.lat] as JourneyCoordinate), ...(position ? [[position.lng, position.lat] as JourneyCoordinate] : [])];
+  return { planned, confirmed, stops, position, positionStyle: 'checkpoint', stopStyle: 'checkpoints', boundsPoints, fitKey: JSON.stringify(boundsPoints) };
+}
+
+const titles = {
+  vi: { DEPARTED: 'Đã khởi hành', ARRIVED_AT_STOP: 'Đã đến điểm dừng', CUSTOMS_CLEARED: 'Đã thông quan',
+    DELIVERED: 'Đã giao', WAYPOINT_CHECKIN: 'Đã xác nhận điểm hành trình' },
+  en: { DEPARTED: 'Departed', ARRIVED_AT_STOP: 'Arrived at a stop', CUSTOMS_CLEARED: 'Customs cleared',
+    DELIVERED: 'Delivered', WAYPOINT_CHECKIN: 'Journey checkpoint confirmed' },
+};
+export function publicJourneyEvents(timeline: PublicJourneyTimelineData, language: JourneyLanguage): JourneyEvent[] {
+  return timeline.events.flatMap((event, index) => {
+    if (!Number.isFinite(Date.parse(event.at)) || (!timeline.international && event.kind === 'CUSTOMS_CLEARED') ||
+      !Object.prototype.hasOwnProperty.call(titles[language], event.kind)) return [];
+    // No event-to-waypoint link in this contract; never guess checkpoint names from matching timestamps.
+    return [{ key: `event-${index}`, at: event.at, title: titles[language][event.kind], detail: null }];
+  }).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
