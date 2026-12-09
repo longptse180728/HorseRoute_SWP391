@@ -1,3 +1,4 @@
+import TripPlanReadView from './TripPlanReadView';
 import { allocateCrew, crewQuota, type SelectedCrew } from '../../trips/utils/allocate-crew';
 import TripStatusBar from './TripStatusBar';
 import {
@@ -447,7 +448,7 @@ function TripWorkspace({ id }: { id: string }) {
           type="info"
           showIcon
           message="Kế hoạch đang ở chế độ chỉ xem"
-          description="Chỉ sửa lộ trình khi kế hoạch nháp. Nhân sự có thể được cập nhật riêng khi đơn còn ở trạng thái cho phép."
+          description="Kế hoạch chờ duyệt hoặc đã duyệt được xem dưới dạng tóm tắt. Nếu cần chỉnh sửa, liên hệ quản lý để xử lý kế hoạch."
         />
       )}
       {error && <Alert showIcon type="error" message={error} />}
@@ -474,7 +475,7 @@ function TripWorkspace({ id }: { id: string }) {
         />
       )}
       <div className="planning-workspace">
-        <main className="route-workspace">
+        <main className="route-workspace">{!editable ? <TripPlanReadView trip={trip} assignments={crew.assignments.data}/> : <>
           <Card className="route-planner-card">
             <div className="section-heading">
               <div>
@@ -825,9 +826,9 @@ function TripWorkspace({ id }: { id: string }) {
               </div>
             ))}
           </Card>
-        </main>
+        </>}</main>
         <aside className="planning-sidebar planning-context-column">
-          <TripOrderSidebar orderId={trip.orderId} />
+          <details open={editable}><summary>Thông tin đơn vận chuyển</summary><TripOrderSidebar orderId={trip.orderId} /></details>
         </aside>
       </div>
       {trip.planStatus !== "PENDING_APPROVAL" && <div className="trip-action-bar">

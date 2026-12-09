@@ -40,8 +40,9 @@ export interface TripDetail extends TripSummary {
   legs: TripLeg[];
 }
 
-export interface TripListParams { page: number; limit: number }
+export interface TripListParams { page: number; limit: number; search?: string; status?: string }
 export interface TripListItem extends TripSummary {
+  originAddress?: string; destinationAddress?: string; customerName?: string;
   tripId: string;
   orderStatus: string;
   desiredDepartureDate: string | null;

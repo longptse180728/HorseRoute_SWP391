@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import PageLoader from '../../../../components/ui/PageLoader';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CrewRole } from '@my-project/shared';
+import { Alert, Button } from 'antd';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../../../../lib/axios';
 import type { DashboardProps } from '../components/DashboardLayout';
 import DriverShell, { DRIVER_NAV } from '../../../tracking/driver/DriverShell';
 import DriverWorkspace from '../../../tracking/driver/DriverWorkspace';
@@ -16,16 +19,14 @@ const HEADINGS: Record<string, { title: string; description: string }> = {
   incident: { title: 'Báo cáo sự cố', description: 'Tạo đơn báo cáo gửi điều phối' },
 };
 
-/**
- * Điểm vào của Driver/Escort. Khung theo vai trò trong chuyến đang hoạt động (trip_assignments.role): ESCORT → khung hộ tống (E1),
- * DRIVER → khung tài xế. Chưa có chuyến hoạt động thì theo chuyến lịch sử gần nhất, mặc định tài xế; không có bộ chọn vai trò.
- */
+/** Khung theo hồ sơ nhân sự; vai trò trong chuyến không thay thế chuyên môn của tài khoản. */
 export default function DriverDashboard({ account, logout }: DashboardProps) {
   const data = useDriverTrips();
-  const role = data.active?.crewRole ?? data.history[0]?.crewRole ?? 'DRIVER';
+  const profile = useQuery({ queryKey: ['crew-profile', account.id], queryFn: async () => (await api.get<{crewType: 'DRIVER' | 'ESCORT'}>('/users/me/crew')).data });
   // Chưa biết vai trò thì chưa vẽ khung nào, tránh nhấp nháy khung tài xế rồi đổi sang hộ tống.
-  if (data.loading) return <PageLoader variant="content" label="Đang tải chuyến" />;
-  return role === 'ESCORT' ? <EscortArea account={account} logout={logout} data={data} /> : <DriverArea account={account} logout={logout} data={data} />;
+  if (data.loading || profile.isPending) return <PageLoader variant="content" label="Đang tải công việc" />;
+  if (profile.isError || !['DRIVER', 'ESCORT'].includes(profile.data?.crewType ?? '')) return <Alert type="error" title="Chưa xác định được vai trò tổ lái" description="Thử lại hoặc liên hệ quản trị viên kiểm tra hồ sơ nhân sự." action={<Button onClick={() => void profile.refetch()}>Thử lại</Button>} />;
+  return profile.data?.crewType === 'ESCORT' ? <EscortArea account={account} logout={logout} data={data} /> : <DriverArea account={account} logout={logout} data={data} />;
 }
 
 /** Driver/Escort dùng khung riêng (DriverShell) với 3 mục; các view cũ (assignments, milestones, horse-logs…) quy về `trip`. */
@@ -54,7 +55,7 @@ function DriverArea({ account, logout, data: all }: DashboardProps & { data: Dri
 
   return (
     <DriverShell
-      account={account} logout={logout} view={view} onNavigate={go} crewRole={data.selected?.crewRole ?? data.history[0]?.crewRole}
+      account={account} logout={logout} view={view} onNavigate={go} crewRole={CrewRole.DRIVER}
       heading={heading} search={search} onSearch={setSearch} activeTripId={data.active?.id ?? null}
       searchPlaceholder={view === 'history' && !tripId ? 'Tìm mã đơn, khách hàng, tuyến…' : undefined}
     >

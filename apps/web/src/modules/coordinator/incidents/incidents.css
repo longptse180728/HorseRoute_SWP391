@@ -21,7 +21,7 @@
   background: var(--sev-soft, #fee2e2); color: var(--sev-text, #b91c1c); font-size: 12px; font-weight: 700; }
 .coord-inc-sev::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sev, #dc2626); }
 .coord-inc-urgent { padding: 2px 10px; border-radius: 99px; background: #dc2626; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .5px; }
-.coord-inc-status { padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #e7f1f1; color: #14606a; }
+.coord-inc-status { padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #e7f1f1; color: #193e32; }
 .coord-inc-status.is-new { background: #fef2f2; color: #dc2626; }
 .coord-inc-status.is-acknowledged { background: #fff7e6; color: #b45309; }
 .coord-inc-status.is-closed { background: #ecfdf3; color: #166534; }
@@ -37,7 +37,7 @@
 .coord-inc-facts dd { display: grid; margin: 2px 0 0; font-size: 14px; font-weight: 600; color: #102f34; overflow-wrap: anywhere; }
 .coord-inc-facts dd small { font-weight: 400; color: #607b80; }
 .coord-inc-facts h3, .coord-inc-block h3 { margin: 0 0 8px; font-size: 14px; font-weight: 800; color: #102f34; }
-.coord-inc-desc p { margin: 0; padding: 12px 14px; border-radius: 12px; background: #f4faf9; white-space: pre-wrap; line-height: 1.55; }
+.coord-inc-desc p { margin: 0; padding: 12px 14px; border-radius: 12px; background: #f7f7f2; white-space: pre-wrap; line-height: 1.55; }
 .coord-inc-photos > div { display: flex; flex-wrap: wrap; gap: 10px; }
 .coord-inc-photos .trk-thumb { width: 132px; height: 100px; object-fit: cover; border-radius: 12px; border: 1px solid #d4e4e4;
   background: #eef1eb; display: inline-grid; place-items: center; font-size: 11px; color: #607b80; }
@@ -46,7 +46,7 @@
 .coord-inc-modal .ant-modal-container { border-radius: 22px; border-top: 6px solid #dc2626; }
 .coord-inc-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .coord-inc-modal-actions .ant-btn { border-radius: 12px; font-weight: 700; }
-.coord-inc-handle.ant-btn { background: #0f4d55; }
+.coord-inc-handle.ant-btn { background: #23483d; }
 .coord-inc-loading { display: grid; place-items: center; padding: 40px; }
 .coord-inc-error { color: #dc2626; }
 .coord-inc-muted { color: #607b80; }
@@ -61,8 +61,8 @@
 .coord-bell-empty { display: grid; place-items: center; padding: 30px; }
 .coord-bell-item { border-bottom: 1px solid #eef4f4; }
 .coord-bell-row { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 12px 16px; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; }
-.coord-bell-row:hover { background: #f4faf9; }
-.coord-bell-icon { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 10px; background: #e7f1f1; color: #14606a; font-size: 16px; }
+.coord-bell-row:hover { background: #f7f7f2; }
+.coord-bell-icon { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 10px; background: #e7f1f1; color: #193e32; font-size: 16px; }
 .coord-bell-item.is-incident .coord-bell-icon { background: #fef2f2; color: #dc2626; font-size: 18px; }
 .coord-bell-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .coord-bell-kind { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #dc2626; }
@@ -104,7 +104,7 @@
 .coord-inc-card.is-acknowledged { border-left-color: #f59e0b; }
 .coord-inc-card.is-closed { background: #fafcfc; opacity: .85; }
 .coord-inc-card.is-closed strong { color: #46616a; }
-.coord-inc-card.is-selected { border-color: #0f4d55; box-shadow: 0 0 0 2px rgb(15 77 85 / 18%); }
+.coord-inc-card.is-selected { border-color: #23483d; box-shadow: 0 0 0 2px rgb(15 77 85 / 18%); }
 .coord-inc-new { padding: 1px 8px; border-radius: 99px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .5px; animation: coord-inc-pulse 1.6s ease-in-out infinite; }
 @keyframes coord-inc-pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .coord-inc-new { animation: none; } }
@@ -114,7 +114,7 @@
 .coord-inc-block { padding-top: 18px; margin-top: 12px; border-top: 1px solid #eef4f4; }
 .coord-inc-history { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid #e3eeee; display: grid; gap: 14px; }
 .coord-inc-history li { position: relative; display: grid; gap: 2px; }
-.coord-inc-history li::before { content: ""; position: absolute; left: -25px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #14606a; }
+.coord-inc-history li::before { content: ""; position: absolute; left: -25px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #193e32; }
 .coord-inc-history li.is-report::before { border-color: #dc2626; }
 .coord-inc-history li.is-resolved::before { border-color: #16a34a; background: #16a34a; }
 .coord-inc-history time { font-size: 12px; color: #607b80; }
@@ -125,15 +125,15 @@
 .coord-inc-form { display: grid; gap: 12px; }
 .coord-inc-form label, .coord-inc-wait { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #46616a; }
 .coord-inc-suggest { display: flex; flex-wrap: wrap; gap: 6px; }
-.coord-inc-suggest button { padding: 6px 12px; border: 1px dashed #b2d2d2; border-radius: 99px; background: #f4faf9; color: #14606a; font-size: 12px; cursor: pointer; }
+.coord-inc-suggest button { padding: 6px 12px; border: 1px dashed #b2d2d2; border-radius: 99px; background: #f7f7f2; color: #193e32; font-size: 12px; cursor: pointer; }
 .coord-inc-suggest button:hover { border-style: solid; }
 .coord-inc-wait > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .coord-inc-wait button { padding: 6px 14px; border: 1px solid #d4e4e4; border-radius: 99px; background: #fff; font-weight: 600; cursor: pointer; }
-.coord-inc-wait button[aria-pressed=true] { background: #0f4d55; border-color: #0f4d55; color: #fff; }
+.coord-inc-wait button[aria-pressed=true] { background: #23483d; border-color: #23483d; color: #fff; }
 .coord-inc-wait .ant-input-number-group-wrapper, .coord-inc-wait .ant-input-number { width: 150px; }
 .coord-inc-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .coord-inc-actions .ant-btn { border-radius: 12px; font-weight: 700; height: 46px; padding: 0 22px; }
-.coord-inc-send.ant-btn { background: #0f4d55; }
+.coord-inc-send.ant-btn { background: #23483d; }
 .coord-inc-resolve.ant-btn:not(:disabled) { border-color: #16a34a; color: #166534; }
 
 @media (max-width: 1100px) {

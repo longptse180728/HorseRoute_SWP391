@@ -22,7 +22,7 @@ export default function AntDesignProvider({ children }: AntDesignProviderProps) 
           colorSuccess: themeTokens.colorSuccess,
           colorError: themeTokens.colorError,
           colorWarning: themeTokens.colorAccent,
-          colorText: themeTokens.colorBrand,
+          colorText: themeTokens.colorText,
           colorTextSecondary: themeTokens.colorTextMuted,
           colorBgBase: themeTokens.colorBackground,
           colorBorder: themeTokens.colorBorder,

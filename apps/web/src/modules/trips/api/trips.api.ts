@@ -9,11 +9,11 @@ import type {
 } from "../types/trip.types";
 
 export async function getTrips(
-  { page, limit }: TripListParams,
+  { page, limit, search, status }: TripListParams,
   signal?: AbortSignal,
 ): Promise<TripListResponse> {
   const { data } = await api.get<TripListResponse>("/trips", {
-    params: { page, limit },
+    params: { page, limit, search, status },
     signal,
   });
   return data;

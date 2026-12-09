@@ -7,6 +7,7 @@ import CustomerOrderDocuments from './CustomerOrderDocuments';
 import OrderClearancePanel from '../documents/OrderClearancePanel';
 import CancelOrderDialog from '../orders/CancelOrderDialog';
 import OrderCustomsCard from '../orders/OrderCustomsCard';
+import OrderCodeCopy, { ORDER_CODE_SHARE_HELPER } from './OrderCodeCopy';
 import {useOrderSocket} from '../../lib/socket';
 import './customer-order-detail.css';
 
@@ -37,7 +38,7 @@ export default function CustomerOrderDetail({detail,...p}:Props){
    },
  });
 
- return <section className="customer-order-detail cod-detail"><Button type="text" onClick={p.onBack}>← Quay lại danh sách</Button><header className="cod-header"><div><h2>{d.order_code}</h2><span className="customer-status">{statuses[d.status]||d.status}</span></div>{['PENDING','NEED_INFO'].includes(d.status)&&<Button danger onClick={()=>setCancelling(true)}>Hủy đơn</Button>}<p>Khách hàng: <strong>{d.customer.full_name}</strong> · {d.customer.email}{d.customer.phone&&' · '+d.customer.phone}</p></header><div className="cod-layout"><main className="cod-main">
+ return <section className="customer-order-detail cod-detail"><Button type="text" onClick={p.onBack}>← Quay lại danh sách</Button><header className="cod-header"><div><h2>{d.order_code}</h2><OrderCodeCopy orderCode={d.order_code} /><span className="customer-status">{statuses[d.status]||d.status}</span></div>{['PENDING','NEED_INFO'].includes(d.status)&&<Button danger onClick={()=>setCancelling(true)}>Hủy đơn</Button>}<p>Khách hàng: <strong>{d.customer.full_name}</strong> · {d.customer.email}{d.customer.phone&&' · '+d.customer.phone}</p><p className="cod-share-helper">{ORDER_CODE_SHARE_HELPER}</p></header><div className="cod-layout"><main className="cod-main">
  {names.length>0&&d.status!=='REJECTED'&&<Alert type="warning" showIcon title={names.length+' ngựa cần bổ sung giấy tờ'} description={names.map(name=>name+' thiếu '+missing.filter(doc=>doc.horse_name===name).length+' giấy tờ').join('; ')+'. Kết quả của các ngựa khác được giữ nguyên.'} action={<Button onClick={()=>{setHorse(d.horses.find(h=>h.name===names[0])?.id);document.getElementById('customer-order-documents')?.scrollIntoView({behavior:'smooth',block:'start'});}}>Bổ sung ngay</Button>}/>}
  {d.status==='CANCELLED'&&<Alert type="warning" showIcon title="Đơn đã hủy" description={d.refund?`Đã thu ${d.refund.paidBefore.toLocaleString('vi-VN')} đ, hoàn lại ${d.refund.amount.toLocaleString('vi-VN')} đ. Lý do: ${d.refund.reason}`:'Đơn không còn được xử lý. Đặt đơn mới nếu bạn vẫn cần vận chuyển.'}/>}
  {cancelling&&<CancelOrderDialog orderId={String(d.id)} orderCode={d.order_code} onClose={()=>setCancelling(false)} onDone={()=>{setCancelling(false);refreshDetail();p.onSaved();}}/>}

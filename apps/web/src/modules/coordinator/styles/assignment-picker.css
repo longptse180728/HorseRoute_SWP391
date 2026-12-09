@@ -14,8 +14,8 @@
 .coordinator-scope .assignment-picker details { font-size: 12px; color: var(--muted); margin-top: 6px; }
 .coordinator-scope .assignment-picker summary { cursor: pointer; color: var(--navy); }
 .coordinator-scope .assignment-picker .ap-pagination { padding: 14px 0; }
-.coordinator-scope .assignment-picker .ap-footer { border-top: 1px solid var(--line); padding-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.coordinator-scope .assignment-picker .ap-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.coordinator-scope .assignment-picker .ap-footer { flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.coordinator-scope .assignment-picker .ap-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
 .coordinator-scope .assignment-picker .ap-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .coordinator-scope .assignment-picker .ap-summary > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
 .coordinator-scope .assignment-picker .ap-summary .ap-filled { background: #eaf6f4; border-color: #9bc7c0; }
@@ -100,11 +100,11 @@
 .coordinator-scope .vehicle-picker .vehicle-picker-pagination .ant-pagination { margin: 0; }
 .coordinator-scope .vehicle-picker .vehicle-picker-pagination .ant-pagination-item-active { border-color: var(--navy); }
 .coordinator-scope .vehicle-picker .ant-modal-footer { margin: 0 -30px; padding: 0 30px; border-top: 1px solid var(--line); text-align: initial; }
-.coordinator-scope .vehicle-picker .vehicle-picker-footer { display: flex; min-height: 104px; align-items: center; justify-content: space-between; gap: 20px; }
+.coordinator-scope .vehicle-picker .vehicle-picker-footer { display: flex; flex-wrap: wrap; min-height: 104px; align-items: center; justify-content: space-between; gap: 20px; }
 .coordinator-scope .vehicle-picker .vehicle-picker-summary { display: flex; flex-direction: column; gap: 5px; }
 .coordinator-scope .vehicle-picker .vehicle-picker-summary span { color: var(--muted); font-size: 13px; }
 .coordinator-scope .vehicle-picker .vehicle-picker-summary strong { color: var(--ink); font-size: 15px; }
-.coordinator-scope .vehicle-picker .vehicle-picker-actions { display: flex; gap: 10px; }
+.coordinator-scope .vehicle-picker .vehicle-picker-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .coordinator-scope .vehicle-picker .vehicle-picker-actions .ant-btn { min-width: 72px; height: 48px; border-radius: 14px; }
 .coordinator-scope .vehicle-picker .vehicle-picker-actions .ant-btn-primary:not(.ant-btn-dangerous) { min-width: 152px; }
 @media (max-width: 900px) {
@@ -256,9 +256,9 @@
 .coordinator-scope .crew-picker .crew-picker-pagination .ant-pagination { margin: 0; }
 .coordinator-scope .crew-picker .crew-picker-pagination .ant-pagination-item-active { border-color: var(--navy); }
 .coordinator-scope .crew-picker .ant-modal-footer { margin: 0 -30px; padding: 0 30px; border-top: 1px solid var(--line); text-align: initial; }
-.coordinator-scope .crew-picker .crew-picker-footer { display: flex; min-height: 104px; align-items: center; justify-content: space-between; gap: 20px; }
+.coordinator-scope .crew-picker .crew-picker-footer { display: flex; flex-wrap: wrap; min-height: 104px; align-items: center; justify-content: space-between; gap: 20px; }
 .coordinator-scope .crew-picker .crew-picker-footer > strong { color: var(--ink); font-size: 15px; }
-.coordinator-scope .crew-picker .crew-picker-actions { display: flex; gap: 10px; }
+.coordinator-scope .crew-picker .crew-picker-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .coordinator-scope .crew-picker .crew-picker-actions .ant-btn { min-width: 72px; height: 48px; border-radius: 14px; }
 .coordinator-scope .crew-picker .crew-picker-actions .ant-btn:last-child { min-width: 188px; }
 @media (max-width: 900px) {
@@ -297,7 +297,7 @@
   .coordinator-scope .vehicle-picker .vehicle-picker-footer { min-height: 84px; }
   .coordinator-scope .vehicle-picker .vehicle-picker-summary { display: none; }
   .coordinator-scope .vehicle-picker .vehicle-picker-actions { width: 100%; }
-  .coordinator-scope .vehicle-picker .vehicle-picker-actions .ant-btn { flex: 1; }
+  .coordinator-scope .vehicle-picker .vehicle-picker-actions .ant-btn { flex: 1 1 140px; height: auto; min-height: 48px; white-space: normal; }
   .coordinator-scope .crew-picker .ant-modal-content { padding: 16px 16px 0; }
   .coordinator-scope .crew-picker .crew-picker-summary { grid-template-columns: 1fr; gap: 8px; }
   .coordinator-scope .crew-picker .crew-picker-summary > div { min-height: 66px; padding: 10px 14px; }
@@ -310,6 +310,6 @@
   .coordinator-scope .crew-picker .crew-picker-footer { min-height: 84px; }
   .coordinator-scope .crew-picker .crew-picker-footer > strong { display: none; }
   .coordinator-scope .crew-picker .crew-picker-actions { width: 100%; }
-  .coordinator-scope .crew-picker .crew-picker-actions .ant-btn { flex: 1; }
+  .coordinator-scope .crew-picker .crew-picker-actions .ant-btn { flex: 1 1 140px; height: auto; min-height: 48px; white-space: normal; }
 }
 

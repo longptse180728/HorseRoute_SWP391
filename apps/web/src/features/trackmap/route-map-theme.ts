@@ -1,11 +1,9 @@
-// Màu bản đồ lộ trình của màn tài xế (Figma D1 57:4903 / D1b 57:5087). Giữ style nền OpenFreeMap Positron rồi đổi màu từng layer
-// sau khi tải xong; CHỈ gọi từ DriverRouteMap, nên bản đồ "Địa điểm & cửa khẩu" của Specialist không đổi.
-// Màu đọc từ biến CSS --drs-* / --drs-map-* (khai báo trong tracking/driver/driver-shell.css); hằng bên dưới là giá trị dự phòng
-// khi biến không có (vd. bản đồ render ngoài khung `.drs`).
+// Shared colors for route maps. Keep OpenFreeMap Positron labels, then recolor its land, water,
+// parks, roads and labels after the style loads. Driver can override the defaults through --drs-*.
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { VN_ISLANDS_LAYER } from './map-labels';
 
-export type DriverMapColors = Record<keyof typeof FALLBACK, string>;
+export type RouteMapColors = Record<keyof typeof FALLBACK, string>;
 
 const FALLBACK = {
   land: '#e2efe8', water: '#c9e3ec', park: '#d3e9d9', road: '#ffffff', roadMajor: '#fbf8ec', roadCase: '#cddbd4',
@@ -24,9 +22,9 @@ const VARS: Record<keyof typeof FALLBACK, string> = {
 };
 
 /** Đọc màu từ CSS của phần tử (kế thừa biến từ `.drs`); thiếu biến thì dùng giá trị dự phòng. */
-export function driverMapColors(element?: Element | null): DriverMapColors {
+export function routeMapColors(element?: Element | null): RouteMapColors {
   const style = element && typeof getComputedStyle === 'function' ? getComputedStyle(element) : null;
-  return Object.fromEntries((Object.keys(FALLBACK) as (keyof typeof FALLBACK)[]).map(key => [key, style?.getPropertyValue(VARS[key]).trim() || FALLBACK[key]])) as DriverMapColors;
+  return Object.fromEntries((Object.keys(FALLBACK) as (keyof typeof FALLBACK)[]).map(key => [key, style?.getPropertyValue(VARS[key]).trim() || FALLBACK[key]])) as RouteMapColors;
 }
 
 const MINOR_ROADS = ['highway_minor', 'highway_path', 'road_pier'];
@@ -45,7 +43,7 @@ const FAINT_LABELS = ['label_village', 'highway-name-major', 'highway-name-minor
  * xanh hơn nền một chút, đường trắng (đường lớn hơi đậm/ấm hơn), nhãn xám xanh; ẩn bớt POI. Layer không có trong style
  * (nhà cung cấp đổi tên) thì bỏ qua, không bao giờ làm bản đồ lỗi.
  */
-export function applyDriverMapTheme(map: MapLibreMap, colors: DriverMapColors = driverMapColors(map.getContainer())) {
+export function applyRouteMapTheme(map: MapLibreMap, colors: RouteMapColors = routeMapColors(map.getContainer())) {
   const paint = (id: string, property: string, value: unknown) => {
     try { if (map.getLayer(id)) map.setPaintProperty(id, property as never, value as never); } catch { /* layer/thuộc tính không đổi được */ }
   };

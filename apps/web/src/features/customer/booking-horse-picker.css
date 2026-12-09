@@ -2,15 +2,15 @@
 .booking-horses header { display:flex; justify-content:space-between; align-items:center; gap:16px; border-bottom:1px solid #dce5eb; padding-bottom:14px; margin-bottom:18px; }
 .customer .cj .booking-horses h3 { margin:0 0 6px; font-size:16px; }
 .booking-horses header p { margin:0; color:#647985; font-size:13px; }
-.booking-horses header strong { color:#0c655b; }
+.booking-horses header strong { color:#23483d; }
 .customer .cj .booking-horse-search { background:white; border-radius:6px; padding:8px 12px; margin-bottom:16px; }
 .customer .cj .booking-horse-search input { min-height:24px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
-.booking-horse-search .ant-input-prefix { color:#0c655b; margin-right:10px; }
+.booking-horse-search .ant-input-prefix { color:#23483d; margin-right:10px; }
 .booking-horse-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .booking-horse-list article { padding:14px; min-width:0; border:1px solid #dce5eb; border-radius:8px; background:white; }
-.booking-horse-list article.is-selected { border-color:#0c655b; background:#f0f8f5; }
+.booking-horse-list article.is-selected { border-color:#23483d; background:#f0f8f5; }
 .booking-horse-choice { display:flex; align-items:flex-start; gap:10px; cursor:pointer; }
-.customer .cj .booking-horse-choice input { width:18px; height:18px; min-height:18px; padding:0; margin:3px 0 0; accent-color:#0c655b; flex-shrink:0; }
+.customer .cj .booking-horse-choice input { width:18px; height:18px; min-height:18px; padding:0; margin:3px 0 0; accent-color:#23483d; flex-shrink:0; }
 .booking-horse-choice span { min-width:0; }
 .booking-horse-choice strong { display:block; font-size:15px; color:#213b43; overflow-wrap:anywhere; }
 .booking-horse-choice small { display:block; margin-top:6px; color:#647985; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
@@ -26,7 +26,7 @@
 @media(max-width:600px) { .booking-horse-list { grid-template-columns:1fr; } }
 
 .customer .cj .booking-horses .booking-horse-choice { display:flex; flex-direction:row; align-items:flex-start; font-weight:400; }
-.customer .cj .booking-horses .booking-horse-choice input { accent-color:#0c655b; }
+.customer .cj .booking-horses .booking-horse-choice input { accent-color:#23483d; }
 .customer .cj .booking-horses .booking-horse-search input { min-height:24px!important; padding:0!important; border:0!important; background:transparent!important; box-shadow:none!important; }
 .customer .cj .booking-horse-docs button:disabled { opacity:1; color:#647985; }
 

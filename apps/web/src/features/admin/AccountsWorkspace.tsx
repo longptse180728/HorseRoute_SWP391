@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import {
   Alert,
+  Dropdown,
   Button,
   Empty,
   Form,
@@ -454,41 +455,12 @@ export default function AccountsWorkspace({
                         Sửa
                       </Button>
 
-                      <Tooltip title="Đặt lại mật khẩu">
-                        <Button
-                          size="small"
-                          icon={<KeyOutlined />}
-                          onClick={() => open({ type: 'password', account: a })}
-                          aria-label={`Đặt lại mật khẩu ${a.email}`}
-                        >
-                          Mật khẩu
-                        </Button>
-                      </Tooltip>
-
-                      {a.status === 'LOCKED' ? (
-                        <Button
-                          size="small"
-                          icon={<UnlockOutlined />}
-                          style={{ color: '#3e9262', borderColor: '#b7eb8f' }}
-                          onClick={() => open({ type: 'unlock', account: a })}
-                          aria-label={`Mở khóa ${a.email}`}
-                        >
-                          Mở khóa
-                        </Button>
-                      ) : (
-                        <Tooltip title={lockHint}>
-                          <Button
-                            size="small"
-                            danger
-                            icon={<LockOutlined />}
-                            disabled={!!lockHint}
-                            onClick={() => open({ type: 'lock', account: a })}
-                            aria-label={`Khóa ${a.email}`}
-                          >
-                            Khóa
-                          </Button>
-                        </Tooltip>
-                      )}
+                      <Dropdown trigger={['click']} menu={{items:[
+                        {key:'password',label:'Đặt lại mật khẩu',icon:<KeyOutlined/>,onClick:()=>open({type:'password',account:a})},
+                        a.status==='LOCKED'
+                          ? {key:'unlock',label:'Mở khóa',icon:<UnlockOutlined/>,onClick:()=>open({type:'unlock',account:a})}
+                          : {key:'lock',label:lockHint||'Khóa tài khoản',danger:true,disabled:!!lockHint,icon:<LockOutlined/>,onClick:()=>open({type:'lock',account:a})},
+                      ]}}><Button size="small" aria-label={`Thao tác khác cho ${a.email}`}>Thao tác khác</Button></Dropdown>
                     </Space>
                   </td>
                 </tr>

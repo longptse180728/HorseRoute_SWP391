@@ -10,13 +10,14 @@ import {
   SafetyCertificateOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
-import { Badge, Button, Empty, Popover, Segmented, Spin, Tooltip } from 'antd';
+import { Button, Empty, Popover, Segmented, Spin, Tooltip } from 'antd';
 import AccountProfile from '../../components/AccountProfile';
 import BrandLogo from '../../components/BrandLogo';
 import { useFeedback } from '../../components/useFeedback';
 import { api } from '../../lib/axios';
 import type { DashboardProps } from '../auth/pages/components/DashboardLayout';
 import type { Notice } from '../notifications/NotificationsPanel';
+import NotificationCountBadge from '../notifications/NotificationCountBadge';
 import { timeAgo } from '../notifications/time-ago';
 import { accountsApi, type AdminOverviewStats } from './accounts.api';
 import AdminOverview from './AdminOverview';
@@ -300,8 +301,8 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
             go('overview');
           }}
         >
-          <BrandLogo />
-          <span>Vận chuyển ngựa</span>
+          <b><BrandLogo size={32} /></b>
+          <span>HorseRoute</span>
         </a>
 
         <span className="adm-role">● ADMIN · Quản trị viên</span>
@@ -346,27 +347,28 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
               open={noticesOpen}
               onOpenChange={setNoticesOpen}
             >
-              <button
-                type="button"
-                aria-label="Thông báo"
-                title="Thông báo hệ thống"
-                style={{
-                  height: 42,
-                  width: 42,
-                  borderRadius: 10,
-                  border: '1px solid var(--line)',
-                  background: 'white',
-                  color: 'var(--ink)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  position: 'relative',
-                  cursor: 'pointer',
-                  fontSize: 16,
-                }}
-              >
-                <BellOutlined />
-                {unreadCount > 0 && <i />}
-              </button>
+              <NotificationCountBadge count={unreadCount}>
+                <button
+                  type="button"
+                  aria-label={`Thông báo${unreadCount ? `, ${unreadCount} chưa đọc` : ''}`}
+                  title="Thông báo hệ thống"
+                  style={{
+                    height: 42,
+                    width: 42,
+                    borderRadius: 10,
+                    border: '1px solid var(--line)',
+                    background: 'white',
+                    color: 'var(--ink)',
+                    display: 'grid',
+                    placeItems: 'center',
+                    position: 'relative',
+                    cursor: 'pointer',
+                    fontSize: 16,
+                  }}
+                >
+                  <BellOutlined />
+                </button>
+              </NotificationCountBadge>
             </Popover>
 
             {/* Date pill matching user screenshot */}

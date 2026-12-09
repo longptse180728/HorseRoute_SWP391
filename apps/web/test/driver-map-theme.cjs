@@ -1,4 +1,4 @@
-// Theme bản đồ màn tài xế (trackmap/driver-map-theme.ts): kiểm bằng map giả, không cần WebGL hay mạng.
+// Theme dùng chung cho các bản đồ lộ trình: kiểm bằng map giả, không cần WebGL hay mạng.
 // Chạy: node apps/web/test/driver-map-theme.cjs
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -8,16 +8,16 @@ const esbuild = require(require.resolve('esbuild', { paths: [require.resolve('vi
 
 (async () => {
   const result = await esbuild.build({
-    entryPoints: [path.join(web, 'src/features/trackmap/driver-map-theme.ts')], bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent',
+    entryPoints: [path.join(web, 'src/features/trackmap/route-map-theme.ts')], bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent',
   });
   const mod = new Module(path.join(web, 'theme-test.cjs'), module);
   mod.filename = path.join(web, 'theme-test.cjs');
   mod.paths = module.paths;
   mod._compile(result.outputFiles[0].text, mod.filename);
-  const { applyDriverMapTheme, driverMapColors } = mod.exports;
+  const { applyRouteMapTheme, routeMapColors } = mod.exports;
 
   // Không có phần tử/biến CSS: dùng giá trị dự phòng lấy từ Figma
-  const fallback = driverMapColors(null);
+  const fallback = routeMapColors(null);
   assert.equal(fallback.land, '#e2efe8');
   assert.equal(fallback.water, '#c9e3ec');
   assert.equal(fallback.route, '#f4b942');
@@ -39,7 +39,7 @@ const esbuild = require(require.resolve('esbuild', { paths: [require.resolve('vi
   const ids = ['background', 'landuse_residential', 'park', 'landcover_wood', 'water', 'waterway', 'highway_minor', 'highway_major_inner', 'highway_major_casing',
     'highway-name-minor', 'label_city', 'water_name_point_label', 'vn-islands-label', 'label_other', 'airport', 'highway-shield-non-us', 'building'];
   const map = fakeMap(ids);
-  applyDriverMapTheme(map, fallback);
+  applyRouteMapTheme(map, fallback);
   assert.equal(map.paints.get('background.background-color'), '#e2efe8', 'nền đất xanh lá rất nhạt');
   assert.equal(map.paints.get('water.fill-color'), '#c9e3ec', 'nước xanh dương nhạt');
   assert.equal(map.paints.get('waterway.line-color'), '#c9e3ec');
@@ -58,7 +58,7 @@ const esbuild = require(require.resolve('esbuild', { paths: [require.resolve('vi
 
   // Style đổi tên layer hoặc setPaintProperty ném lỗi: không bao giờ làm bản đồ lỗi
   const broken = { getLayer: () => ({}), setPaintProperty() { throw new Error('boom'); }, setLayoutProperty() { throw new Error('boom'); }, getContainer: () => null };
-  assert.doesNotThrow(() => applyDriverMapTheme(broken, fallback));
-  assert.doesNotThrow(() => applyDriverMapTheme(fakeMap([]), fallback));
-  console.log('PASS driver-map-theme: colors from Figma, layers recolored, POI hidden, missing layers and errors tolerated.');
+  assert.doesNotThrow(() => applyRouteMapTheme(broken, fallback));
+  assert.doesNotThrow(() => applyRouteMapTheme(fakeMap([]), fallback));
+  console.log('PASS route-map-theme: colors from Figma, layers recolored, POI hidden, missing layers and errors tolerated.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
