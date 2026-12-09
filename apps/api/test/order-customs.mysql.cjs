@@ -89,14 +89,10 @@ const code = error => error.getResponse?.().code;
       await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-04-02' });
       await assert.rejects(() => clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf()), error => status(error) === 409, 'giấy đã hợp lệ');
       await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-05-01' }), error => status(error) === 409, 'không duyệt lại giấy đã hợp lệ');
-      // Yêu cầu giấy mới cho giấy đã hợp lệ: giấy quay về bị trả về, khách nộp lại được.
-      await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'INVALID', reason: 'Chuyến lùi lịch, cần giấy phép còn hạn dài hơn' });
-      assert.match((await q(`SELECT content FROM notifications WHERE recipient_id=1 ORDER BY id DESC LIMIT 1`))[0].content, /cần Giấy phép nhập khẩu của nước nhận mới/);
-      await clearance.upload(customer, '100', 'IMPORT_PERMIT', pdf());
-      await clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'VALID', expiryDate: '2099-04-02' });
+      await assert.rejects(() => clearance.review(specialist, '100', 'IMPORT_PERMIT', { decision: 'INVALID', reason: 'Chuyến lùi lịch, cần giấy phép còn hạn dài hơn' }), error => status(error) === 409, 'giấy đã hợp lệ không bị trả về lại');
       const versions = await q(`SELECT COUNT(*) n FROM order_clearance_versions v JOIN order_clearance_documents d ON d.id=v.clearance_document_id WHERE d.order_id=100`);
-      assert.equal(Number(versions[0].n), 3);
-      assert.equal(Number((await q(`SELECT COUNT(*) n FROM audit_logs WHERE entity_id=100 AND action IN ('UPLOAD_CLEARANCE','REVIEW_CLEARANCE')`))[0].n), 7);
+      assert.equal(Number(versions[0].n), 2);
+      assert.equal(Number((await q(`SELECT COUNT(*) n FROM audit_logs WHERE entity_id=100 AND action IN ('UPLOAD_CLEARANCE','REVIEW_CLEARANCE')`))[0].n), 4);
     });
 
     await check('F-13: gửi đơn và kết luận thẩm định bị chặn khi thiếu giấy thông quan', async () => {

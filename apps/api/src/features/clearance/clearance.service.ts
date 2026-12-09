@@ -85,8 +85,9 @@ export class ClearanceService {
       const need = required.find(r => r.kind === kind), row = byKind.get(kind);
       if (!need || !row) throw new NotFoundException('Khách chưa nộp giấy tờ này.');
       // Giấy đang chờ thì duyệt hoặc trả về; giấy đã hợp lệ thì chỉ được yêu cầu giấy mới (trả về).
-      if (row.status !== 'SUBMITTED' && !(row.status === 'VALID' && input.decision === 'INVALID')) {
-        throw new ConflictException(row.status === 'VALID' ? 'Giấy tờ đã hợp lệ. Muốn thay thì yêu cầu khách cung cấp giấy mới.' : 'Chỉ duyệt giấy tờ đang chờ thẩm định.');
+      // Giấy đã hợp lệ nghĩa là còn hạn quá ngày nhận ngựa dự kiến + 10 ngày, nên không mở lại.
+      if (row.status !== 'SUBMITTED') {
+        throw new ConflictException(row.status === 'VALID' ? 'Giấy tờ đã được duyệt hợp lệ.' : 'Chỉ duyệt giấy tờ đang chờ thẩm định.');
       }
       const today = new Date().toISOString().slice(0, 10);
       let expiry: string | null = null;
@@ -104,7 +105,6 @@ export class ClearanceService {
       await m.query("INSERT INTO audit_logs(actor_id,entity_type,entity_id,action,old_value,new_value,reason) VALUES (?,'ORDER',?,'REVIEW_CLEARANCE',?,?,?)",
         [user.id, orderId, JSON.stringify({ kind, status: row.status }), JSON.stringify({ kind, status: input.decision, expiryDate: expiry }), reason]);
       const content = input.decision === 'VALID' ? `Đơn ${order.order_code}: ${need.label} đã được duyệt hợp lệ.`
-        : row.status === 'VALID' ? `Đơn ${order.order_code}: chuyên viên cần ${need.label} mới. ${reason} Vui lòng nộp giấy mới.`
         : `Đơn ${order.order_code}: ${need.label} bị trả về. ${reason} Vui lòng nộp lại.`;
       await m.query("INSERT INTO notifications(recipient_id,event_type,content,related_type,related_id,channel) VALUES (?,'DOCUMENT_REVIEWED',?,'ORDER',?,'IN_APP')",
         [order.customer_id, content.slice(0, 500), orderId]);

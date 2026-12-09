@@ -72,7 +72,6 @@ export default function OrderClearancePanel({ orderId, status, mode, onChanged }
       const inputId = `ocl-file-${orderId}-${item.kind}`;
       const canUpload = mode === 'customer' && UPLOADABLE.includes(status) && item.status !== 'VALID' && item.status !== 'SUBMITTED';
       const canReview = mode === 'specialist' && REVIEWABLE.includes(status) && item.status === 'SUBMITTED';
-      const canRenew = mode === 'specialist' && REVIEWABLE.includes(status) && item.status === 'VALID';
       const tooShort = item.status === 'VALID' && item.hasExpiry && !!arrival && !!item.expiryDate && item.expiryDate < arrival.minExpiryDate;
       return <li key={item.kind} className={'ocl-item is-' + item.status.toLowerCase()}>
         <div className="ocl-copy"><strong>{item.label}</strong><small>{item.hint}</small>
@@ -86,12 +85,11 @@ export default function OrderClearancePanel({ orderId, status, mode, onChanged }
             <Button type="primary" onClick={() => document.getElementById(inputId)?.click()} aria-label={(item.status === 'MISSING' ? 'Nộp ' : 'Nộp lại ') + item.label}>{item.status === 'MISSING' ? 'Nộp' : 'Nộp lại'}</Button></>}
           {canReview && <><Button type="primary" onClick={() => { setReview({ item, decision: 'VALID' }); setExpiry(''); }} aria-label={'Duyệt hợp lệ ' + item.label}>Hợp lệ</Button>
             <Button danger onClick={() => { setReview({ item, decision: 'INVALID' }); setReason(''); }} aria-label={'Trả về ' + item.label}>Trả về</Button></>}
-          {canRenew && <Button danger onClick={() => { setReview({ item, decision: 'INVALID' }); setReason(tooShort ? `Giấy hết hạn trước ${vn(arrival!.minExpiryDate)}, cần giấy còn hạn ít nhất ${CLEARANCE_EXPIRY_BUFFER_DAYS} ngày sau ngày nhận ngựa.` : ''); }} aria-label={'Yêu cầu giấy mới ' + item.label}>Yêu cầu giấy mới</Button>}
         </div>
       </li>;
     })}</ul></Spin>
-    <Modal title={review?.decision === 'VALID' ? 'Xác nhận giấy tờ hợp lệ' : review?.item.status === 'VALID' ? 'Yêu cầu khách cung cấp giấy mới' : 'Trả giấy tờ về cho khách'} open={!!review} confirmLoading={busy}
-      okText={review?.decision === 'VALID' ? 'Duyệt hợp lệ' : review?.item.status === 'VALID' ? 'Yêu cầu giấy mới' : 'Trả về'} okButtonProps={{ danger: review?.decision === 'INVALID' }} cancelText="Hủy"
+    <Modal title={review?.decision === 'VALID' ? 'Xác nhận giấy tờ hợp lệ' : 'Trả giấy tờ về cho khách'} open={!!review} confirmLoading={busy}
+      okText={review?.decision === 'VALID' ? 'Duyệt hợp lệ' : 'Trả về'} okButtonProps={{ danger: review?.decision === 'INVALID' }} cancelText="Hủy"
       onCancel={() => { if (!busy) setReview(undefined); }} onOk={() => void submitReview()}>
       <p><strong>{review?.item.label}</strong></p>
       {review?.decision === 'VALID' && review.item.hasExpiry && <label className="ocl-field">Ngày hết hạn ghi trên giấy
