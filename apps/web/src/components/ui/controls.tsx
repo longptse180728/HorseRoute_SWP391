@@ -26,13 +26,14 @@ const Password = forwardRef<HTMLInputElement, InputProps>(function Password(prop
   const [visible, setVisible] = useState(false);
   return <TextInput {...props} ref={ref} type={visible ? 'text' : 'password'} suffix={<button type="button" className="hr-icon-button" disabled={props.disabled} aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={visible} onClick={() => setVisible(v => !v)}>{visible ? <EyeSlash size={18} /> : <Eye size={18} />}</button>} />;
 });
-type SearchProps = InputProps & { onSearch?: (value: string) => void; enterButton?: ReactNode; loading?: boolean };
-const Search = forwardRef<HTMLInputElement, SearchProps>(function Search({ onSearch, enterButton, loading, ...props }, ref) {
+type SearchProps = InputProps & { onSearch?: (value: string) => void; enterButton?: ReactNode; loading?: boolean; extraAction?: ReactNode };
+const Search = forwardRef<HTMLInputElement, SearchProps>(function Search({ onSearch, enterButton, loading, extraAction, ...props }, ref) {
   const node = useRef<HTMLInputElement | null>(null);
-  return <span className={`hr-input-search ${props.className || ''}`} style={props.style}>
+  return <span className={`hr-input-search${extraAction ? ' hr-input-search--with-extra' : ''} ${props.className || ''}`} style={props.style}>
     <TextInput {...props} className="" style={undefined} ref={element => { node.current = element; if (typeof ref === 'function') ref(element); else if (ref) ref.current = element; }}
       prefix={props.prefix || <MagnifyingGlass size={18} />} onPressEnter={event => { event.preventDefault(); props.onPressEnter?.(event); onSearch?.(event.currentTarget.value); }} />
     <Button className="hr-input-search-button" loading={loading} disabled={props.disabled} aria-label={typeof enterButton === 'string' ? enterButton : 'Tìm kiếm'} onClick={() => onSearch?.(node.current?.value || '')}>{enterButton && enterButton !== true ? enterButton : <MagnifyingGlass size={18} />}</Button>
+    {extraAction}
   </span>;
 });
 const TextArea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { status?: string; autoSize?: boolean | { minRows?: number; maxRows?: number }; showCount?: boolean }>(function TextArea({ status, autoSize, showCount, className = '', ...props }, ref) {

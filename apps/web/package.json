@@ -7,6 +7,7 @@
     "check:ui": "node scripts/check-ui-dependencies.cjs",
     "test:ui": "node test/ui-components.browser.cjs",
     "test:buttons": "node test/action-groups.browser.cjs",
+    "test:role-pages": "node test/e2e/role-pages.e2e.cjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

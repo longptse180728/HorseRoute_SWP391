@@ -18,7 +18,15 @@ button, input, textarea, select { font: inherit; }
 .hr-input-clear { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 28px; min-width: 28px; padding: 3px; border: 0; border-radius: 6px; background: transparent; color: var(--hr-muted); cursor: pointer; }
 .hr-input-search { display: flex; align-items: stretch; width: 100%; min-width: 0; gap: 8px; }
 .hr-input-search > .hr-input-affix-wrapper { flex: 1; }
-.hr-input-search .hr-input-search-button { flex: none; }
+.hr-input-search .hr-input-search-button { flex: none; white-space: nowrap; }
+.hr-input-search > .hr-input-affix-wrapper { align-self: stretch; }
+.hr-input-search > .hr-btn { min-height: 46px; margin: 0; }
+.hr-input-search--with-extra.hr-input-search { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, 128px); gap: 12px; align-items: stretch; }
+.hr-input-search--with-extra.hr-input-search > .hr-btn { width: 100%; height: auto; min-height: 46px; padding: 10px 16px; white-space: nowrap; }
+@media (max-width: 600px) {
+  .hr-input-search--with-extra.hr-input-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hr-input-search--with-extra > .hr-input-affix-wrapper { grid-column: 1 / -1; }
+}
 .hr-input-number, .hr-picker { display: inline-block; min-width: 0; max-width: 100%; width: 100%; }
 .hr-picker input.hr-input { min-height: 44px; margin: 0; padding: 10px 12px; color-scheme: light; }
 .hr-picker-status-error input { border-color: var(--hr-error); }

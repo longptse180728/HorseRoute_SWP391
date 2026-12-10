@@ -28,8 +28,8 @@ export default function CoordinatorTripsPage() {
         {statusTabs.map(([value, label]) => <button key={value} className={`trip-status-option ${status === value ? 'active' : ''}`} aria-pressed={status === value} onClick={() => filter({ status: value })}><span className="trip-status-option-label">{label}</span></button>)}
       </div>
       <div className="trip-table-toolbar"><div className="trip-table-filters">
-        <Input.Search key={search} aria-label="Tìm chuyến theo mã, khách hàng hoặc tuyến" placeholder="Mã chuyến, khách hàng hoặc tuyến" defaultValue={search} maxLength={150} allowClear enterButton="Tìm" onSearch={value => filter({ search: value.trim() })} onChange={e => { if (!e.target.value && search) filter({ search: '' }); }} />
-        {(search || status !== 'all') && <Button onClick={() => setParams({ status: 'all' })}>Xóa bộ lọc</Button>}
+        <Input.Search key={search} aria-label="Tìm chuyến theo mã, khách hàng hoặc tuyến" placeholder="Mã chuyến, khách hàng hoặc tuyến" defaultValue={search} maxLength={150} allowClear enterButton="Tìm" onSearch={value => filter({ search: value.trim() })} onChange={e => { if (!e.target.value && search) filter({ search: '' }); }}
+          extraAction={(search || status !== 'all') ? <Button onClick={() => setParams({ status: 'all' })}>Xóa bộ lọc</Button> : undefined} />
       </div></div>
 
       <Table<TripListItem> rowKey="id" loading={query.isPending} dataSource={query.data?.items ?? []} scroll={{ x: 1150 }} locale={{ emptyText: query.isError ? 'Chưa tải được dữ liệu.' : 'Không có chuyến phù hợp. Hãy đổi trạng thái hoặc từ khóa.' }}

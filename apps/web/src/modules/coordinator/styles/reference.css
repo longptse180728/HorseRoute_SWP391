@@ -94,7 +94,7 @@
 .coordinator-scope .trip-status-option strong { min-width: 28px; padding: 2px 7px; border-radius: 6px; background: #f0f2f3; color: #52676b; font-size: 12px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .coordinator-scope .trip-status-option.active strong { background: #e4f1ef; color: var(--navy); }
 .coordinator-scope .trip-table-toolbar { min-height: 76px; display: flex; align-items: center; justify-content: flex-start; gap: 20px; padding: 15px 18px; border-bottom: 1px solid #e7eeee; background: #fff; }
-.coordinator-scope .trip-table-filters { display: flex; align-items: center; justify-content: flex-start; width: min(100%, 330px); }
+.coordinator-scope .trip-table-filters { display: flex; align-items: stretch; justify-content: flex-start; width: min(100%, 760px); min-width: 0; }
 .coordinator-scope .trip-code-search { width: min(100%, 330px); }
 .coordinator-scope .trip-table-filters .hr-input-affix-wrapper { min-height: 42px; }
 .coordinator-scope .trip-table-filters .hr-input-prefix { margin-right: 9px; color: #71898d; }
