@@ -91,7 +91,7 @@ export function Select<V = any>(props: SelectProps<V>) {
   }
   const selected = flatOptions.filter(o => multiple ? Array.isArray(chosen) && chosen.includes(o.value) : o.value === chosen);
   const label = selected.length ? selected.map(o => labelRender ? labelRender(o) : o.label ?? String(o.value)) : chosen != null && chosen !== '' ? [String(chosen)] : [];
-  return <div ref={root} className={`hr-select${disabled ? ' hr-select-disabled' : ''}${status === 'error' ? ' hr-select-status-error' : ''} ${className}`} style={style}>
+  return <div ref={root} className={`hr-select${disabled ? ' hr-select-disabled' : ''}${status === 'error' ? ' hr-select-status-error' : ''}${open ? ' hr-select-open' : ''} ${className}`} style={style}>
     <div className="hr-select-selector" onClick={() => { if (!disabled) { setOpen(v => !v); input.current?.focus(); } }}>
       <div className="hr-select-selection-wrap">
         {!search && <span className={`hr-select-selection-item${label.length ? '' : ' hr-select-selection-placeholder'}`}>{label.length ? multiple ? label.map((item, i) => <span className="hr-select-chip" key={i}>{item}</span>) : label[0] : placeholder}</span>}
