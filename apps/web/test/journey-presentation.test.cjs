@@ -67,7 +67,8 @@ test('public adapter preserves disconnected planned/confirmed features and publi
   assert.deepEqual(view.view.bounds, [[106.14, 11.077], [107.01, 12.01]]);
   assert.equal(view.base.scrollZoom, false); assert.equal(view.base.dragRotate, false);
   assert.doesNotMatch(JSON.stringify(view), /SECRET-CODE|0012|privateRoute|origin_address|safe-1|confirmed-1/);
-  assert.doesNotMatch(view.html, /crm-truck|Live GPS/);
+  assert.match(view.html, /crm-truck/);
+  assert.doesNotMatch(view.html, /Live GPS/);
 });
 
 test('no segment concatenation, fallback geometry or synthetic confirmation', () => {
@@ -135,7 +136,7 @@ test('Customer renderer keeps original layer IDs, complete-leg colors, stop icon
   assert.deepEqual(view.layers.map(l => l.paint['line-color']), ['#0b3b42','#ffffff','#f7d98b','#f7d98b','#0b3b42','#d18e12','#d18e12']);
   assert.deepEqual(view.layers.slice(2,4).map(l => l.filter), [['==',['get','mode'],'ROAD'],['!=',['get','mode'],'ROAD']], 'road and estimated/air legs use different strokes');
   assert.match(view.html, /drm-stop is-start/); assert.match(view.html, /drm-stop is-end/); assert.match(view.html, /Điểm A · điểm gửi/);
-  assert.match(view.html, /drm-vehicle crm-truck is-estimated/);
+  assert.match(view.html, /drm-vehicle crm-truck is-running is-estimated/);
   assert.equal(view.base.scrollZoom, true); assert.deepEqual(view.view.bounds, [[106,10],[109,13]]);
   const moved = structuredClone(map); moved.position.lng = 110;
   assert.equal(customerAdapter.customerMapModel(moved).fitKey, model.fitKey, 'Customer marker change does not force viewport refit');

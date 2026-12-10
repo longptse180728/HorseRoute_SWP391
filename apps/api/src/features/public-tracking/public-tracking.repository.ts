@@ -4,24 +4,42 @@ import type { JourneyData } from './public-tracking-map';
 export type StoredTime = Date | string | null;
 export interface TrackingOrder {
   id: string; status: string; recipientPhone: unknown; bookingPhone: unknown;
-  originCountry: string; destinationCountry: string; reviewedBy: string | null; reviewedAt: StoredTime;
+  originCountry: string; destinationCountry: string; originCity?: unknown; destinationCity?: unknown;
+  reviewedBy: string | null; reviewedAt: StoredTime;
   tripId: string | null; plannedBy: string | null; plannedDepartureAt: StoredTime; plannedArrivalAt: StoredTime;
 }
 export interface ApprovalRow {
   actorId: string | null; occurredAt: StoredTime; oldValue: unknown; newValue: unknown;
 }
-export interface EventRow { kind: string; at: StoredTime }
+export interface EventRow {
+  kind: string; at: StoredTime;
+  waypointLabel?: string | null; waypointKind?: string | null; borderStage?: string | null;
+}
 export interface OverviewRow {
   horseCount: number; actualDepartureAt: StoredTime; actualArrivalAt: StoredTime;
   deliveredAt: StoredTime; lastMilestoneAt: StoredTime;
 }
 export interface WelfareRow { conditionStatus: string | null; loggedAt: StoredTime }
+export interface CareRow {
+  activityType: string; horseName: string | null; feedDescription: string | null;
+  amountLiters: number | string | null; durationMinutes: number | string | null;
+  note: string | null; performedAt: StoredTime;
+}
+export interface CarePhotoRow {
+  attachmentId: string; activityType: string; horseName: string | null; performedAt: StoredTime;
+}
+export interface StoredPhotoRow {
+  storagePath: string; fileType: string;
+}
 export interface TrackingReader {
   order(code: string): Promise<TrackingOrder | null>;
   approvals(orderId: string): Promise<ApprovalRow[]>;
   overview(orderId: string, tripId: string): Promise<OverviewRow>;
   events(orderId: string, tripId: string, international: boolean): Promise<EventRow[]>;
   welfare(orderId: string, tripId: string): Promise<WelfareRow[]>;
+  care?(orderId: string, tripId: string): Promise<CareRow[]>;
+  carePhotos?(orderId: string, tripId: string): Promise<CarePhotoRow[]>;
+  carePhotoFile?(attachmentId: string, orderId: string, tripId: string): Promise<StoredPhotoRow | null>;
   journey(orderId: string, tripId: string): Promise<JourneyData | null>;
 }
 export interface PublicTrackingStore {
@@ -67,6 +85,8 @@ class Reader implements TrackingReader {
     const rows: TrackingOrder[] = await this.db.query(`SELECT CAST(o.id AS CHAR) AS id, o.status,
       o.recipient_phone AS recipientPhone, JSON_EXTRACT(o.booking_details,'$.recipient.phone') AS bookingPhone,
       o.origin_country AS originCountry, o.destination_country AS destinationCountry,
+      JSON_EXTRACT(o.booking_details,'$.sender.city') AS originCity,
+      JSON_EXTRACT(o.booking_details,'$.recipient.city') AS destinationCity,
       CAST(o.reviewed_by AS CHAR) AS reviewedBy, o.reviewed_at AS reviewedAt,
       CAST(t.id AS CHAR) AS tripId, CAST(t.planned_by AS CHAR) AS plannedBy,
       t.planned_departure_at AS plannedDepartureAt, t.planned_arrival_at AS plannedArrivalAt
@@ -74,9 +94,15 @@ class Reader implements TrackingReader {
     // MySQL JSON extraction can return a serialized JSON scalar, depending on the driver.
     const row = rows[0];
     if (!row) return null;
-    if (typeof row.bookingPhone === 'string' && row.bookingPhone.startsWith('"')) {
-      try { row.bookingPhone = JSON.parse(row.bookingPhone); } catch { row.bookingPhone = null; }
-    }
+    const unwrap = (value: unknown) => {
+      if (typeof value === 'string' && value.startsWith('"')) {
+        try { return JSON.parse(value); } catch { return null; }
+      }
+      return value;
+    };
+    row.bookingPhone = unwrap(row.bookingPhone);
+    row.originCity = unwrap(row.originCity);
+    row.destinationCity = unwrap(row.destinationCity);
     return row;
   }
   approvals(orderId: string): Promise<ApprovalRow[]> {
@@ -99,15 +125,15 @@ class Reader implements TrackingReader {
     return row;
   }
   events(orderId: string, tripId: string, international: boolean): Promise<EventRow[]> {
-    return this.db.query(`SELECT kind, at FROM (
-      SELECT m.milestone_type AS kind,m.occurred_at AS at,0 AS source,m.id AS sortId
+    return this.db.query(`SELECT kind, at, waypointLabel, waypointKind, borderStage FROM (
+      SELECT m.milestone_type AS kind,m.occurred_at AS at,NULL AS waypointLabel,NULL AS waypointKind,NULL AS borderStage,0 AS source,m.id AS sortId
       FROM leg_milestones m JOIN legs l ON l.id=m.leg_id JOIN trips t ON t.id=l.trip_id
       WHERE t.id=? AND t.order_id=? AND (?=1 OR m.milestone_type<>'CUSTOMS_CLEARED')
       UNION ALL
-      SELECT 'WAYPOINT_CHECKIN' AS kind,w.occurred_at AS at,1 AS source,w.id AS sortId
+      SELECT 'WAYPOINT_CHECKIN' AS kind,w.occurred_at AS at,p.label AS waypointLabel,p.kind AS waypointKind,p.borderStage AS borderStage,1 AS source,w.id AS sortId
       FROM leg_waypoint_checkins w JOIN legs l ON l.id=w.leg_id JOIN trips t ON t.id=l.trip_id
       JOIN JSON_TABLE(t.route_plan,'$.waypoints[*]' COLUMNS(
-        waypointId VARCHAR(64) PATH '$.id',kind VARCHAR(20) PATH '$.kind')) p ON p.waypointId=w.waypoint_id
+        waypointId VARCHAR(64) PATH '$.id',kind VARCHAR(20) PATH '$.kind',label VARCHAR(160) PATH '$.label',borderStage VARCHAR(20) PATH '$.borderStage')) p ON p.waypointId=w.waypoint_id
       WHERE t.id=? AND t.order_id=? AND t.plan_status='APPROVED' AND t.approved_at IS NOT NULL
         AND w.occurred_at>=t.approved_at AND p.kind IN ('ORIGIN','REST_STOP','BORDER','DESTINATION')
         AND (?=1 OR p.kind<>'BORDER')
@@ -127,5 +153,37 @@ class Reader implements TrackingReader {
               AND c.report_status='SENT' AND c.send_to_customer=1)
       ) latest ON latest.horse_id=h.id AND latest.rn=1
       WHERE h.order_id=? AND h.order_status='NORMAL'`, [tripId, orderId, orderId]);
+  }
+  care(orderId: string, tripId: string): Promise<CareRow[]> {
+    return this.db.query(`SELECT a.activity_type AS activityType, h.name AS horseName,
+      a.feed_description AS feedDescription, a.amount_liters AS amountLiters,
+      a.duration_minutes AS durationMinutes, a.note AS note, a.performed_at AS performedAt
+      FROM horse_care_activities a
+      JOIN trips t ON t.id=a.trip_id
+      LEFT JOIN horses h ON h.id=a.horse_id AND h.order_id=t.order_id
+      WHERE t.id=? AND t.order_id=?
+        AND NOT EXISTS (SELECT 1 FROM horse_care_activities c WHERE c.corrects_activity_id=a.id)
+      ORDER BY a.performed_at DESC, a.id DESC LIMIT 100`, [tripId, orderId]);
+  }
+  carePhotos(orderId: string, tripId: string): Promise<CarePhotoRow[]> {
+    return this.db.query(`SELECT CAST(a.id AS CHAR) AS attachmentId, c.activity_type AS activityType,
+      h.name AS horseName, c.performed_at AS performedAt
+      FROM attachments a
+      JOIN horse_care_activities c ON c.id=a.care_activity_id
+      JOIN trips t ON t.id=c.trip_id
+      LEFT JOIN horses h ON h.id=c.horse_id AND h.order_id=t.order_id
+      WHERE t.id=? AND t.order_id=? AND a.file_type IN ('JPG','PNG')
+        AND NOT EXISTS (SELECT 1 FROM horse_care_activities corr WHERE corr.corrects_activity_id=c.id)
+      ORDER BY c.performed_at DESC, a.id DESC LIMIT 30`, [tripId, orderId]);
+  }
+  async carePhotoFile(attachmentId: string, orderId: string, tripId: string): Promise<StoredPhotoRow | null> {
+    const [row]: StoredPhotoRow[] = await this.db.query(`SELECT a.storage_path AS storagePath, a.file_type AS fileType
+      FROM attachments a
+      JOIN horse_care_activities c ON c.id=a.care_activity_id
+      JOIN trips t ON t.id=c.trip_id
+      WHERE a.id=? AND t.id=? AND t.order_id=? AND a.file_type IN ('JPG','PNG')
+        AND NOT EXISTS (SELECT 1 FROM horse_care_activities corr WHERE corr.corrects_activity_id=c.id)
+      LIMIT 1`, [attachmentId, tripId, orderId]);
+    return row ?? null;
   }
 }

@@ -49,15 +49,10 @@ export default function PublicTrackingPage() {
         <PublicShipmentOverview snapshot={state.snapshot} orderCode={state.verifiedCode} language={language} />
         <div className="pt-grid"><div className="pt-stack">
           <section className="pt-card"><h2>{t('Bản đồ hành trình', 'Journey map')}</h2>
-            <PublicJourneyMap map={state.snapshot.map} language={language} colors={{ planned: '#b9cfc9', confirmed: '#0b3b42', casing: '#ffffff' }} /></section>
+            <PublicJourneyMap map={state.snapshot.map} language={language} running={state.snapshot.status === 'IN_TRANSIT'} /></section>
           <section className="pt-card"><PublicJourneyTimeline timeline={state.snapshot} language={language} /></section>
         </div><aside className="pt-stack">
-          <PublicWelfareSummary welfare={state.snapshot.welfare} language={language} />
-          <section className="pt-card" aria-label={t('Cập nhật tra cứu', 'Tracking updates')}><h2>{t('Cập nhật tra cứu', 'Tracking updates')}</h2>
-            <p>{t('Tra cứu thành công gần nhất', 'Last successful lookup')}: {formatTime(state.lastSuccessAt, language)}</p>
-            <p className="pt-muted">{t('Thời điểm snapshot từ máy chủ', 'Server snapshot time')}: {formatTime(state.snapshot.fetchedAt, language)}</p>
-            <button type="button" className="btn line" onClick={refresh} disabled={state.busy || state.retryAt !== null}>{state.busy ? t('Đang cập nhật…', 'Updating…') : t('Làm mới', 'Refresh')}</button>
-          </section>
+          <PublicWelfareSummary welfare={state.snapshot.welfare} care={state.snapshot.care} language={language} />
         </aside></div>
       </>}
       {!state.snapshot && !state.busy && state.phase !== 'idle' && state.phase !== 'unavailable' && <button type="button" className="btn line" onClick={refresh} disabled={state.retryAt !== null}>{t('Thử lại', 'Retry')}</button>}

@@ -175,10 +175,19 @@ test('overview/welfare are localized public-only historical data, including miss
   const data = snapshot(); data.privateNote = 'PRIVATE';
   const overview = renderToStaticMarkup(React.createElement(Overview, { snapshot: data, orderCode: 'VCN-A', language: 'en' }));
   assert.match(overview, /Planned arrival|Actual arrival|In transit/); assert.doesNotMatch(overview, /PRIVATE|IN_TRANSIT|phoneLast4/);
-  for (const state of ['NOT_REPORTED','REPORTED_STABLE','ATTENTION','PARTIAL']) {
-    const html = renderToStaticMarkup(React.createElement(Welfare, { welfare: { ...data.welfare, state }, language: 'vi' }));
-    assert.doesNotMatch(html, new RegExp(state)); assert.match(html, /báo cáo/);
-  }
+  const html = renderToStaticMarkup(React.createElement(Welfare, {
+    welfare: data.welfare,
+    care: {
+      summary: { meals: 1, waterLiters: 5, rests: 0, restMinutes: 0 },
+      items: [{ key: 'care-0', activityType: 'FEED', horseName: 'Ánh Sao', detail: 'cỏ khô', performedAt: '2026-12-09T09:00:00Z' }],
+      photos: [{ key: 'photo-0', url: '/public/tracking/photos/tok.sig', activityType: 'FEED', horseName: 'Ánh Sao', performedAt: '2026-12-09T09:00:00Z' }],
+    },
+    language: 'vi',
+  }));
+  assert.match(html, /Nhật ký chăm sóc ngựa/);
+  assert.match(html, /Ảnh trong chuyến/);
+  assert.match(html, /\/public\/tracking\/photos\/tok\.sig/);
+  assert.doesNotMatch(html, /Tình trạng ngựa/);
 });
 
 test('memory handoff is consume-once, rejects invalid credentials and never touches persistent storage or URL', () => {
