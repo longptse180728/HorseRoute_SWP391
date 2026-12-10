@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Input, Select } from 'antd';
+import { Alert, Button, Input, Select } from '../../../components/ui';
 import { PHOTO_REQUIRED, type DamageTarget, type IDriverTripDetail, type IDriverTripSummary, type IIncident, type IncidentSeverity } from '@my-project/shared';
 import { errorMessage, trackingApi } from '../tracking.api';
 import { currentLeg } from '../tracking.format';

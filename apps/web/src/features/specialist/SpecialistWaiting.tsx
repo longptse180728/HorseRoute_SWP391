@@ -1,4 +1,4 @@
-import {Button} from 'antd';
+import { Button } from '../../components/ui';
 import {displayDate,type QueueOrder} from './types';
 import './specialist-waiting.css';
 

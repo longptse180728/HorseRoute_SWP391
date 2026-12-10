@@ -1,7 +1,7 @@
 import {useFeedback} from '../../components/useFeedback';
 import type {OrderDetail} from '../orders/types';
 import { useEffect, useState } from 'react';
-import { Alert, App, Button, Empty, Spin } from 'antd';
+import { Alert, Button, Empty, Spin } from '../../components/ui';
 import { isAxiosError } from 'axios';
 import { api } from '../../lib/axios';
 import DocumentPreview, { FilePreview } from '../documents/DocumentPreview';

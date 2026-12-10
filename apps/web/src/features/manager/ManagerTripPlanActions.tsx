@@ -1,6 +1,7 @@
+import { useFeedback } from '../../components/useFeedback';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Alert, App, Button, Card, Input, Modal, Space, Spin } from 'antd';
+import { Alert, Button, Card, Input, Modal, Space, Spin } from '../../components/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/axios';
 import { isAxiosError } from 'axios';
@@ -30,7 +31,7 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
   // Hộp lý do: mỗi khoản thiếu (cọc, tờ khai) một ô lý do; null là hộp đang đóng.
   const [waiver, setWaiver] = useState<{ deposit?: string; customs?: string } | null>(null), [waiverReason, setWaiverReason] = useState<Waivers>({});
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const { message } = App.useApp(), qc = useQueryClient();
+  const { message } = useFeedback(), qc = useQueryClient();
   const detail = useQuery({ queryKey: ['manager-trip-plan', tripId], queryFn: ({ signal }) => getTripDetail(tripId, signal) });
   const trip = detail.data;
   const assignments = useQuery({ queryKey: ['manager-trip-crew', tripId], queryFn: ({ signal }) => getTripAssignments(tripId, signal), enabled: !!contentTarget });

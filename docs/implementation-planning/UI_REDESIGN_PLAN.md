@@ -1,0 +1,91 @@
+# HorseRoute UI redesign — implementation record
+
+Branch: `redesign/horse-route-ui`
+
+Updated: 2026-12-10
+
+## Delivered scope
+
+Ant Design and its icon package have been removed from the application, test fixtures, package manifest and pnpm lockfile. The former global provider, coordinator theme and vendor reset have been replaced. There is no alias back to the removed packages and no dependency on their runtime or stylesheet classes.
+
+The replacement is a local HorseRoute component system using React, native HTML controls/dialogs and the existing Phosphor Icons package. The visual direction is forest green, warm ivory and leather brown, with consistent spacing, borders, buttons, typography and task-specific layouts for customers, staff and mobile crew.
+
+## Plan status
+
+| Original phase | Result |
+| --- | --- |
+| 1. Inventory | Completed source/import, component, icon, stylesheet and test inventory. |
+| 2. Representative designs | Account-access redesign plus customer, coordinator and driver reference screens implemented; workflow screenshots recorded for visual review. |
+| 3. Shared foundation | Implemented inputs, password/search/number controls, searchable/grouped/multiple selection, autocomplete, date/time controls, form validation, tables, pagination, tabs, cards, badges, menus, drawers, tooltips, popovers, notifications and confirmation dialogs. |
+| 4. Customer workflows | Migrated customer shell, horse profiles, booking, orders, documents, quotes, payments, tracking and account UI. |
+| 5. Staff workflows | Migrated Manager, Specialist, Coordinator and Admin, including pricing, fleet, locations, assignment and incident surfaces. |
+| 6. Driver/escort workflows | Migrated current trip, check-in, incidents, photos, care updates, history, crew navigation and notifications. |
+| 7. Removal and verification | Removed dependencies with pnpm, regenerated lockfile, migrated stylesheet/test references and added a dependency regression check. |
+
+## Component organization
+
+- `apps/web/src/components/ui/foundation.css`: shared semantic tokens, light/dark account-access theme, buttons, field states, alerts and native dialogs.
+- `workspace-ui.css`: controls, tables, pagination, forms, navigation, loading/empty states, overlays and notification surfaces.
+- `product-design.css`: consistent customer/staff/crew visual rhythm and responsive refinements.
+- `controls.tsx`: text/password/search/number inputs, searchable and grouped Select, multiple selection, autocomplete, checkbox groups, switches, sliders, date/time inputs.
+- `form.tsx`: typed form state with field updates, watches, reset, inline errors and synchronous/asynchronous business validation. Existing React Hook Form + Zod remain in the account-access flows.
+- `collections.tsx`: semantic tables, client/server pagination, sorting, tabs, menus, responsive layout and supporting presentation components.
+- `Dialog.tsx` and `overlays.tsx`: native modal top layer, focus containment/restoration, Escape, scroll locking, asynchronous confirmations, drawers, popovers, tooltips and timed/sticky notifications.
+- `icons.tsx`: semantic Phosphor wrappers with consistent sizing and decorative accessibility defaults.
+- `UiProvider.tsx` / `useFeedback.tsx`: the local feedback surfaces and stable notification/confirmation API used by all roles.
+
+Some familiar component prop names are retained at the local UI boundary to preserve the existing screen contracts while replacing their implementations. No vendor component implementation is copied or loaded.
+
+## Preserved behavior
+
+- Existing API payloads, permissions, routes, saved booking drafts and pickup scheduling rules.
+- Dayjs/ISO date values, min/max and business date validation; the native date/time editor's visible formatting follows the browser locale.
+- Pending-request buttons, inline errors, confirmation callbacks and promise-based decisions. Rejected asynchronous confirmations remain open and display an error.
+- Manual notification dismissal remains distinct from programmatic removal, so clearing a driver alert does not falsely acknowledge it.
+- Maps, route geometry, public/private tracking data boundaries and payment simulation behavior.
+- Account-access theme/language preferences and order query handoff.
+
+Browser validation also exposed duplicate handoff lookup requests during React StrictMode effect replay. The public tracking hook now schedules the consumed handoff after replay settles, making exactly one initial request without persisting lookup credentials.
+
+## Verification
+
+From the repository root:
+
+```powershell
+pnpm --filter web check:ui
+pnpm --filter web build
+pnpm --filter web test
+```
+
+For browser checks, start web at `http://127.0.0.1:5193` with the intended API URL. `AUTH_UI_TEST_URL` can override the UI-test origin and `PUBLIC_TRACKING_TEST_URL` can override the public-tracking origin. `PLAYWRIGHT_CHANNEL=msedge` selects installed Edge on Windows.
+
+```powershell
+pnpm --filter web test:auth-ui
+pnpm --filter web test:ui
+pnpm --filter web test:browser
+node apps/web/test/public-tracking.browser.cjs
+pnpm --filter web test:e2e
+```
+
+Verified checks:
+
+- Dependency guard: no removed-library import, stylesheet selector or dependency in source, all test fixtures, manifest or lockfile.
+- TypeScript and production build. Vite still reports large map/application chunks; this is not a build failure.
+- Existing 11-file logic suite, including booking drafts, pickup slots, route presentation and public tracking.
+- Account-access browser suite: validation, role guard, password visibility, registration/verification, recovery, UTF-8 password length, request locks, cooldown, focus, persisted themes/language and 375–1440px layouts.
+- Shared UI browser suite: searchable/multiple selection, disabled options, keyboard selection, business form rules/reset, date bounds, table pagination, keyboard tabs, drawer focus restoration, alert acknowledgement and failed confirmations.
+- Pricing browser suite: draft/save/publish, immutable versions, public price refresh and mobile layout.
+- Public tracking browser suite: actual `/tracking` route, form/Enter behavior, duplicate prevention, WebGL zoom/pan and fallback, stale-account isolation, VI/EN and light/dark modes, server errors, memory handoff and private-route guard.
+- Full 23-phase browser E2E with a real API and isolated MySQL database: registration/email verification, recovery/login, horse documents, booking, supplementary information, review, pricing, simulated deposit/final payment, fleet/location creation, route/crew assignment, trip approval, departure/check-ins/delivery, mobile history, cancellation/rejection and administrator account creation/locking.
+
+E2E email transport and map providers are synthetic; bank settlement and a real SMTP service are not exercised. The harness creates and drops its own test database and does not use the user's application database.
+
+## Review artifacts
+
+Generated screenshots are ignored by Git:
+
+- `apps/web/test-results/auth-redesign/`: account access, dark dialogs and mobile registration.
+- `apps/web/test-results/ui-workflows/`: customer, Manager, Specialist, Coordinator, driver and account-administration workflow screenshots. Set `E2E_SCREENSHOTS=1` to regenerate, including selected 375px responsive checks.
+- `apps/web/test-results/manager-pricing-*.png` and `public-tracking-*.png`: pricing and public journey references.
+
+The existing `test/legacy` suite remains retired as documented in its README. Its imports/selectors were migrated so it retains no dependency on the removed UI library; this does not reactivate those obsolete workflow tests.

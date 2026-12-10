@@ -1,4 +1,4 @@
-import { ClockCircleOutlined } from '@ant-design/icons';
+import { ClockCircleIcon } from '../../../components/ui/icons';
 import { HORSE_CONDITION_META, type ICareActivity, type IHorseLog, type ITripHorse } from '@my-project/shared';
 import { HorseIcon } from '../driver/icons';
 import { timeAgo } from '../../notifications/time-ago';
@@ -30,7 +30,7 @@ export default function HorseCareCard({ horse, report, lastFeedAt, rows, now, on
         </span>
         <span className={'esc-badge ' + (report ? 'is-' + report.conditionStatus.toLowerCase() : 'is-none')}>{meta ? meta.label : 'Chưa có báo cáo'}</span>
       </header>
-      <p className="esc-lastfeed"><ClockCircleOutlined aria-hidden="true" />
+      <p className="esc-lastfeed"><ClockCircleIcon aria-hidden="true" />
         {lastFeedAt ? `Lần cho ăn gần nhất: ${timeAgo(lastFeedAt, now)}` : 'Chưa ghi bữa ăn nào'}
       </p>
       {rows.length ? (

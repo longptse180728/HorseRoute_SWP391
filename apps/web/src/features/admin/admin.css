@@ -20,7 +20,7 @@
   box-sizing: border-box;
 }
 
-.adm h1, .adm h2, .adm h3, .adm .ant-btn, .adm .ant-select, .adm .ant-input, .adm .ant-input-number, .adm .ant-empty, .adm .ant-pagination {
+.adm h1, .adm h2, .adm h3, .adm .hr-btn, .adm .hr-select, .adm .hr-input, .adm .hr-input-number, .adm .hr-empty, .adm .hr-pagination {
   font-family: 'Be Vietnam Pro', system-ui, sans-serif;
   letter-spacing: normal;
 }
@@ -154,7 +154,7 @@
   box-shadow: none;
 }
 
-.adm-sidebar nav button .anticon {
+.adm-sidebar nav button .hr-icon {
   font-size: 18px;
 }
 
@@ -263,7 +263,7 @@
   gap: 12px;
 }
 
-.adm-tools .ant-input-affix-wrapper {
+.adm-tools .hr-input-affix-wrapper {
   width: 260px;
   min-height: 42px;
   border-radius: 10px;
@@ -397,7 +397,7 @@
   flex-wrap: wrap;
 }
 
-.adm-filter > button:not(.ant-btn) {
+.adm-filter > button:not(.hr-btn) {
   border: 0;
   background: #e8f0f1;
   color: #5c787d;
@@ -409,21 +409,21 @@
   transition: all 0.15s;
 }
 
-.adm-filter > button.active:not(.ant-btn) {
+.adm-filter > button.active:not(.hr-btn) {
   background: white;
   color: var(--ink);
   box-shadow: 0 2px 6px #173a400d;
   font-weight: 700;
 }
 
-.adm-filter > .ant-btn {
+.adm-filter > .hr-btn {
   height: 40px;
   border-radius: 10px;
   padding: 0 18px;
   font-weight: 600;
 }
 
-.adm-gold.ant-btn {
+.adm-gold.hr-btn {
   background: var(--gold);
   border-color: var(--gold);
   color: var(--ink);
@@ -433,18 +433,18 @@
   box-shadow: none;
 }
 
-.adm-gold.ant-btn:hover {
+.adm-gold.hr-btn:hover {
   background: #815d3b !important;
   border-color: #815d3b !important;
   color: #fff !important;
 }
 
-.adm .ant-btn-primary:not(.adm-gold) {
+.adm .hr-btn-primary:not(.adm-gold) {
   background: #0c3b44;
   border-color: #0c3b44;
 }
 
-.adm .ant-btn-primary:not(.adm-gold):hover {
+.adm .hr-btn-primary:not(.adm-gold):hover {
   background: #14535f !important;
   border-color: #14535f !important;
 }
@@ -559,21 +559,21 @@
 }
 
 /* Ant Design overrides for consistent styling */
-.adm .ant-input, .adm .ant-input-number, .adm .ant-select-selector {
+.adm .hr-input, .adm .hr-input-number, .adm .hr-select-selector {
   border-radius: 9px !important;
   border-color: #dce7e7 !important;
   background: #f7faf9;
 }
 
-.adm .ant-pagination {
+.adm .hr-pagination {
   margin-top: 18px;
 }
 
-.adm .ant-pagination-item {
+.adm .hr-pagination-item {
   border-radius: 7px;
 }
 
-.adm .ant-pagination-item-active {
+.adm .hr-pagination-item-active {
   border-color: #dce7e7;
 }
 
@@ -836,7 +836,7 @@
     flex-direction: column;
     align-items: stretch;
   }
-  .adm-filter > button:not(.ant-btn) {
+  .adm-filter > button:not(.hr-btn) {
     width: 100%;
     text-align: center;
   }
@@ -848,4 +848,4 @@
 }
 
 /* Keep the leather accent readable on filled controls. */
-.adm-brand>b,.adm-user>b,.adm-gold.ant-btn,.adm-gold.ant-btn:hover{color:#fff}
+.adm-brand>b,.adm-user>b,.adm-gold.hr-btn,.adm-gold.hr-btn:hover{color:#fff}

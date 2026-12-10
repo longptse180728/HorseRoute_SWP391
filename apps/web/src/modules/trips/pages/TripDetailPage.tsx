@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { App } from 'antd';
+
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 import { isValidTripId } from '../utils/trip-detail.utils';
 import { useTripDetailQuery } from '../hooks/use-trip-detail-query';

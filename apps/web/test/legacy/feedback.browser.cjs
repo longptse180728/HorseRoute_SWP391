@@ -11,10 +11,10 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
 
  await page.route('http://127.0.0.1:5196/feedback-test',async route=>route.fulfill({contentType:'text/html',body:await server.transformIndexHtml('/feedback-test','<div id="root"></div><script type="module" src="/test/feedback-harness.tsx"></script>')}));
  await page.goto('http://127.0.0.1:5196/feedback-test');
- await page.getByRole('button',{name:'Thành công hai lần'}).click();await page.getByText('Thao tác thành công',{exact:true}).waitFor();assert.equal(await page.locator('.ant-notification-notice').count(),1);
+ await page.getByRole('button',{name:'Thành công hai lần'}).click();await page.getByText('Thao tác thành công',{exact:true}).waitFor();assert.equal(await page.locator('.hr-notification-notice').count(),1);
  await page.getByRole('button',{name:'Lỗi',exact:true}).click();await page.getByText('Không thể hoàn tất',{exact:true}).waitFor();
  await page.screenshot({path:'test-results/feedback-desktop.png',fullPage:true});
- const box=await page.locator('.ant-notification-notice').first().boundingBox();assert.ok(box.x>900);
+ const box=await page.locator('.hr-notification-notice').first().boundingBox();assert.ok(box.x>900);
  await page.getByRole('button',{name:'Xác nhận',exact:true}).click();await page.getByRole('button',{name:'Duyệt hồ sơ',exact:true}).waitFor();await page.screenshot({path:'test-results/feedback-confirm.png'});await page.getByRole('button',{name:'Quay lại',exact:true}).click();
  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Bổ sung giấy tờ',exact:true}).waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));await page.screenshot({path:'test-results/feedback-mobile.png',fullPage:true});assert.deepEqual(errors,[]);
  console.log('PASS shared notifications, duplicate suppression, top-right placement, confirm labels and mobile actions.');

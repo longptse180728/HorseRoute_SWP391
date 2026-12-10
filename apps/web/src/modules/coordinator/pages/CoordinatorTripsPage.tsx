@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Input, Table, Tag } from 'antd';
+import { Alert, Button, Card, Input, Table, Tag } from '../../../components/ui';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTripsQuery } from '../../trips/hooks/use-trips-query';
 import { statuses as orderLabels } from '../../../features/orders/types';

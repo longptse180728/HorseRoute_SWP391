@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PageLoader from '../../../components/ui/PageLoader';
-import { Alert, Button, Empty, Tooltip } from 'antd';
-import { HistoryOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Alert, Button, Empty, Tooltip } from '../../../components/ui';
+import { HistoryIcon, ReloadIcon } from '../../../components/ui/icons';
 import type { IDriverTripDetail, IDriverTripSummary } from '@my-project/shared';
 import { currentLeg } from '../tracking.format';
 import { HistoryDetail, HistoryList } from './DriverHistory';
@@ -69,8 +69,8 @@ export default function DriverWorkspace({ data, userId, view, historyTripId, sea
             <p>Chuyến sẽ xuất hiện khi điều phối viên phân công bạn, quản lý duyệt kế hoạch và bấm chuyển chuyến cho tổ lái.</p>
           </>} />
           <div className="drv-empty-actions">
-            <Button type="primary" icon={<HistoryOutlined />} className="drv-btn-start" onClick={() => onNavigate('history')}>Xem lịch sử giao hàng</Button>
-            <Button icon={<ReloadOutlined />} onClick={() => void load()} loading={refreshing}>Tải lại</Button>
+            <Button type="primary" icon={<HistoryIcon />} className="drv-btn-start" onClick={() => onNavigate('history')}>Xem lịch sử giao hàng</Button>
+            <Button icon={<ReloadIcon />} onClick={() => void load()} loading={refreshing}>Tải lại</Button>
           </div>
         </section>
       ) : active && (view === 'incident' ? (

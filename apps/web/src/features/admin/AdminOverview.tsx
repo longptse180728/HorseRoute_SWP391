@@ -1,19 +1,19 @@
 import {
-  CarOutlined,
-  CheckCircleOutlined,
-  CrownOutlined,
-  LockOutlined,
-  PlusOutlined,
-  SafetyCertificateOutlined,
-  SafetyOutlined,
-  TeamOutlined,
-  UserOutlined,
-  AuditOutlined,
-  SolutionOutlined,
-  CompassOutlined,
-  RightOutlined,
-} from '@ant-design/icons';
-import { Button, Progress, Skeleton, Space } from 'antd';
+  CarIcon,
+  CheckCircleIcon,
+  CrownIcon,
+  LockIcon,
+  PlusIcon,
+  SafetyCertificateIcon,
+  SafetyIcon,
+  TeamIcon,
+  UserIcon,
+  AuditIcon,
+  SolutionIcon,
+  CompassIcon,
+  RightIcon,
+} from '../../components/ui/icons';
+import { Button, Progress, Skeleton, Space } from '../../components/ui';
 import type { AdminOverviewStats } from './accounts.api';
 
 type Props = {
@@ -43,7 +43,7 @@ export default function AdminOverview({
       sub: 'Toàn quyền cấu hình hệ thống',
       count: stats?.roles.admin ?? 0,
       badgeClass: 'adm-badge-admin',
-      icon: <CrownOutlined />,
+      icon: <CrownIcon />,
     },
     {
       kind: 'MANAGER',
@@ -51,7 +51,7 @@ export default function AdminOverview({
       sub: 'Tiếp nhận đơn, duyệt báo giá',
       count: stats?.roles.manager ?? 0,
       badgeClass: 'adm-badge-manager',
-      icon: <AuditOutlined />,
+      icon: <AuditIcon />,
     },
     {
       kind: 'SPECIALIST',
@@ -59,7 +59,7 @@ export default function AdminOverview({
       sub: 'Thẩm định hồ sơ ngựa & trạm',
       count: stats?.roles.specialist ?? 0,
       badgeClass: 'adm-badge-specialist',
-      icon: <SolutionOutlined />,
+      icon: <SolutionIcon />,
     },
     {
       kind: 'COORDINATOR',
@@ -67,7 +67,7 @@ export default function AdminOverview({
       sub: 'Lập chuyến, điều xe và tổ lái',
       count: stats?.roles.coordinator ?? 0,
       badgeClass: 'adm-badge-coordinator',
-      icon: <CompassOutlined />,
+      icon: <CompassIcon />,
     },
     {
       kind: 'DRIVER',
@@ -75,7 +75,7 @@ export default function AdminOverview({
       sub: 'Lái xe chuyên dụng chở ngựa',
       count: stats?.roles.driver ?? 0,
       badgeClass: 'adm-badge-driver',
-      icon: <CarOutlined />,
+      icon: <CarIcon />,
     },
     {
       kind: 'ESCORT',
@@ -83,7 +83,7 @@ export default function AdminOverview({
       sub: 'Chăm sóc ngựa trên suốt lộ trình',
       count: stats?.roles.escort ?? 0,
       badgeClass: 'adm-badge-escort',
-      icon: <SafetyOutlined />,
+      icon: <SafetyIcon />,
     },
     {
       kind: 'CUSTOMER',
@@ -91,7 +91,7 @@ export default function AdminOverview({
       sub: 'Người đặt dịch vụ vận chuyển',
       count: stats?.roles.customer ?? 0,
       badgeClass: 'adm-badge-customer',
-      icon: <UserOutlined />,
+      icon: <UserIcon />,
     },
   ];
 
@@ -108,7 +108,7 @@ export default function AdminOverview({
             <Space size={10} wrap>
               <Button
                 className="adm-gold"
-                icon={<PlusOutlined />}
+                icon={<PlusIcon />}
                 onClick={onCreateAccount}
               >
                 Tạo tài khoản nhân sự
@@ -130,7 +130,7 @@ export default function AdminOverview({
         <article>
           <span>
             TỔNG TÀI KHOẢN
-            <i><TeamOutlined /></i>
+            <i><TeamIcon /></i>
           </span>
           {loading ? (
             <Skeleton.Button active style={{ width: 80, height: 32 }} />
@@ -143,7 +143,7 @@ export default function AdminOverview({
         <article>
           <span>
             ĐANG HOẠT ĐỘNG
-            <i><CheckCircleOutlined /></i>
+            <i><CheckCircleIcon /></i>
           </span>
           {loading ? (
             <Skeleton.Button active style={{ width: 80, height: 32 }} />
@@ -156,7 +156,7 @@ export default function AdminOverview({
         <article>
           <span>
             TÀI KHOẢN BỊ KHÓA
-            <i><LockOutlined /></i>
+            <i><LockIcon /></i>
           </span>
           {loading ? (
             <Skeleton.Button active style={{ width: 80, height: 32 }} />
@@ -175,7 +175,7 @@ export default function AdminOverview({
         <article>
           <span>
             TỔ LÁI SẴN SÀNG
-            <i><CarOutlined /></i>
+            <i><CarIcon /></i>
           </span>
           {loading ? (
             <Skeleton.Button active style={{ width: 80, height: 32 }} />
@@ -220,7 +220,7 @@ export default function AdminOverview({
               <small>{role.sub}</small>
               <div className="adm-role-card-footer">
                 <span>Lọc danh sách</span>
-                <RightOutlined style={{ fontSize: 10 }} />
+                <RightIcon style={{ fontSize: 10 }} />
               </div>
             </div>
           ))}

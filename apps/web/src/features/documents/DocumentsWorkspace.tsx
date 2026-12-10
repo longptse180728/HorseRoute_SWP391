@@ -7,7 +7,7 @@ import DocumentPreview, { FilePreview } from './DocumentPreview';
 import { WorkflowIntro } from '../workflow/WorkflowUI';
 import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { Alert, Button, Empty, Select, Spin, Tabs } from 'antd';
+import { Alert, Button, Empty, Select, Spin, Tabs } from '../../components/ui';
 import { api } from '../../lib/axios';
 const labels:Record<string,string>={NOT_SUBMITTED:'Chưa nộp',SUBMITTED:'Đã nộp',VALID:'Hợp lệ',INVALID:'Không hợp lệ',EXPIRED:'Hết hạn',REVIEWING:'Đang thẩm định',NEED_INFO:'Cần bổ sung',APPROVED:'Đã được cơ quan duyệt',REJECTED:'Bị từ chối'};
 type Doc={id:string;horse_id:string;horse_name:string;document_name:string;status:string;has_expiry:number;expiry_date:string|null;invalid_reason:string|null;latest_version_id:string|null};

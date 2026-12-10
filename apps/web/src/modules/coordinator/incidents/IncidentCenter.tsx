@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Modal, Spin, notification } from 'antd';
-import { ExclamationCircleFilled } from '@ant-design/icons';
+import { Button, Modal, Spin, notification } from '../../../components/ui';
+import { ExclamationCircleSolidIcon } from '../../../components/ui/icons';
 import type { ICoordinatorIncident } from '@my-project/shared';
 import { connectSocket } from '../../../lib/socket';
 import { getAccessToken } from '../../../lib/auth-storage';

@@ -11,7 +11,7 @@ import './order-list.css';
 import DeleteOrderDialog from './DeleteOrderDialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { Alert, App, Button, Checkbox, DatePicker, Empty, Input, Pagination, Select, Spin, Tag } from 'antd';
+import { Alert, Button, Checkbox, DatePicker, Empty, Input, Pagination, Select, Spin, Tag } from '../../components/ui';
 import dayjs from 'dayjs';
 import { api } from '../../lib/axios';
 import { OrderDetail, OrderDraft, OrderSummary, ReviewOptions, draftFrom, emptyDraft, emptyHorse, parseBookingDetails, statuses } from './types';

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Button, DatePicker, Modal } from 'antd';
-import { CheckCircleFilled, ClockCircleOutlined, EnvironmentFilled } from '@ant-design/icons';
+import { Alert, Button, DatePicker, Modal } from '../../../components/ui';
+import { CheckCircleSolidIcon, ClockCircleIcon, EnvironmentSolidIcon } from '../../../components/ui/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { formatDateTime } from '../tracking.format';
 
@@ -56,7 +56,7 @@ export default function CheckInDialog({ open, tapAt, kicker, heading, routeLabel
       styles={{ container: { padding: 0, overflow: 'hidden', borderRadius: 24 } }}
     >
       <header className="drv-dialog-head">
-        <span className="drv-dialog-icon" aria-hidden="true"><CheckCircleFilled /></span>
+        <span className="drv-dialog-icon" aria-hidden="true"><CheckCircleSolidIcon /></span>
         <div>
           {kicker && <small>{kicker}</small>}
           <h2>{heading}</h2>
@@ -65,7 +65,7 @@ export default function CheckInDialog({ open, tapAt, kicker, heading, routeLabel
 
       <div className="drv-dialog-body">
         <section className="drv-dialog-route">
-          <span className="drv-dialog-route-label"><EnvironmentFilled /> {routeLabel}</span>
+          <span className="drv-dialog-route-label"><EnvironmentSolidIcon /> {routeLabel}</span>
           <strong>{route}</strong>
           {detail && <span className="drv-dialog-route-detail">{detail}</span>}
         </section>
@@ -73,7 +73,7 @@ export default function CheckInDialog({ open, tapAt, kicker, heading, routeLabel
         {children}
 
         <div className="drv-dialog-time">
-          <ClockCircleOutlined aria-hidden="true" />
+          <ClockCircleIcon aria-hidden="true" />
           <span>Giờ ghi nhận</span>
           <strong>{shown ? formatDateTime(shown.toISOString()) : '—'}</strong>
         </div>
@@ -93,7 +93,7 @@ export default function CheckInDialog({ open, tapAt, kicker, heading, routeLabel
 
       <footer className="drv-dialog-foot">
         <button type="button" className="drv-dialog-backfill-toggle" aria-pressed={backfill} disabled={busy} onClick={() => setBackfill(on => !on)}>
-          <ClockCircleOutlined /> {backfill ? 'Dùng giờ hiện tại' : 'Bù giờ'}
+          <ClockCircleIcon /> {backfill ? 'Dùng giờ hiện tại' : 'Bù giờ'}
         </button>
         <div className="drv-dialog-actions">
           <Button size="large" className="drv-dialog-cancel" disabled={busy} onClick={onCancel}>Hủy</Button>

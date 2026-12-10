@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {Button,Modal} from 'antd';
+import { Button, Modal } from '../../components/ui';
 import './document-preview.css';
 export function FilePreview({file,name}:{file:Blob;name:string}){
  const [url,setUrl]=useState('');

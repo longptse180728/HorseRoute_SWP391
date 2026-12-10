@@ -1,6 +1,6 @@
 import { DateInput } from '../../../components/DateInput';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Input, Select } from 'antd';
+import { Alert, Button, Input, Select } from '../../../components/ui';
 import { isAxiosError } from 'axios';
 import { CareActivityType, PHOTO_REQUIRED, type ICareActivity, type ITripHorse } from '@my-project/shared';
 import { errorMessage, trackingApi } from '../tracking.api';

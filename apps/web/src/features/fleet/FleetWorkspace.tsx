@@ -1,7 +1,7 @@
 import {useFeedback} from '../../components/useFeedback';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, App, Button, Form, Input, InputNumber, Modal, Select, Table, Tag, Tooltip } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Alert, Button, Form, Input, InputNumber, Modal, Select, Table, Tag, Tooltip } from '../../components/ui';
+import type { TableColumnsType } from '../../components/ui';
 import { errorMessage } from '../tracking/tracking.api';
 import {
   fleetApi, VEHICLE_TYPES, vehicleTypeLabel,

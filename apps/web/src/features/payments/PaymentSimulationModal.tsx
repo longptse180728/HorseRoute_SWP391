@@ -1,7 +1,7 @@
 import {useFeedback} from '../../components/useFeedback';
 import { useState, useEffect } from 'react';
-import { Modal, Tabs, Button, Alert, Spin, Result } from 'antd';
-import { CopyOutlined, CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { Modal, Tabs, Button, Alert, Spin, Result } from '../../components/ui';
+import { CopyIcon, CheckCircleIcon, CloseCircleIcon, ExclamationCircleIcon } from '../../components/ui/icons';
 import { api } from '../../lib/axios';
 import './payment-simulation.css';
 
@@ -125,7 +125,7 @@ export default function PaymentSimulationModal({
     >
       <div className="psm-header">
         <div className="psm-notice">
-          <ExclamationCircleOutlined />
+          <ExclamationCircleIcon />
           <span>Thanh toán mô phỏng — không thu tiền thật</span>
         </div>
         <div className="psm-order-info">
@@ -238,7 +238,7 @@ export default function PaymentSimulationModal({
                               <Button
                                 type="text"
                                 size="small"
-                                icon={<CopyOutlined />}
+                                icon={<CopyIcon />}
                                 onClick={() =>
                                   copyText(sessionData?.bankDetails?.accountNumber || '0988889999', 'Số tài khoản')
                                 }
@@ -256,7 +256,7 @@ export default function PaymentSimulationModal({
                               <Button
                                 type="text"
                                 size="small"
-                                icon={<CopyOutlined />}
+                                icon={<CopyIcon />}
                                 onClick={() =>
                                   copyText(sessionData?.bankDetails?.content || `CK ${orderCode || orderId}`, 'Nội dung CK')
                                 }
@@ -345,7 +345,7 @@ export default function PaymentSimulationModal({
           <div className="psm-buttons-row">
             <Button
               className="psm-btn-success"
-              icon={<CheckCircleOutlined />}
+              icon={<CheckCircleIcon />}
               loading={actionBusy}
               disabled={loading || !sessionData}
               onClick={() => handleSimulate('SUCCESS')}
@@ -354,7 +354,7 @@ export default function PaymentSimulationModal({
             </Button>
             <Button
               className="psm-btn-fail"
-              icon={<CloseCircleOutlined />}
+              icon={<CloseCircleIcon />}
               loading={actionBusy}
               disabled={loading || !sessionData}
               onClick={() => handleSimulate('FAILED')}

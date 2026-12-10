@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Empty, InputNumber, Select, Spin } from 'antd';
-import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Alert, Button, Empty, InputNumber, Select, Spin } from '../../components/ui';
+import { DownloadIcon, ReloadIcon } from '../../components/ui/icons';
 import { api } from '../../lib/axios';
 import { useOrderSocket } from '../../lib/socket';
 
@@ -160,7 +160,7 @@ export default function AdminRevenue({ report }: { report?: (e: any) => void }) 
           )}
 
           <Button
-            icon={<DownloadOutlined />}
+            icon={<DownloadIcon />}
             style={{ height: 40, borderRadius: 10, fontWeight: 600 }}
             disabled={!data || !data.items?.length}
             onClick={exportCsv}
@@ -169,7 +169,7 @@ export default function AdminRevenue({ report }: { report?: (e: any) => void }) 
           </Button>
 
           <Button
-            icon={<ReloadOutlined />}
+            icon={<ReloadIcon />}
             style={{ height: 40, borderRadius: 10 }}
             onClick={() => setRevision(n => n + 1)}
             disabled={loading}

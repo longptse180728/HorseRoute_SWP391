@@ -126,7 +126,21 @@ exports.run = async (name, body) => {
       await page.waitForURL(/\/(dashboard|coordinator)/);
     };
     let step = 0;
-    const phase = async (label, fn) => { step++; await fn(); console.log(`PASS ${step}. ${label}`); };
+    const phase = async (label, fn) => {
+      step++; await fn(); console.log(`PASS ${step}. ${label}`);
+      if (process.env.E2E_SCREENSHOTS === '1') {
+        const output = path.join(web, 'test-results', 'ui-workflows');
+        fs.mkdirSync(output, { recursive: true });
+        await page.screenshot({ path: path.join(output, `phase-${String(step).padStart(2, '0')}.png`), fullPage: true, animations: 'disabled' });
+        if ([3, 4, 9, 12, 15, 19, 22].includes(step)) {
+          const viewport = page.viewportSize();
+          await page.setViewportSize({ width: 375, height: 812 });
+          await page.screenshot({ path: path.join(output, `phase-${String(step).padStart(2, '0')}-mobile.png`), fullPage: true, animations: 'disabled' });
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Không tràn ngang trên điện thoại: ${label}`);
+          await page.setViewportSize(viewport);
+        }
+      }
+    };
     await page.goto(`http://127.0.0.1:${webPort}/`);
     await body({ page, db, staff, login, phase, PASSWORD, PNG, base: `http://127.0.0.1:${webPort}`, apiBase, assert, files, outbox, mailCode });
     assert.deepEqual(pageErrors, [], 'không có lỗi JavaScript trên trang');

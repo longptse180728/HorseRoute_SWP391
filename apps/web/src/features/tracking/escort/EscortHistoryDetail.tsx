@@ -1,4 +1,4 @@
-import { Spin } from 'antd';
+import { Spin } from '../../../components/ui';
 import { HORSE_CONDITION_META, type IDriverTripDetail, type IDriverTripSummary } from '@my-project/shared';
 import { HistoryDetail } from '../driver/DriverHistory';
 import { HorseIcon } from '../driver/icons';

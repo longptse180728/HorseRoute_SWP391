@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Modal, Slider } from 'antd';
+import { Alert, Button, Modal, Slider } from './ui';
 import { api } from '../lib/axios';
 
 export default function AvatarEditor({open,onClose,onSaved}:{open:boolean;onClose:()=>void;onSaved:(image:string)=>void}) {

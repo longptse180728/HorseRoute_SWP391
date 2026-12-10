@@ -1,37 +1,23 @@
+import { useFeedback } from '../../../components/useFeedback';
 import TripPlanReadView from './TripPlanReadView';
 import { allocateCrew, crewQuota, type SelectedCrew } from '../../trips/utils/allocate-crew';
 import TripStatusBar from './TripStatusBar';
 import {
-  ArrowLeftOutlined,
-  CarOutlined,
-  TeamOutlined,
-  SendOutlined,
-  CheckOutlined,
-  UserOutlined,
-  SaveOutlined,
-  WarningOutlined,
-  CheckCircleOutlined,
-} from "@ant-design/icons";
+  ArrowLeftIcon,
+  CarIcon,
+  TeamIcon,
+  SendIcon,
+  CheckIcon,
+  UserIcon,
+  SaveIcon,
+  WarningIcon,
+  CheckCircleIcon,
+} from '../../../components/ui/icons';
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Alert,
-  App,
-  Button,
-  Card,
-  DatePicker,
-  TimePicker,
-  Empty,
-  Input,
-  InputNumber,
-  Modal,
-  Pagination,
-  Select,
-  Tag,
-  Typography,
-} from "antd";
+import { Alert, Button, Card, DatePicker, TimePicker, Empty, Input, InputNumber, Modal, Pagination, Select, Tag, Typography,  } from "../../../components/ui";
 import { useTripDetailQuery } from "../../trips/hooks/use-trip-detail-query";
 import { useTripPlanOptionsQuery } from "../../trips/hooks/use-trip-plan-options-query";
 import { useTripAssignmentsQuery } from "../../trips/hooks/use-trip-assignments-query";
@@ -124,7 +110,7 @@ function TripWorkspace({ id }: { id: string }) {
     crew = useTripAssignmentsQuery(id);
   const { account } = useAuth();
   const qc = useQueryClient();
-  const { message } = App.useApp();
+  const { message } = useFeedback();
   const { setDirty, go } = useOutletContext<{
     setDirty: (v: boolean) => void;
     go: (p: string) => void;
@@ -436,7 +422,7 @@ function TripWorkspace({ id }: { id: string }) {
     <div className="trip-detail-page trip-detail-professional">
       <div className="trip-detail-toolbar">
         <Button
-          icon={<ArrowLeftOutlined />}
+          icon={<ArrowLeftIcon />}
           onClick={() => go("/coordinator/trips")}
         >
           Danh sách chuyến
@@ -544,7 +530,7 @@ function TripWorkspace({ id }: { id: string }) {
               <section className="assignment-resource">
                 <div className="assignment-resource-heading">
                   <span className="assignment-resource-icon">
-                    <CarOutlined />
+                    <CarIcon />
                   </span>
                   <h4>Phương tiện</h4>
                   <Tag
@@ -612,7 +598,7 @@ function TripWorkspace({ id }: { id: string }) {
               <section className="assignment-resource">
                 <div className="assignment-resource-heading">
                   <span className="assignment-resource-icon">
-                    <TeamOutlined />
+                    <TeamIcon />
                   </span>
                   <h4>Nhân sự</h4>
                   <Tag
@@ -842,12 +828,12 @@ function TripWorkspace({ id }: { id: string }) {
               <div className="trip-action-bar__status">
                 {readinessIssues.map((issue) => (
                   <span key={issue.key} className="trip-action-chip is-warning">
-                    <WarningOutlined /> {issue.text}
+                    <WarningIcon /> {issue.text}
                   </span>
                 ))}
                 {showOk && (
                   <span className="trip-action-chip is-ok">
-                    <CheckCircleOutlined /> Đủ điều kiện
+                    <CheckCircleIcon /> Đủ điều kiện
                   </span>
                 )}
               </div>
@@ -868,7 +854,7 @@ function TripWorkspace({ id }: { id: string }) {
 
           {editable && (
             <Button
-              icon={<SaveOutlined />}
+              icon={<SaveIcon />}
               loading={busy}
               disabled={
                 resourcesLoading ||
@@ -892,7 +878,7 @@ function TripWorkspace({ id }: { id: string }) {
             >
               <Button
                 className="trip-action-submit"
-                icon={<SendOutlined />}
+                icon={<SendIcon />}
                 type="primary"
                 loading={busy}
                 disabled={
@@ -1066,7 +1052,7 @@ function TripWorkspace({ id }: { id: string }) {
                   >
                     <span className="resource-card-top">
                       <span className="resource-card-icon">
-                        <CarOutlined />
+                        <CarIcon />
                       </span>
                       <Tag
                         color={
@@ -1128,7 +1114,7 @@ function TripWorkspace({ id }: { id: string }) {
                     </span>)}
                     <span className="resource-card-choice">
                       <span className="resource-card-check">
-                        {selected && <CheckOutlined />}
+                        {selected && <CheckIcon />}
                       </span>
                       {disabled ? "Không thể chọn" : "Chọn phương tiện"}
                     </span>
@@ -1288,7 +1274,7 @@ function TripWorkspace({ id }: { id: string }) {
                   >
                     <span className="resource-card-top">
                       <span className="resource-card-icon">
-                        <UserOutlined />
+                        <UserIcon />
                       </span>
                       <Tag
                         color={
@@ -1312,7 +1298,7 @@ function TripWorkspace({ id }: { id: string }) {
                     </span>
                     <span className="resource-card-choice">
                       <span className="resource-card-check">
-                        {selected && <CheckOutlined />}
+                        {selected && <CheckIcon />}
                       </span>
                       {disabled ? "Không thể chọn" : "Chọn nhân sự"}
                     </span>

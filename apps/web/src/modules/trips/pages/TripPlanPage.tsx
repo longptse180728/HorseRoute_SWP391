@@ -6,7 +6,7 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { isAxiosError } from "axios";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { App } from "antd";
+
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { useTripDetailQuery } from "../hooks/use-trip-detail-query";
 import { useTripPlanOptionsQuery } from "../hooks/use-trip-plan-options-query";

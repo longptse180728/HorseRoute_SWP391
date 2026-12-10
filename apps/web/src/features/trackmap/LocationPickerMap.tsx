@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AutoComplete, Input } from 'antd';
+import { AutoComplete, Input } from '../../components/ui';
 import { Marker, type MapMouseEvent, type MapRef, type MarkerDragEvent } from 'react-map-gl/maplibre';
 import BaseMap from './BaseMap';
 import { DEFAULT_VIEW, formatCoordinate, geocodingUrl } from './map-style';

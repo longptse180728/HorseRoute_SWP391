@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from 'react';
 import {useLocation,useNavigate,useSearchParams} from 'react-router-dom';
-import {Alert,Button,Result,Spin} from 'antd';
+import { Alert, Button, Result, Spin } from '../../components/ui';
 import {api} from '../../lib/axios';
 import {useOrderSocket} from '../../lib/socket';
 import './payment-sandbox.css';

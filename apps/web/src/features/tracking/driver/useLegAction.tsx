@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { isAxiosError } from 'axios';
-import { Alert, Button } from 'antd';
+import { Alert, Button } from '../../../components/ui';
 import type { IDriverTripSummary, MilestoneType } from '@my-project/shared';
 import { trackingApi, errorMessage, isNetworkError } from '../tracking.api';
 import { MILESTONE_LABEL, currentLeg, formatDateTime, nextAction, type NextAction } from '../tracking.format';

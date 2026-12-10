@@ -1,5 +1,5 @@
-import { Alert, Button, Card, Spin, Typography } from 'antd';
-import { EnvironmentOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Spin, Typography } from '../../../components/ui';
+import { EnvironmentIcon } from '../../../components/ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../../lib/axios';
 import { useAuth } from '../../../features/auth/hooks/useAuth';
@@ -31,7 +31,7 @@ export default function TripOrderSidebar({ orderId }: { orderId: string }) {
   return <Card className="trip-command-header">
     <div className="command-title-row"><div><Typography.Text className="command-eyebrow">THÔNG TIN ĐƠN VẬN CHUYỂN</Typography.Text><Typography.Title level={2}>{order.order_code}</Typography.Title></div></div>
     <div className="journey-strip">
-      {[{ label: 'ĐIỂM ĐÓN', address: order.origin_address }, { label: 'ĐIỂM GIAO', address: order.destination_address }].map((point) => <div className="journey-point" key={point.label}><span className="journey-marker"><EnvironmentOutlined /></span><div><small>{point.label}</small><strong>{point.address || 'Chưa cung cấp'}</strong></div></div>)}
+      {[{ label: 'ĐIỂM ĐÓN', address: order.origin_address }, { label: 'ĐIỂM GIAO', address: order.destination_address }].map((point) => <div className="journey-point" key={point.label}><span className="journey-marker"><EnvironmentIcon /></span><div><small>{point.label}</small><strong>{point.address || 'Chưa cung cấp'}</strong></div></div>)}
     </div>
     <div className="order-sidebar-contacts">{contacts.map((contact) => <div key={contact.label}><small>{contact.label}</small><strong>{contact.name || 'Chưa cung cấp'}</strong>{contact.phone && <a href={`tel:${contact.phone}`}>{contact.phone}</a>}</div>)}</div>
     <dl className="trip-facts">

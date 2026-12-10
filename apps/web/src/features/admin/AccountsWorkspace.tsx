@@ -1,27 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
+import { Alert, Dropdown, Button, Empty, Form, Input, Modal, Pagination, Select, Space, Tooltip,  } from '../../components/ui';
 import {
-  Alert,
-  Dropdown,
-  Button,
-  Empty,
-  Form,
-  Input,
-  Modal,
-  Pagination,
-  Select,
-  Space,
-  Tooltip,
-} from 'antd';
-import {
-  EditOutlined,
-  KeyOutlined,
-  LockOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-  UnlockOutlined,
-} from '@ant-design/icons';
+  EditIcon,
+  KeyIcon,
+  LockIcon,
+  PlusIcon,
+  ReloadIcon,
+  SearchIcon,
+  UnlockIcon,
+} from '../../components/ui/icons';
 import { useFeedback } from '../../components/useFeedback';
 import { errorMessage } from '../tracking/tracking.api';
 import {
@@ -294,7 +282,7 @@ export default function AccountsWorkspace({
 
         <Button
           className="adm-gold"
-          icon={<PlusOutlined />}
+          icon={<PlusIcon />}
           onClick={() => open({ type: 'create' })}
         >
           + Thêm tài khoản nhân sự
@@ -304,7 +292,7 @@ export default function AccountsWorkspace({
       {/* Second filter row: Search, fine role select, status select */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 18, flexWrap: 'wrap', alignItems: 'center' }}>
         <Input
-          prefix={<SearchOutlined style={{ color: 'var(--muted)' }} />}
+          prefix={<SearchIcon style={{ color: 'var(--muted)' }} />}
           placeholder="Tìm theo email, họ tên, điện thoại..."
           value={search}
           allowClear
@@ -352,7 +340,7 @@ export default function AccountsWorkspace({
         />
 
         <Button
-          icon={<ReloadOutlined />}
+          icon={<ReloadIcon />}
           style={{ height: 40 }}
           onClick={() => void load()}
           disabled={loading}
@@ -448,7 +436,7 @@ export default function AccountsWorkspace({
                     <Space size={6}>
                       <Button
                         size="small"
-                        icon={<EditOutlined />}
+                        icon={<EditIcon />}
                         onClick={() => open({ type: 'edit', account: a })}
                         aria-label={`Sửa ${a.email}`}
                       >
@@ -456,10 +444,10 @@ export default function AccountsWorkspace({
                       </Button>
 
                       <Dropdown trigger={['click']} menu={{items:[
-                        {key:'password',label:'Đặt lại mật khẩu',icon:<KeyOutlined/>,onClick:()=>open({type:'password',account:a})},
+                        {key:'password',label:'Đặt lại mật khẩu',icon:<KeyIcon/>,onClick:()=>open({type:'password',account:a})},
                         a.status==='LOCKED'
-                          ? {key:'unlock',label:'Mở khóa',icon:<UnlockOutlined/>,onClick:()=>open({type:'unlock',account:a})}
-                          : {key:'lock',label:lockHint||'Khóa tài khoản',danger:true,disabled:!!lockHint,icon:<LockOutlined/>,onClick:()=>open({type:'lock',account:a})},
+                          ? {key:'unlock',label:'Mở khóa',icon:<UnlockIcon/>,onClick:()=>open({type:'unlock',account:a})}
+                          : {key:'lock',label:lockHint||'Khóa tài khoản',danger:true,disabled:!!lockHint,icon:<LockIcon/>,onClick:()=>open({type:'lock',account:a})},
                       ]}}><Button size="small" aria-label={`Thao tác khác cho ${a.email}`}>Thao tác khác</Button></Dropdown>
                     </Space>
                   </td>

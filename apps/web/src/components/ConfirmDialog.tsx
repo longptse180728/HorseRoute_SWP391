@@ -1,10 +1,15 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Modal} from 'antd';
+import {Dialog as ModalDialog} from './ui/Dialog';
+import {Button} from './ui/Button';
 type Options={message:string;title?:string;confirmLabel?:string;notice?:boolean};
 function Dialog({options,answer}:{options:Options;answer:(value:boolean)=>void}){
- return <Modal rootClassName="app-confirm-dialog" open centered width={440} title={options.title||(options.notice?'Vui lòng kiểm tra':'Bạn muốn tiếp tục?')} okText={options.confirmLabel||(options.notice?'Đã hiểu':'Tiếp tục')} cancelText="Ở lại" cancelButtonProps={options.notice?{style:{display:'none'}}:undefined} mask={{closable:false}} onOk={()=>answer(true)} onCancel={()=>answer(false)}>
+ return <ModalDialog title={options.title||(options.notice?'Vui lòng kiểm tra':'Bạn muốn tiếp tục?')} onClose={()=>answer(false)}>
   <p style={{whiteSpace:'pre-line'}}>{options.message}</p>
- </Modal>;
+  <div className="hr-dialog__actions">
+   {!options.notice&&<Button variant="secondary" onClick={()=>answer(false)}>Ở lại</Button>}
+   <Button variant="primary" onClick={()=>answer(true)}>{options.confirmLabel||(options.notice?'Đã hiểu':'Tiếp tục')}</Button>
+  </div>
+ </ModalDialog>;
 }
 export function useConfirmDialog(){
  const [options,setOptions]=useState<Options|null>(null);

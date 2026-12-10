@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { isAxiosError } from 'axios';
-import { Alert, Button, Input, InputNumber, Modal, Space } from 'antd';
+import { Alert, Button, Input, InputNumber, Modal, Space } from '../../components/ui';
 import { api } from '../../lib/axios';
 
 export type CancelResult = { id: string; status: 'CANCELLED'; paid: number; refund: number };

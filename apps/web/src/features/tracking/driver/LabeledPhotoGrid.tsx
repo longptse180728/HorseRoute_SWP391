@@ -1,4 +1,4 @@
-import { AutoComplete } from 'antd';
+import { AutoComplete } from '../../../components/ui';
 import PhotoPicker from './PhotoPicker';
 import { CAPTION_SUGGESTIONS } from './driver-ui';
 

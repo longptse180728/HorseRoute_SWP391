@@ -1,7 +1,7 @@
 import { DateInput } from '../../components/DateInput';
 import {useFeedback} from '../../components/useFeedback';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Button, Modal, Tag } from 'antd';
+import { Alert, Button, Modal, Tag } from '../../components/ui';
 import { isAxiosError } from 'axios';
 import type { PricingConfig, PricingVersion } from '@my-project/shared';
 import { api } from '../../lib/axios';

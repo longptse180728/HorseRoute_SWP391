@@ -1,4 +1,4 @@
-import { Checkbox } from 'antd';
+import { Checkbox } from '../../../components/ui';
 import { PRE_DEPARTURE_CHECKS } from './driver-ui';
 
 /** Thẻ "Kiểm tra trước khi chạy". Không khóa nút xuất phát; trang cha lưu tick bằng useDraft theo chuyến (quyết định 5.3). */

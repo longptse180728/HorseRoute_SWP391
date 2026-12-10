@@ -10,7 +10,7 @@ run('driver-history', async h => {
   await open('history');
 
     // 6. Lịch sử giao hàng (?view=history): bảng chuyến đã giao mới nhất trước, lọc bằng ô tìm kiếm trên topbar
-    const histRows = () => page.locator('.drv-history .ant-table-tbody > tr:not([aria-hidden])');
+    const histRows = () => page.locator('.drv-history .hr-table-tbody > tr:not([aria-hidden])');
     await histRows().first().waitFor();
     assert.equal(await page.locator('.drs-sidebar nav button[aria-current=page]').innerText(), 'Lịch sử giao hàng');
     assert.deepEqual(await page.locator('.drv-history th').allInnerTexts(), ['Mã đơn', 'Tuyến', 'Khởi hành', 'Giao thực tế', 'Km', 'Xe', 'Ngựa', 'Sự cố']);
@@ -38,7 +38,7 @@ run('driver-history', async h => {
     await open('history');
     await histRows().first().waitFor();
     assert.equal(await histRows().count(), 10, 'trang 1: 10 dòng');
-    await page.locator('.drv-history .ant-pagination-item-2').click();
+    await page.locator('.drv-history .hr-pagination-item-2').click();
     await page.waitForFunction(() => document.querySelectorAll('.drv-history tbody tr:not([aria-hidden])').length === 4);
     extraIds.length = 0;
     await open('history');

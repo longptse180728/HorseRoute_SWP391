@@ -12,7 +12,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
   const ddmmyyyy = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
   const main = page.locator('main');
   const customerNav = () => page.getByRole('navigation', { name: 'Điều hướng khách hàng' });
-  const toast = text => page.locator('.ant-message, .ant-notification').getByText(text).first();
+  const toast = text => page.locator('.hr-message, .hr-notification').getByText(text).first();
   let orderId;
   // Chờ kết quả được ghi vào DB thay vì dựa vào cách giao diện báo (toast hay dòng báo trên trang).
   const until = async (label, check) => {
@@ -54,7 +54,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.goto(base + '/login');
     await page.getByRole('button', { name: 'Quên mật khẩu?' }).click();
-    const dialog = page.getByRole('dialog').filter({ hasText: 'Quên mật khẩu' });
+    const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Email').fill(customer);
     await dialog.getByRole('button', { name: 'Gửi mã' }).click();
     await dialog.getByLabel('Mã xác nhận').waitFor();
@@ -80,8 +80,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     await dialog.getByPlaceholder('Ví dụ: Silver Moon').fill('Silver Moon');
     await dialog.getByPlaceholder('Ví dụ: VN-985211').fill('VN-985211');
     await dialog.getByPlaceholder('Chọn hoặc nhập giống ngựa').fill('Thoroughbred');
-    await dialog.getByPlaceholder('DD/MM/YYYY').fill('12/03/2021');
-    await dialog.getByPlaceholder('DD/MM/YYYY').press('Enter');
+    await dialog.locator('input[type=date]').fill('2021-03-12');
     await dialog.getByPlaceholder('Ví dụ: Nâu đỏ').fill('Nâu đỏ');
     // Không có dấu * nhưng bước chọn ngựa khi đặt chuyến bắt buộc số hộ chiếu.
     await dialog.getByText('Số hộ chiếu (FEI / quốc gia)').locator('xpath=following::input[1]').fill('FEI-VN-1001');
@@ -98,8 +97,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
 
   await phase('Khách đặt chuyến 4 bước và gửi đơn chờ duyệt', async () => {
     await customerNav().getByRole('button', { name: 'Đặt chuyến', exact: true }).click();
-    await main.getByPlaceholder('DD/MM/YYYY').first().fill(ddmmyyyy(departure));
-    await main.getByPlaceholder('DD/MM/YYYY').first().press('Enter');
+    await main.locator('input[type=date]').first().fill(departure.toLocaleDateString('en-CA'));
     const selects = main.locator('select');
     const phones = main.getByPlaceholder('VD: +84 901 234 567');
     // Người gửi để trống tới khi bấm "Tôi là người gửi" (điền từ tài khoản; chưa có đơn cũ nên tỉnh, phường vẫn chọn tay).
@@ -172,8 +170,8 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     await login('manager@e2e.test');
     await page.getByRole('button', { name: new RegExp(await orderCode()) }).first().click();
     await page.getByRole('button', { name: /Tiếp nhận phân công/ }).click();
-    await page.locator('.ant-select').filter({ hasText: /điều phối/i }).last().click();
-    await page.locator('.ant-select-item-option').filter({ hasText: 'Điều Phối E2E' }).click();
+    await page.locator('.hr-select').filter({ hasText: /điều phối/i }).last().click();
+    await page.locator('.hr-select-item-option').filter({ hasText: 'Điều Phối E2E' }).click();
     await page.getByRole('button', { name: 'Tiếp nhận đơn', exact: true }).click();
     await toast('Đã tiếp nhận đơn').waitFor();
     assert.equal(await orderStatus(), 'APPROVED');
@@ -190,11 +188,11 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     for (let i = 0; i < 3; i++) {
       await pendingInvalid.first().locator('xpath=following-sibling::button[1]').click();
       const dialog = page.getByRole('dialog').filter({ hasText: 'Xác nhận giấy tờ hợp lệ' });
-      const expiry = dialog.getByPlaceholder('DD/MM/YYYY');
-      if (await expiry.count()) { await expiry.fill('10/11/2030'); await expiry.press('Enter'); }
+      const expiry = dialog.locator('input[type=date]');
+      if (await expiry.count()) { await expiry.fill('2030-11-10'); }
       await dialog.getByRole('button', { name: 'Gửi kết quả' }).click();
       await toast('Đã ghi nhận giấy tờ hợp lệ').waitFor();
-      await page.locator('.ant-message-notice').first().waitFor({ state: 'detached' }).catch(() => {});
+      await page.locator('.hr-message-notice').first().waitFor({ state: 'detached' }).catch(() => {});
       await assert.doesNotReject(dialog.waitFor({ state: 'hidden' }));
     }
     await page.getByText(/3\/3 đã kiểm tra · 3\/3 hợp lệ/).waitFor();
@@ -250,7 +248,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
   const planStatus = async () => (await db.query('SELECT plan_status s FROM trips WHERE order_id=?', [orderId]))[0].s;
   await phase('Điều phối thêm xe mới trên màn Phương tiện', async () => {
     await login('coordinator@e2e.test');
-    await page.getByRole('menuitem', { name: 'Phương tiện' }).click();
+    await page.getByRole('navigation', { name: 'Điều hướng', exact: true }).getByRole('button', { name: 'Phương tiện', exact: true }).click();
     await page.getByText('51C-E2E.01').waitFor();
     await page.getByRole('button', { name: 'Thêm phương tiện' }).click();
     const form = page.getByRole('dialog').filter({ hasText: 'Biển số / mã xe' });
@@ -275,7 +273,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     assert.ok(waypoints.some(w => w.kind === 'REST_STOP'), 'lộ trình đã lưu có điểm nghỉ tự đặt');
 
     await page.getByRole('button', { name: 'Chọn phương tiện', exact: true }).click();
-    const drawer = () => page.locator('.ant-drawer-content, [role=dialog]').filter({ hasText: 'Xác nhận chọn' }).last();
+    const drawer = () => page.getByRole('dialog').filter({ hasText: 'Xác nhận chọn' }).last();
     await drawer().getByRole('button', { name: /51C-E2E\.02/ }).click();
     await drawer().getByRole('button', { name: 'Xác nhận chọn', exact: true }).click();
     await page.getByRole('button', { name: 'Chọn nhân sự', exact: true }).click();
@@ -287,13 +285,10 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
 
     const day = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
     const arrival = new Date(departure.getTime() + 86400e3);
-    for (const [label, value] of [['Ngày khởi hành chặng 1', day(departure)], ['Giờ khởi hành chặng 1', '08:00'],
-      ['Ngày giao dự kiến chặng 1', day(arrival)], ['Giờ giao dự kiến chặng 1', '18:00']]) {
-      const input = page.getByRole('textbox', { name: label });
-      await input.click();
-      await input.press('Control+A');
-      await input.pressSequentially(value);
-      await input.press('Enter');
+    for (const [label, value] of [['Ngày khởi hành chặng 1', departure.toLocaleDateString('en-CA')], ['Giờ khởi hành chặng 1', '08:00'],
+      ['Ngày giao dự kiến chặng 1', arrival.toLocaleDateString('en-CA')], ['Giờ giao dự kiến chặng 1', '18:00']]) {
+      const input = page.getByLabel(label, { exact: true }).and(page.locator('input'));
+      await input.fill(value);
     }
     await page.keyboard.press('Escape');
     await page.getByText('Đủ điều kiện').waitFor();

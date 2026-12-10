@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, Empty, Input, InputNumber, Modal, Segmented, Spin } from 'antd';
-import { CheckCircleOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons';
+import { Alert, Button, Empty, Input, InputNumber, Modal, Segmented, Spin } from '../../../components/ui';
+import { CheckCircleIcon, ReloadIcon, SendIcon } from '../../../components/ui/icons';
 import type { ICoordinatorIncident } from '@my-project/shared';
 import { useFeedback } from '../../../components/useFeedback';
 import { errorMessage, trackingApi } from '../../../features/tracking/tracking.api';
@@ -81,7 +81,7 @@ export default function CoordinatorIncidentsPage() {
               { value: 'closed', label: <span>Đã xử lý <b className="coord-inc-count">{lists.closed.length}</b></span> },
             ]}
           />
-          <Button icon={<ReloadOutlined />} onClick={() => void load()} aria-label="Tải lại" />
+          <Button icon={<ReloadIcon />} onClick={() => void load()} aria-label="Tải lại" />
         </header>
         {error && <Alert type="error" showIcon title={error} />}
         {loading ? <div className="coord-inc-loading"><Spin /></div>
@@ -210,12 +210,12 @@ function HandleForm({ incident, onDone }: { incident: ICoordinatorIncident; onDo
       </div>
       {error && !resolving && <Alert type="error" showIcon title={error} />}
       <div className="coord-inc-actions">
-        <Button size="large" className="coord-inc-resolve" icon={<CheckCircleOutlined />} disabled={busy || incident.status === 'NEW'}
+        <Button size="large" className="coord-inc-resolve" icon={<CheckCircleIcon />} disabled={busy || incident.status === 'NEW'}
           title={incident.status === 'NEW' ? 'Gửi hướng xử lý trước rồi mới báo đã xử lý xong' : undefined}
           onClick={() => { setResult(''); setError(''); setResolving(true); }}>
           Đã xử lý xong
         </Button>
-        <Button size="large" type="primary" className="coord-inc-send" icon={<SendOutlined />} loading={busy && !resolving} onClick={() => void send()}>
+        <Button size="large" type="primary" className="coord-inc-send" icon={<SendIcon />} loading={busy && !resolving} onClick={() => void send()}>
           Gửi hướng xử lý
         </Button>
       </div>

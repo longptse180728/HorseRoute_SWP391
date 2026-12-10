@@ -1,7 +1,7 @@
 import {vehicleLabel} from '../../lib/vehicle-labels';
 import {useEffect,useState} from 'react';
-import {Alert,Button,Input,Modal,Select,Spin} from 'antd';
-import {FileTextOutlined,BranchesOutlined,SafetyCertificateOutlined} from '@ant-design/icons';
+import { Alert, Button, Input, Modal, Select, Spin } from '../../components/ui';
+import {FileTextIcon,BranchesIcon,SafetyCertificateIcon} from '../../components/ui/icons';
 import {useQuery} from '@tanstack/react-query';
 import {getTripDetail} from '../../modules/trips/api/trips.api';
 import type {OrderDetail,ReviewOptions} from '../orders/types';
@@ -39,9 +39,9 @@ export default function OrderIntakeDetail(p:Props){
   {d&&<div className="ois-workspace"><nav className="ois-sidebar" aria-label="Chi tiết đơn">
    <p>CHI TIẾT ĐƠN</p>
    {[
-    {id:'order',title:'Thông tin đơn',icon:<FileTextOutlined/>,badge:''},
-    {id:'route',title:'Lộ trình đề xuất',icon:<BranchesOutlined/>,badge:tripQuery.data?planLabel:''},
-    {id:'assessment',title:'Tiếp nhận phân công',icon:<SafetyCertificateOutlined/>,badge:`${d.documents.filter(x=>x.status==='VALID').length}/${d.documents.length}`},
+    {id:'order',title:'Thông tin đơn',icon:<FileTextIcon/>,badge:''},
+    {id:'route',title:'Lộ trình đề xuất',icon:<BranchesIcon/>,badge:tripQuery.data?planLabel:''},
+    {id:'assessment',title:'Tiếp nhận phân công',icon:<SafetyCertificateIcon/>,badge:`${d.documents.filter(x=>x.status==='VALID').length}/${d.documents.length}`},
    ].map(item=><button key={item.id} type="button" aria-current={tab===item.id?'page':undefined} className={tab===item.id?'is-active':''} onClick={()=>setTab(item.id)}><span className="ois-nav-icon">{item.icon}</span><span className="ois-nav-copy"><strong>{item.title}</strong></span>{item.badge&&<span className="ois-nav-badge">{item.badge}</span>}</button>)}
   </nav><div className="ois-tab-content" key={tab}>
   <div className="ois-section-heading"><h2>{tab==='order'?'Thông tin đơn':tab==='route'?'Lộ trình đề xuất':'Tiếp nhận phân công'}</h2>{tab==='route'&&tripQuery.data&&<span className={`ois-plan-status ois-plan-status--${tripQuery.data.planStatus.toLowerCase()}`}>{planLabel}</span>}</div>

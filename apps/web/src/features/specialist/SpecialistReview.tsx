@@ -2,7 +2,7 @@ import { fileErrorMessage } from '../../lib/file-error';
 import { DateInput } from '../../components/DateInput';
 import {useFeedback} from '../../components/useFeedback';
 import { useEffect, useState, useRef } from 'react';
-import { Alert, App, Button, Input, Modal } from 'antd';
+import { Alert, Button, Input, Modal } from '../../components/ui';
 import { api } from '../../lib/axios';
 import DocumentPreview from '../documents/DocumentPreview';
 import OrderCustomsCard from '../orders/OrderCustomsCard';

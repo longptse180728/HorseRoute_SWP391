@@ -224,16 +224,16 @@ exports.run = async (name, body) => {
     // Bấm "Check-in chặng", kiểm tra hộp thoại ghi đúng hành động, rồi xác nhận.
     const checkIn = async title => {
       await checkInButton().click();
-      await dialog().locator('.ant-modal-title', { hasText: title }).waitFor();
+      await dialog().locator('.hr-modal-title', { hasText: title }).waitFor();
       await confirm();
     };
     const modalClosed = () => dialog().waitFor({ state: 'detached' });
-    const dialog = () => page.locator('.ant-modal-wrap:visible [role=dialog]');
+    const dialog = () => page.locator('.hr-modal-wrap:visible [role=dialog]');
     const confirm = () => dialog().getByRole('button', { name: 'Xác nhận', exact: true }).click();
     const pick = async (label, option) => {
       await page.getByLabel(label, { exact: true }).click();
       await page.clock.fastForward('00:01').catch(() => undefined); // đồng hồ giả có thể đã cài: đẩy để animation dropdown kịp ổn định
-      await page.locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: option }).click();
+      await page.locator('.hr-select-dropdown:visible .hr-select-item-option', { hasText: option }).click();
     };
     // PNG 1×1 hợp lệ để ô ảnh hiển thị được trong ảnh chụp.
     const photo = { name: 'ngua.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkqGOoBwAEhQGAzc9FWwAAAABJRU5ErkJggg==', 'base64') };
