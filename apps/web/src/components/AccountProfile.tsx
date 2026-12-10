@@ -1,10 +1,10 @@
 import AvatarEditor from './AvatarEditor';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { Modal, Form, Input, Alert } from 'antd';
+import { Modal, Form, Input, Alert } from './ui';
 import { api } from '../lib/axios';
 import { isAxiosError } from 'axios';
-import { EditOutlined, UserOutlined, MailOutlined, PhoneOutlined, EnvironmentOutlined, SafetyCertificateOutlined, LockOutlined, InboxOutlined, RightOutlined, LogoutOutlined } from '@ant-design/icons';
+import { EditIcon, UserIcon, MailIcon, PhoneIcon, EnvironmentIcon, SafetyCertificateIcon, LockIcon, InboxIcon, RightIcon, LogoutIcon } from './ui/icons';
 import { useNavigate } from 'react-router-dom';
 import type { IUser } from '@my-project/shared';
 import { useAuth } from '../features/auth/hooks/useAuth';
@@ -27,7 +27,7 @@ export default function AccountProfile({account,roleName,children,compact=false}
  }
  const [modal,contextHolder]=Modal.useModal();
  const initial=account.fullName.trim().slice(0,1).toUpperCase()||'?';
- const fields=[{label:'Họ và tên',value:account.fullName,icon:<UserOutlined/>,tone:'blue'},{label:'Email',value:account.email,icon:<MailOutlined/>,tone:'purple'},{label:'Số điện thoại',value:account.phone,icon:<PhoneOutlined/>,tone:'green'},{label:'Địa chỉ',value:account.address,icon:<EnvironmentOutlined/>,tone:'orange'}];
+ const fields=[{label:'Họ và tên',value:account.fullName,icon:<UserIcon/>,tone:'blue'},{label:'Email',value:account.email,icon:<MailIcon/>,tone:'purple'},{label:'Số điện thoại',value:account.phone,icon:<PhoneIcon/>,tone:'green'},{label:'Địa chỉ',value:account.address,icon:<EnvironmentIcon/>,tone:'orange'}];
  return <div className={'account-profile'+(compact?' is-compact':'')}>
   {contextHolder}
   <button type="button" className="account-profile-trigger" aria-label={'Xem hồ sơ của '+account.fullName} aria-haspopup="dialog" onClick={()=>setOpen(true)} title={account.fullName}>
@@ -37,10 +37,10 @@ export default function AccountProfile({account,roleName,children,compact=false}
   {children&&<div className="account-profile-actions">{children}</div>}
   <Modal title={<span className="profile-sr-only">Hồ sơ tài khoản</span>} open={open} zIndex={1100} maskClosable={!avatarOpen&&!editing&&!passwordOpen} keyboard={!avatarOpen&&!editing&&!passwordOpen} onCancel={()=>{if(!avatarOpen&&!editing&&!passwordOpen)setOpen(false);}} footer={null} width={960} className="profile-reference-modal" destroyOnHidden>
    <div className="profile-v2"><h1>Hồ sơ tài khoản</h1>{notice&&<Alert type="success" title={notice} closable onClose={()=>setNotice('')}/>}
-    <div className="profile-v2-layout"><aside className="profile-v2-identity"><div className="profile-v2-avatar">{avatar?<img src={avatar} alt="Ảnh đại diện"/>:<span>{initial}</span>}</div><button className="profile-v2-photo" onClick={()=>setAvatarOpen(true)}>Đổi ảnh đại diện</button><h2>{account.fullName}</h2><span className="profile-role-badge">{roleName}</span><div className="profile-v2-actions">      {account.role==='CUSTOMER'&&<button className="profile-orders profile-card" onClick={()=>{setOpen(false);navigate('/dashboard?view=orders');}}><span className="profile-icon orange"><InboxOutlined/></span><span><strong>Đơn của tôi</strong><small>Xem đơn vận chuyển</small></span><RightOutlined/></button>}
-      <div className="profile-signout">{children||<button onClick={()=>{modal.confirm({title:'Đăng xuất khỏi tài khoản?',okText:'Đăng xuất',cancelText:'Ở lại',onOk:logout});}} aria-label="Đăng xuất"><LogoutOutlined/></button>}<span aria-hidden="true">Đăng xuất</span></div>
-</div></aside><div className="profile-v2-details">     <section className="profile-card profile-personal"><header><h2>Thông tin cá nhân</h2>      <span className="profile-edit-wrap"><button className="profile-edit" onClick={()=>{setError('');profileForm.setFieldsValue({fullName:account.fullName,phone:account.phone||'',address:account.address||''});setEditing(true);}}><EditOutlined/>Chỉnh sửa hồ sơ</button></span></header><dl>{fields.map(f=><div className="profile-info-row" key={f.label}><span className={'profile-icon '+f.tone}>{f.icon}</span><div><dt>{f.label}</dt><dd>{f.value||'Chưa cập nhật'}</dd></div></div>)}</dl></section>
-      <section className="profile-card profile-security"><h2>Tài khoản &amp; bảo mật</h2><div className="profile-info-row"><span className="profile-icon green"><SafetyCertificateOutlined/></span><div><span className="profile-field-label">Vai trò</span><strong>{roleName}</strong></div></div><div className="profile-info-row"><span className="profile-icon blue"><LockOutlined/></span><div><span className="profile-field-label">Mật khẩu</span><strong className="profile-password">••••••••</strong></div><span className="profile-password-action"><button onClick={()=>{setError('');passwordForm.resetFields();setPasswordOpen(true);}}>Đổi mật khẩu</button></span></div></section>
+    <div className="profile-v2-layout"><aside className="profile-v2-identity"><div className="profile-v2-avatar">{avatar?<img src={avatar} alt="Ảnh đại diện"/>:<span>{initial}</span>}</div><button className="profile-v2-photo" onClick={()=>setAvatarOpen(true)}>Đổi ảnh đại diện</button><h2>{account.fullName}</h2><span className="profile-role-badge">{roleName}</span><div className="profile-v2-actions">      {account.role==='CUSTOMER'&&<button className="profile-orders profile-card" onClick={()=>{setOpen(false);navigate('/dashboard?view=orders');}}><span className="profile-icon orange"><InboxIcon/></span><span><strong>Đơn của tôi</strong><small>Xem đơn vận chuyển</small></span><RightIcon/></button>}
+      <div className="profile-signout">{children||<button onClick={()=>{modal.confirm({title:'Đăng xuất khỏi tài khoản?',okText:'Đăng xuất',cancelText:'Ở lại',onOk:logout});}} aria-label="Đăng xuất"><LogoutIcon/></button>}<span aria-hidden="true">Đăng xuất</span></div>
+</div></aside><div className="profile-v2-details">     <section className="profile-card profile-personal"><header><h2>Thông tin cá nhân</h2>      <span className="profile-edit-wrap"><button className="profile-edit" onClick={()=>{setError('');profileForm.setFieldsValue({fullName:account.fullName,phone:account.phone||'',address:account.address||''});setEditing(true);}}><EditIcon/>Chỉnh sửa hồ sơ</button></span></header><dl>{fields.map(f=><div className="profile-info-row" key={f.label}><span className={'profile-icon '+f.tone}>{f.icon}</span><div><dt>{f.label}</dt><dd>{f.value||'Chưa cập nhật'}</dd></div></div>)}</dl></section>
+      <section className="profile-card profile-security"><h2>Tài khoản &amp; bảo mật</h2><div className="profile-info-row"><span className="profile-icon green"><SafetyCertificateIcon/></span><div><span className="profile-field-label">Vai trò</span><strong>{roleName}</strong></div></div><div className="profile-info-row"><span className="profile-icon blue"><LockIcon/></span><div><span className="profile-field-label">Mật khẩu</span><strong className="profile-password">••••••••</strong></div><span className="profile-password-action"><button onClick={()=>{setError('');passwordForm.resetFields();setPasswordOpen(true);}}>Đổi mật khẩu</button></span></div></section>
 </div></div>
    </div>
   </Modal>

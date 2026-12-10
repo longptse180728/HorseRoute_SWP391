@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import PageLoader from '../../../../components/ui/PageLoader';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CrewRole } from '@my-project/shared';
-import { Alert, Button } from 'antd';
+import { Alert, Button } from '../../../../components/ui';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../../../lib/axios';
 import type { DashboardProps } from '../components/DashboardLayout';

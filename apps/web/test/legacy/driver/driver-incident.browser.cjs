@@ -18,7 +18,7 @@ run('driver-incident', async h => {
     assert.equal(await page.locator('.drs-sidebar nav button[aria-current=page]').innerText(), 'Báo cáo sự cố');
     // GPS tự điền tọa độ; cột phải: việc cần làm, liên hệ nhanh, banner đỏ (câu chữ theo 5.8)
     await page.waitForFunction(() => document.querySelector('input[aria-label="Vị trí"]')?.value === '18.342100, 105.905700');
-    assert.equal(await page.locator('.drv-checklist .ant-checkbox-wrapper').count(), 3);
+    assert.equal(await page.locator('.drv-checklist .hr-checkbox-wrapper').count(), 3);
     assert.equal(await page.getByRole('link', { name: 'Gọi điều phối: Điều Phối A' }).getAttribute('href'), 'tel:0903');
     assert.equal(await page.getByRole('link', { name: 'Cứu hộ 24/7: 1900 1080' }).getAttribute('href'), 'tel:19001080');
     const redNotice = page.getByText('Mức nghiêm trọng sẽ gửi thông báo khẩn ngay tới điều phối viên.');
@@ -30,7 +30,7 @@ run('driver-incident', async h => {
     assert.equal(calls.incidents.length, 0);
     await page.getByRole('radio', { name: /^Nghiêm trọng/ }).click();
     await redNotice.waitFor();
-    assert.equal(await page.locator('.ant-select', { hasText: 'Hỏng xe · Khác' }).count(), 1, 'tài xế: loại mặc định Hỏng xe');
+    assert.equal(await page.locator('.hr-select', { hasText: 'Hỏng xe · Khác' }).count(), 1, 'tài xế: loại mặc định Hỏng xe');
     await pick('Loại sự cố', 'Hỏng xe · Nổ lốp');
     await page.getByLabel('Mô tả chi tiết').fill('Lốp sau phải nổ khi đang chạy 60 km/h');
     assert.equal(await page.getByLabel('Con ngựa liên quan').count(), 0, 'chỉ hiện ô chọn ngựa khi liên quan tới ngựa');
@@ -43,7 +43,7 @@ run('driver-incident', async h => {
     await noOverflow('incident');
     await page.keyboard.press('Escape');
     await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
-    await page.waitForFunction(() => [...document.querySelectorAll('.ant-select-dropdown')].every(el => el.getBoundingClientRect().height === 0 || getComputedStyle(el).visibility === 'hidden' || el.classList.contains('ant-select-dropdown-hidden')));
+    await page.waitForFunction(() => [...document.querySelectorAll('.hr-select-dropdown')].every(el => el.getBoundingClientRect().height === 0 || getComputedStyle(el).visibility === 'hidden' || el.classList.contains('hr-select-dropdown-hidden')));
     await page.screenshot({ path: 'test-results/driver-incident-desktop.png', fullPage: true });
     // Mất mạng: giữ nguyên dữ liệu đã nhập (cả ảnh và nhãn)
     fail.next = 1;
@@ -79,7 +79,7 @@ run('driver-incident', async h => {
     await page.locator('.drv-reported-list', { hasText: 'Hỏng xe · Nổ lốp' }).waitFor();
     await page.getByRole('radio', { name: /^Trung bình/ }).click();
     await page.getByLabel('Loại sự cố').fill('thi công');
-    await page.locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: 'Tắc đường · Thi công / cấm đường' }).click();
+    await page.locator('.hr-select-dropdown:visible .hr-select-item-option', { hasText: 'Tắc đường · Thi công / cấm đường' }).click();
     await page.getByLabel('Vị trí').fill('Km 742 QL1A, Hà Tĩnh');
     await page.getByLabel('Mô tả chi tiết').fill('Kẹt xe 40 phút do thi công');
     await page.getByRole('radio', { name: 'Xe', exact: true }).click();

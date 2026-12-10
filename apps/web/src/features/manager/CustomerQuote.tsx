@@ -1,8 +1,8 @@
 import PaymentSimulationModal from '../payments/PaymentSimulationModal';
 import { useEffect, useState, useCallback } from 'react';
-import { Alert, Spin, Empty, Button, Tag, Modal } from 'antd';
+import { Alert, Spin, Empty, Button, Tag, Modal } from '../../components/ui';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircleFilled } from '@ant-design/icons';
+import { CheckCircleSolidIcon } from '../../components/ui/icons';
 import { api } from '../../lib/axios';
 import { useOrderSocket } from '../../lib/socket';
 
@@ -119,7 +119,7 @@ export default function CustomerQuote({
           <h3>Báo giá chính thức</h3>
           {isRejected && <Tag color="error">Đơn bị từ chối</Tag>}
           {!isRejected && isFullyPaid && (
-            <Tag color="success" icon={<CheckCircleFilled />}>
+            <Tag color="success" icon={<CheckCircleSolidIcon />}>
               Đã thanh toán đủ
             </Tag>
           )}
@@ -281,7 +281,7 @@ export default function CustomerQuote({
       {payError&&<Alert type="error" showIcon title={payError} style={{marginTop:12}}/>}
       <Modal open={choosing!==null} title="Chọn cách thanh toán" footer={null} centered onCancel={()=>setChoosing(null)}>
         <p>Thanh toán qua cổng VNPAY Sandbox, hoặc dùng mô phỏng khi chỉ thử nghiệm nhanh.</p>
-        <div style={{display:'grid',gap:8}}>
+        <div className="hr-action-group hr-action-stack" style={{display:'grid',gap:8}}>
           <Button type="primary" size="large" onClick={()=>{const t=choosing!;setChoosing(null);toVnpay(t);}}>Thanh toán qua VNPAY</Button>
           <Button onClick={()=>{const t=choosing!;setChoosing(null);toSimulation(t);}}>Thanh toán mô phỏng (thử nghiệm)</Button>
         </div>

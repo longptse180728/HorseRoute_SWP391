@@ -1,7 +1,7 @@
 import {vehicleLabel} from '../../lib/vehicle-labels';
 import {useEffect,useState} from 'react';
-import {Alert,Button,Input,Modal,Select,Spin} from 'antd';
-import {FileTextOutlined,BranchesOutlined,SafetyCertificateOutlined} from '@ant-design/icons';
+import { Alert, Button, Input, Modal, Select, Spin } from '../../components/ui';
+import {FileTextIcon,BranchesIcon,SafetyCertificateIcon} from '../../components/ui/icons';
 import {useQuery} from '@tanstack/react-query';
 import {getTripDetail} from '../../modules/trips/api/trips.api';
 import type {OrderDetail,ReviewOptions} from '../orders/types';
@@ -34,14 +34,14 @@ export default function OrderIntakeDetail(p:Props){
  const sent=d?.created_at?new Date(d.created_at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}):'Chưa cung cấp';
  return <><Modal rootClassName="order-intake-sheet" width={1280} centered open={p.open} onCancel={p.onClose} closable={!p.busy} maskClosable={!p.busy} keyboard={!p.busy}
   title={<div className="ois-title"><div><strong>{d?.order_code||'Chi tiết đơn'}</strong>{d&&<span>{p.stageName}</span>}</div>{d&&<p>{d.customer.full_name} · {kind} · Gửi lúc {sent}</p>}</div>}
-  footer={<div className="ois-footer"><span>{pending&&!p.coordinator?<Button type="link" onClick={()=>setTab('assessment')}>Chọn điều phối viên để tiếp nhận đơn</Button>:pending?'Đã chọn điều phối viên. Có thể tiếp nhận đơn.':p.stageName}</span>{p.open&&c?.tripId&&<ManagerTripPlanActions key={c.tripId} tripId={String(c.tripId)} onUpdated={p.onRetry} contentTarget={routeTarget}/>}{cancellable&&<Button danger disabled={p.busy||p.loading} onClick={()=>setCancelling(true)}>Hủy đơn</Button>}<Button disabled={p.busy} onClick={p.onClose}>Đóng</Button>{pending&&<><Button danger disabled={p.busy||p.loading||!!p.error} onClick={()=>{setReason('');setDecision('REJECTED');}}>Từ chối đơn</Button><Button disabled={p.busy||p.loading||!!p.error} onClick={()=>{setReason(p.note);setDecision('NEED_INFO');}}>Yêu cầu bổ sung</Button></>}{pending&&<Button type="primary" loading={p.busy} disabled={p.loading||!!p.error||!p.coordinator} onClick={()=>p.onReview('APPROVED')}>Tiếp nhận đơn</Button>}</div>}>
+  footer={<div className="ois-footer"><span>{pending&&!p.coordinator?<Button type="link" onClick={()=>setTab('assessment')}>Chọn điều phối viên để tiếp nhận đơn</Button>:pending?'Đã chọn điều phối viên. Có thể tiếp nhận đơn.':p.stageName}</span>{p.open&&c?.tripId&&<ManagerTripPlanActions key={c.tripId} tripId={String(c.tripId)} onUpdated={p.onRetry} contentTarget={routeTarget}/>}{cancellable&&<Button danger disabled={p.busy||p.loading} onClick={()=>setCancelling(true)}>Hủy đơn</Button>}<Button disabled={p.busy} onClick={p.onClose}>Đóng</Button>{pending&&<div className="hr-action-group"><Button danger disabled={p.busy||p.loading||!!p.error} onClick={()=>{setReason('');setDecision('REJECTED');}}>Từ chối đơn</Button><Button disabled={p.busy||p.loading||!!p.error} onClick={()=>{setReason(p.note);setDecision('NEED_INFO');}}>Yêu cầu bổ sung</Button></div>}{pending&&<Button type="primary" loading={p.busy} disabled={p.loading||!!p.error||!p.coordinator} onClick={()=>p.onReview('APPROVED')}>Tiếp nhận đơn</Button>}</div>}>
   <Spin spinning={p.loading}>{p.error&&<Alert type="error" showIcon message={p.error} action={<Button onClick={p.onRetry}>Thử lại</Button>}/>} {p.actionError&&<Alert type="error" showIcon message={p.actionError}/>}
   {d&&<div className="ois-workspace"><nav className="ois-sidebar" aria-label="Chi tiết đơn">
    <p>CHI TIẾT ĐƠN</p>
    {[
-    {id:'order',title:'Thông tin đơn',icon:<FileTextOutlined/>,badge:''},
-    {id:'route',title:'Lộ trình đề xuất',icon:<BranchesOutlined/>,badge:tripQuery.data?planLabel:''},
-    {id:'assessment',title:'Tiếp nhận phân công',icon:<SafetyCertificateOutlined/>,badge:`${d.documents.filter(x=>x.status==='VALID').length}/${d.documents.length}`},
+    {id:'order',title:'Thông tin đơn',icon:<FileTextIcon/>,badge:''},
+    {id:'route',title:'Lộ trình đề xuất',icon:<BranchesIcon/>,badge:tripQuery.data?planLabel:''},
+    {id:'assessment',title:'Tiếp nhận phân công',icon:<SafetyCertificateIcon/>,badge:`${d.documents.filter(x=>x.status==='VALID').length}/${d.documents.length}`},
    ].map(item=><button key={item.id} type="button" aria-current={tab===item.id?'page':undefined} className={tab===item.id?'is-active':''} onClick={()=>setTab(item.id)}><span className="ois-nav-icon">{item.icon}</span><span className="ois-nav-copy"><strong>{item.title}</strong></span>{item.badge&&<span className="ois-nav-badge">{item.badge}</span>}</button>)}
   </nav><div className="ois-tab-content" key={tab}>
   <div className="ois-section-heading"><h2>{tab==='order'?'Thông tin đơn':tab==='route'?'Lộ trình đề xuất':'Tiếp nhận phân công'}</h2>{tab==='route'&&tripQuery.data&&<span className={`ois-plan-status ois-plan-status--${tripQuery.data.planStatus.toLowerCase()}`}>{planLabel}</span>}</div>

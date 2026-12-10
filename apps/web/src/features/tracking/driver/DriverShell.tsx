@@ -1,8 +1,8 @@
 import BrandLogo from '../../../components/BrandLogo';
 import AccountProfile from '../../../components/AccountProfile';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Button, Drawer, Input } from 'antd';
-import { BellOutlined, CalendarOutlined, HistoryOutlined, LogoutOutlined, ReloadOutlined, SearchOutlined, TruckOutlined, WarningOutlined } from '@ant-design/icons';
+import { Button, Drawer, Input } from '../../../components/ui';
+import { BellIcon, CalendarIcon, HistoryIcon, LogoutIcon, ReloadIcon, SearchIcon, TruckIcon, WarningIcon } from '../../../components/ui/icons';
 import type { CrewRole, IUser } from '@my-project/shared';
 import LogoutDialog from '../../auth/pages/components/LogoutDialog';
 import NotificationsPanel from '../../notifications/NotificationsPanel';
@@ -18,15 +18,15 @@ import './driver-shell.css';
 export type NavItem = { id: string; title: string; icon: ReactNode };
 
 export const DRIVER_NAV: NavItem[] = [
-  { id: 'trip', title: 'Chuyến vận chuyển', icon: <TruckOutlined /> },
-  { id: 'history', title: 'Lịch sử giao hàng', icon: <HistoryOutlined /> },
-  { id: 'incident', title: 'Báo cáo sự cố', icon: <WarningOutlined /> },
+  { id: 'trip', title: 'Chuyến vận chuyển', icon: <TruckIcon /> },
+  { id: 'history', title: 'Lịch sử giao hàng', icon: <HistoryIcon /> },
+  { id: 'incident', title: 'Báo cáo sự cố', icon: <WarningIcon /> },
 ];
 
 /** Hộ tống (Figma E1/E2): Quản lý ngựa + Lịch sử hộ tống (E2 thêm ở bước sau); báo sự cố là nút nhỏ trên topbar. */
 export const ESCORT_NAV: NavItem[] = [
   { id: 'care', title: 'Quản lý ngựa', icon: <FeedIcon /> },
-  { id: 'history', title: 'Lịch sử hộ tống', icon: <HistoryOutlined /> },
+  { id: 'history', title: 'Lịch sử hộ tống', icon: <HistoryIcon /> },
 ];
 
 /** Màu viền trái của thông báo chưa đọc theo loại: cảnh báo điều phối vàng, còn lại trung tính. */
@@ -116,7 +116,7 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
               </button>
             ))}
           </nav>
-          <AccountProfile account={account} roleName={roleLabel}><Button type="text" className="drs-logout" icon={<LogoutOutlined />} aria-label="Đăng xuất" onClick={() => setConfirmLogout(true)} /></AccountProfile>
+          <AccountProfile account={account} roleName={roleLabel}><Button type="text" className="drs-logout" icon={<LogoutIcon />} aria-label="Đăng xuất" onClick={() => setConfirmLogout(true)} /></AccountProfile>
         </div>
       </aside>
 
@@ -130,15 +130,15 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
           <div className="drs-tools">
             {searchPlaceholder && (
               <Input
-                className="drs-search" allowClear prefix={<SearchOutlined />} placeholder={searchPlaceholder}
+                className="drs-search" allowClear prefix={<SearchIcon />} placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder} value={search} onChange={event => onSearch(event.target.value)}
               />
             )}
             {topbarAction}
             <NotificationCountBadge count={unreadCount}>
-              <Button className="drs-tool" icon={<BellOutlined />} aria-label={`Thông báo${unreadCount ? `, ${unreadCount} chưa đọc` : ''}`} onClick={() => { setAlertsListOpen(false); setBellOpen(true); }} />
+              <Button className="drs-tool" icon={<BellIcon />} aria-label={`Thông báo${unreadCount ? `, ${unreadCount} chưa đọc` : ''}`} onClick={() => { setAlertsListOpen(false); setBellOpen(true); }} />
             </NotificationCountBadge>
-            <span className="drs-tool drs-date"><CalendarOutlined aria-hidden="true" /><time dateTime={new Date().toISOString().slice(0, 10)}>{date.charAt(0).toUpperCase() + date.slice(1)}</time></span>
+            <span className="drs-tool drs-date"><CalendarIcon aria-hidden="true" /><time dateTime={new Date().toISOString().slice(0, 10)}>{date.charAt(0).toUpperCase() + date.slice(1)}</time></span>
           </div>
         </header>
         {children}
@@ -146,7 +146,7 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
 
       <Drawer
         open={bellOpen} onClose={() => { setBellOpen(false); alerts.resume(); }} size={520} title="Thông báo" className="drs-notifications"
-        extra={<Button size="small" type="text" icon={<ReloadOutlined />} aria-label="Làm mới thông báo" onClick={panelProps.onRefresh} loading={panelProps.loading} />}
+        extra={<Button size="small" type="text" icon={<ReloadIcon />} aria-label="Làm mới thông báo" onClick={panelProps.onRefresh} loading={panelProps.loading} />}
       >
         {alertsListOpen && <OpenAlertsList alerts={alerts.openAlerts} onClose={alerts.close} />}
         <NotificationsPanel {...panelProps} compact accentOf={accentOf} />

@@ -1,6 +1,6 @@
 import {useFeedback} from '../../components/useFeedback';
 import { useCallback, useEffect, useState } from 'react';
-import { App } from 'antd';
+
 import { api } from '../../lib/axios';
 import type { Notice } from './NotificationsPanel';
 import { onNoticeChange, publishNoticeChange } from './notice-meta';

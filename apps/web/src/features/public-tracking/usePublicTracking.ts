@@ -10,14 +10,20 @@ export function usePublicTracking() {
   const handoffRef = useRef<LookupPair | null>(null);
   const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
   useEffect(() => {
+    let active = true;
     controller.mount(document.visibilityState === 'hidden');
     if (!handoffRef.current) {
       handoffRef.current = consumePublicTrackingHandoff();
     }
     const pending = handoffRef.current;
     if (pending) {
-      controller.submit(pending.orderCode, pending.phoneLast4);
-      queueMicrotask(() => { handoffRef.current = null; });
+      // Wait until effect replay settles so StrictMode never sends an aborted
+      // first lookup followed by a second lookup for the same handoff.
+      queueMicrotask(() => {
+        if (!active) return;
+        handoffRef.current = null;
+        controller.submit(pending.orderCode, pending.phoneLast4);
+      });
     }
     const visibility = () => controller.setHidden(document.visibilityState === 'hidden');
     const pagehide = () => { handoffRef.current = null; clearPublicTrackingHandoff(); controller.clear(); };
@@ -25,6 +31,7 @@ export function usePublicTracking() {
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('pagehide', pagehide); window.addEventListener('pageshow', pageshow);
     return () => {
+      active = false;
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('pagehide', pagehide); window.removeEventListener('pageshow', pageshow);
       controller.dispose();

@@ -1,5 +1,5 @@
 /* Banner mạng (NetworkBanner). Chỉ dùng token. Nổi trên cùng, giữa màn, không đẩy nội dung trang. */
-.hr-net { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1100; /* trên mọi thanh đầu trang (z 100) và toast antd (~1010) */ width: max-content; max-width: calc(100vw - 32px); pointer-events: none; font-family: var(--font, 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif); }
+.hr-net { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1100; /* trên mọi thanh đầu trang (z 100) và application toast */ width: max-content; max-width: calc(100vw - 32px); pointer-events: none; font-family: var(--font, 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif); }
 .hr-net-bar { pointer-events: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 10px 14px; border-radius: var(--r-md, 14px); border: 1px solid var(--line, #d8e6e6); background: var(--surface, #ffffff); color: var(--text, #0d2a2e); box-shadow: var(--shadow-2, 0 8px 24px -8px rgba(6, 42, 47, 0.18)); font-size: var(--fs-sm, 13px); line-height: var(--lh-sm, 20px); animation: hr-net-in var(--dur-2, 220ms) var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); }
 .hr-net-bar b { font-weight: 600; }
 .hr-net-bar span:not(.hr-net-dot) { color: var(--text-2, #546d71); }

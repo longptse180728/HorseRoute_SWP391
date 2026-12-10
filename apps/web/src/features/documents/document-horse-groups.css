@@ -18,7 +18,7 @@
 .flow-documents.documents-embedded .workspace-grid.master-detail{display:block;grid-template-columns:1fr}
 .documents-embedded .flow-detail{width:100%;min-width:0}
 @media(max-width:800px){.flow-documents .document-horse-group .flow-document-grid{grid-template-columns:1fr}.document-horse-group{padding:12px}}
-.manager-documents-modal .ant-modal-body{max-height:76vh;overflow-y:auto;padding:8px 4px}
+.manager-documents-modal .hr-modal-body{max-height:76vh;overflow-y:auto;padding:8px 4px}
 .manager-order-documents{color:#24453f;font-family:inherit;padding:8px}
 .mod-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
 .mod-heading span{font-size:11px;letter-spacing:1.4px;color:#70847f;font-weight:600}
@@ -37,7 +37,7 @@
 .manager-order-documents .portal-panel-heading h3{font-size:14px;line-height:1.5;min-height:42px;margin:0}
 .manager-order-documents .portal-panel-heading p{display:none}
 .manager-order-documents .flow-document-card p{font-size:13px;color:#637b73}
-.manager-order-documents button:not(.ant-btn){padding:8px 12px;border:1px solid #cddfd8;border-radius:8px;background:#fff;color:#245d4d;cursor:pointer;font:inherit;font-size:13px}
+.manager-order-documents button:not(.hr-btn){padding:8px 12px;border:1px solid #cddfd8;border-radius:8px;background:#fff;color:#245d4d;cursor:pointer;font:inherit;font-size:13px}
 .manager-order-documents button:disabled{opacity:.5;cursor:not-allowed}
 .manager-order-documents .status-chip{padding:4px 8px;border-radius:6px;background:#edf2f0;font-size:12px}
 .manager-order-documents .status-chip[data-status=VALID]{background:#e4f3eb;color:#23724e}

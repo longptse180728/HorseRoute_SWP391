@@ -1,4 +1,4 @@
-.psm-modal .ant-modal-content {
+.psm-modal .hr-modal-content {
   border-radius: 14px;
   overflow: hidden;
   padding: 0;
@@ -49,16 +49,16 @@
   background: #ffffff;
 }
 
-.psm-tabs .ant-tabs-nav {
+.psm-tabs .hr-tabs-nav {
   margin-bottom: 16px;
 }
 
-.psm-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+.psm-tabs .hr-tabs-tab.hr-tabs-tab-active .hr-tabs-tab-btn {
   color: #b45309 !important;
   font-weight: 700;
 }
 
-.psm-tabs .ant-tabs-ink-bar {
+.psm-tabs .hr-tabs-ink-bar {
   background: #ffb91e !important;
 }
 

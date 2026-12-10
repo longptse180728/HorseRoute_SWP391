@@ -3,7 +3,7 @@ import { INCIDENT_SEVERITY_META, INCIDENT_SUB_TYPES, type DamageTarget, type ILe
 import type { NextAction } from '../tracking.format';
 import { headingLeg, isStopped, tripPhase } from './trip-phase';
 
-// antd preset colors: every status and action has its own color so the driver reads state at a glance.
+// Semantic preset colors: every status and action has its own color so the driver reads state at a glance.
 export const ORDER_TAG: Record<string, { label: string; color: string }> = {
   READY: { label: 'Sẵn sàng khởi hành', color: 'blue' },
   IN_TRANSIT: { label: 'Đang di chuyển', color: 'gold' },

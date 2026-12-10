@@ -16,8 +16,8 @@
 .customer .cj .cj-estimate .be-continue { background:#23483d; border-color:#23483d; color:#fff; min-height:42px; border-radius:6px; box-shadow:none; }
 .customer .cj .cj-estimate .be-continue:hover { background:#084f47; border-color:#084f47; }
 .customer .cj .cj-estimate .be-continue:disabled { background:#e9eeec; border-color:#dce5e1; color:#82948d; }
-.customer .cj .cj-estimate > .ant-btn-dangerous { min-height:38px; border-radius:6px; }
-.customer .cj .cj-estimate .ant-alert { font-size:12px; border-radius:6px; }
+.customer .cj .cj-estimate > .hr-btn-dangerous { min-height:38px; border-radius:6px; }
+.customer .cj .cj-estimate .hr-alert { font-size:12px; border-radius:6px; }
 @media(min-width:901px) {
   .customer .cj .cj-panel.cj-estimate { position:sticky; top:20px; align-self:start; max-height:calc(100dvh - 40px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:#becfc8 transparent; }
 }
@@ -35,7 +35,7 @@
 .customer .cj .cj-estimate dl > div { padding:3px 0; }
 .customer .cj .cj-estimate .cj-total { margin-top:10px; padding:10px; }
 .customer .cj .cj-estimate .cj-total strong { font-size:21px; }
-.customer .cj .cj-estimate > .ant-btn { margin-top:8px; min-height:34px; padding:6px 12px; }
+.customer .cj .cj-estimate > .hr-btn { margin-top:8px; min-height:34px; padding:6px 12px; }
 @media(min-width:901px) and (max-height:750px) {
   .customer .cj .cj-panel.cj-estimate { padding:12px 14px; }
   .customer .cj .cj-estimate .be-heading { padding-bottom:8px; margin-bottom:8px; }
@@ -47,4 +47,4 @@
 @media(max-width:900px) {
   .customer .cj .cj-panel.cj-estimate { position:static; max-height:none; }
 }
-.be-distance { display:flex; flex-direction:column; gap:6px; margin:12px 0; padding:10px 12px; border:1px solid #dce7e2; border-radius:6px; background:#f7faf8; }.be-distance>span { font-size:11px; color:#647985; }.be-distance>strong { font-size:16px; color:#23483d; }.be-distance>small { font-size:10px; line-height:1.5; color:#647985; }.be-distance .ant-btn { align-self:flex-start; padding:0; }
+.be-distance { display:flex; flex-direction:column; gap:6px; margin:12px 0; padding:10px 12px; border:1px solid #dce7e2; border-radius:6px; background:#f7faf8; }.be-distance>span { font-size:11px; color:#647985; }.be-distance>strong { font-size:16px; color:#23483d; }.be-distance>small { font-size:10px; line-height:1.5; color:#647985; }.be-distance .hr-btn { align-self:flex-start; padding:0; }

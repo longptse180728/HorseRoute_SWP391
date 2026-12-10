@@ -1,4 +1,4 @@
-import { CheckOutlined } from '@ant-design/icons';
+import { CheckIcon } from '../../../components/ui/icons';
 import type { IncidentSeverity } from '@my-project/shared';
 import { SEVERITIES, severityVars } from './driver-ui';
 
@@ -18,7 +18,7 @@ export default function SeverityPicker({ value, onChange, disabled, invalid }: {
             className="drv-severity-card" style={severityVars(item.value)} onClick={() => onChange(item.value)}>
             <span className="drv-severity-head">
               <strong>{item.label}</strong>
-              <span className="drv-severity-check" aria-hidden="true">{checked && <CheckOutlined />}</span>
+              <span className="drv-severity-check" aria-hidden="true">{checked && <CheckIcon />}</span>
             </span>
             <span className="drv-severity-hint">{item.hint}</span>
           </button>

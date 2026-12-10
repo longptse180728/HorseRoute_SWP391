@@ -1,7 +1,7 @@
 // Danh sách cảnh báo điều phối CHƯA đóng (lấy từ hàng đợi cảnh báo: /alerts + socket), mở từ "+N cảnh báo khác".
 // Không phụ thuộc bảng thông báo nên đủ N cảnh báo, kể cả cảnh báo gửi trước khi tài xế đăng nhập.
-import { Button, Tag } from 'antd';
-import { CloseOutlined } from '@ant-design/icons';
+import { Button, Tag } from '../../../components/ui';
+import { CloseIcon } from '../../../components/ui/icons';
 import { ALERT_LABEL, formatDateTime } from '../tracking.format';
 import { ALERT_COLOR } from './driver-ui';
 import type { AlertLike } from './useAlertToasts';
@@ -19,7 +19,7 @@ export function OpenAlertsList({ alerts, onClose }: { alerts: AlertLike[]; onClo
                 <span className="drv-alert-text">{alert.content}</span>
                 <small>{formatDateTime(alert.sentAt)} · {alert.sentByName}</small>
               </div>
-              <Button type="text" size="small" shape="circle" icon={<CloseOutlined />} aria-label={`Đóng cảnh báo: ${alert.content}`} onClick={() => onClose(alert.id)} />
+              <Button type="text" size="small" shape="circle" icon={<CloseIcon />} aria-label={`Đóng cảnh báo: ${alert.content}`} onClick={() => onClose(alert.id)} />
             </li>
           ))}
         </ul>

@@ -24,25 +24,21 @@
 .maplibregl-marker:active .trackmap-pin { cursor: grabbing; }
 
 /* Bản đồ lộ trình màn tài xế (Figma D1/D1b) */
-.drm-stop { position: relative; display: block; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #14606a; box-shadow: 0 1px 4px rgb(13 42 46 / 30%); }
-.drm-stop.is-start, .drm-stop.is-end { width: 20px; height: 20px; border: 3px solid var(--drs-navy, #0b3b42); }
-.drm-stop.is-start { background: var(--drs-gold, #f4b942); }
+.drm-stop { position: relative; display: block; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #193e32; box-shadow: 0 1px 4px rgb(13 42 46 / 30%); }
+.drm-stop.is-start, .drm-stop.is-end { width: 20px; height: 20px; border: 3px solid var(--drs-navy, #23483d); }
+.drm-stop.is-start { background: var(--drs-gold, #815d3b); }
 .drm-stop.is-end { background: var(--drs-map-end, #16a34a); }
 .drm-label { position: absolute; left: 26px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 6px 10px; border-radius: 10px; background: #fff;
   color: #0d2a2e; font-size: 12px; font-weight: 700; box-shadow: 0 10px 22px rgb(18 56 43 / 16%); pointer-events: none; }
 .drm-label.is-left { left: auto; right: 26px; }
 .drm-vehicle-marker { z-index: 5; } /* luôn trên nhãn điểm gửi/nhận (các Marker khác) và không bị chữ địa danh của bản đồ lọt qua */
-.drm-vehicle { display: block; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; background: #0b3b42 center / 18px no-repeat
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h11v9H3zM14 9h4l3 3v3h-7z'/%3E%3Ccircle cx='7' cy='17' r='2'/%3E%3Ccircle cx='17' cy='17' r='2'/%3E%3C/svg%3E");
-  box-shadow: 0 0 0 2px rgb(11 59 66 / 25%), 0 4px 12px rgb(11 59 66 / 40%); }
-/* Vị trí ước tính: màu nhạt hơn nhưng ĐẶC (không dùng opacity, nếu không chữ của bản đồ lọt qua và lẫn vào marker) */
-.drm-vehicle.is-estimated { background-color: #7fa3a8; border-style: dashed; }
-
-/* Dẫn đường: xe là mũi tên xanh trong vòng trắng (kiểu Google Maps), xoay theo hướng đi; nút "Về giữa" khi người dùng kéo bản đồ. */
-.drm-vehicle.is-nav { width: 52px; height: 52px; border: 0; background: #fff center / 26px no-repeat
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 20 21 12 16.5 4 21z' fill='%231a73e8'/%3E%3C/svg%3E");
-  box-shadow: 0 2px 10px rgb(0 0 0 / 30%); }
-.drm-vehicle.is-nav.is-estimated { background-color: #eef3f4; border: 0; }
+/* Isometric truck marker: the map rotates the whole marker along the route. */
+.drm-vehicle.drm-truck-3d { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.drm-truck-3d svg { display: block; width: 46px; height: 46px; overflow: visible; filter: drop-shadow(0 2px 2px rgb(11 35 29 / 35%)); }
+.drm-vehicle.drm-truck-3d.is-estimated { filter: saturate(.7); }
+/* In navigation the isometric truck grows slightly while the camera follows. */
+.drm-vehicle.drm-truck-3d.is-nav { width: 58px; height: 58px; border: 0; background: transparent; }
+.drm-vehicle.drm-truck-3d.is-nav svg { width: 56px; height: 56px; }
 .drm-recenter { position: absolute; left: 16px; bottom: 104px; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px;
   border: 0; border-radius: 999px; background: #fff; color: #1a73e8; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 10px rgb(0 0 0 / 25%); }
 .drm-recenter-arrow { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 16px solid currentColor; }
@@ -51,7 +47,11 @@
 .crm-stop { display: block; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #0c3e47; }
 .crm-stop.is-start { width: 16px; height: 16px; background: #0c3e47; border: 3px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 30%); }
 .crm-stop.is-end { width: 18px; height: 18px; background: #e5ad2c; border: 3px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 30%); }
-.drm-vehicle.crm-truck { width: 32px; height: 32px; background-size: 16px; }
+.drm-vehicle.drm-truck-3d.crm-truck { width: 42px; height: 42px; }
+.drm-vehicle.drm-truck-3d.crm-truck svg { width: 42px; height: 42px; }
+.drm-vehicle.drm-truck-3d.is-running svg { animation: drm-truck-roll .8s ease-in-out infinite alternate; }
+@keyframes drm-truck-roll { to { translate: 0 -1.5px; } }
+@media (prefers-reduced-motion: reduce) { .drm-vehicle.drm-truck-3d.is-running svg { animation: none; } }
 
 /* Mục 6: điểm đến tiếp theo của tài xế nổi bật hơn các điểm khác. */
 .drm-stop.is-next { width: 26px; height: 26px; background: var(--drs-gold, #f4b942); border: 4px solid var(--drs-navy, #0b3b42); box-shadow: 0 0 0 6px rgb(244 185 66 / 35%), 0 2px 8px rgb(13 42 46 / 40%); z-index: 3; }

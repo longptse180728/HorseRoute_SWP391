@@ -1,5 +1,5 @@
 import { forwardRef, type ReactNode } from 'react';
-import { Badge, type BadgeProps } from 'antd';
+import { Badge, type BadgeProps } from '../../components/ui';
 import './notification-count-badge.css';
 
 type Props = Omit<BadgeProps, 'count' | 'children' | 'color' | 'overflowCount' | 'size' | 'offset' | 'className'> & {

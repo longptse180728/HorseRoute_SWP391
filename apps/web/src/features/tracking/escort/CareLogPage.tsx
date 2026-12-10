@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import PageLoader from '../../../components/ui/PageLoader';
-import { Alert, Button } from 'antd';
+import { Alert, Button } from '../../../components/ui';
 import type { ICareActivity, IDriverTripDetail, IDriverTripSummary } from '@my-project/shared';
 import type { RealtimeHorseReportViewed } from '../driver/useDriverRealtime';
 import { useDriverNotice } from '../driver/DriverNotices';

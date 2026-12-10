@@ -1,4 +1,4 @@
-import { Button, Result } from 'antd';
+import { Button, Result } from '../../components/ui';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 
 /** Còn phiên đăng nhập nhưng chưa tải được tài khoản (máy chủ bận, mất mạng): cho thử lại, không đá về màn đăng nhập. */

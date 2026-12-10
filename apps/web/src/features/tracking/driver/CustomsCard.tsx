@@ -1,5 +1,5 @@
-import { Alert } from 'antd';
-import { FileProtectOutlined } from '@ant-design/icons';
+import { Alert } from '../../../components/ui';
+import { FileProtectIcon } from '../../../components/ui/icons';
 import type { ICustomsInfo, ITripHorse } from '@my-project/shared';
 
 /**
@@ -13,7 +13,7 @@ export default function CustomsCard({ customs, horses }: { customs: ICustomsInfo
   );
   return (
     <section className="drv-card drv-customs" aria-label="Giấy tờ thông quan">
-      <h3 className="drv-card-title"><FileProtectOutlined /> Giấy tờ thông quan</h3>
+      <h3 className="drv-card-title"><FileProtectIcon /> Giấy tờ thông quan</h3>
       {row('Số tờ khai hải quan', customs.customsCode, 'Chưa có, hỏi điều phối trước khi tới cửa khẩu')}
       {row('Giấy phép nhập khẩu', customs.importPermit, 'Chưa có')}
       {row('Cửa khẩu dự kiến', customs.border, 'Theo lộ trình')}

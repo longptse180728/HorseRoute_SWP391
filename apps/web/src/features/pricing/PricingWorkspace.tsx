@@ -1,7 +1,7 @@
 import { DateInput } from '../../components/DateInput';
 import {useFeedback} from '../../components/useFeedback';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Button, Modal, Tag } from 'antd';
+import { Alert, Button, Modal, Tag } from '../../components/ui';
 import { isAxiosError } from 'axios';
 import type { PricingConfig, PricingVersion } from '@my-project/shared';
 import { api } from '../../lib/axios';
@@ -50,7 +50,7 @@ export default function PricingWorkspace({onLeaveGuardChange}:{onLeaveGuardChang
    <h3>Bảo hiểm động vật sống</h3><p className="pricing-help">Phí cố định theo giống / ngựa / chuyến. Không phải tỷ lệ phần trăm giá trị ngựa.</p><div className="pricing-fees">{insurance.map(([key,label])=><label key={key}>{label}<small>đ / ngựa / chuyến</small>{number(config.insurance[key],`Bảo hiểm ${label}`,value=>{setConfig({...config,insurance:{...config.insurance,[key]:value}});setDirty(true);})}</label>)}</div>
    <h3>Điều kiện báo giá</h3><div className="pricing-fees"><label>Tỷ lệ đặt cọc<small>% tổng báo giá</small>{number(config.depositPercent,'Tỷ lệ đặt cọc',value=>{setConfig({...config,depositPercent:value});setDirty(true);},100)}</label><label>Hiệu lực báo giá<small>giờ kể từ khi phát hành</small>{number(config.quoteValidityHours,'Hiệu lực báo giá',value=>{setConfig({...config,quoteValidityHours:value});setDirty(true);},168)}</label></div>
    <p className="pricing-help">Tạo bởi: {selected.createdByName||'Hệ thống'} · Áp dụng bởi: {selected.publishedByName||'Hệ thống'} · Cập nhật {date(selected.updatedAt)} · Lần lưu {selected.revision}</p>
-   {draft&&<div className="pricing-actions"><span>{dirty?'Có thay đổi chưa lưu':'Bản nháp đã lưu'}</span><Button loading={busy} disabled={!dirty} onClick={()=>void save()}>Lưu bản nháp</Button><Button type="primary" disabled={busy||dirty} onClick={()=>{setEffective('');setPublishOpen(true);}}>Áp dụng bảng giá</Button></div>}
+   {draft&&<div className="pricing-actions"><span>{dirty?'Có thay đổi chưa lưu':'Bản nháp đã lưu'}</span><div className="hr-action-group"><Button loading={busy} disabled={!dirty} onClick={()=>void save()}>Lưu bản nháp</Button><Button type="primary" disabled={busy||dirty} onClick={()=>{setEffective('');setPublishOpen(true);}}>Áp dụng bảng giá</Button></div></div>}
   </section>}
   <Modal title="Áp dụng phiên bản bảng giá" open={publishOpen} confirmLoading={busy} onCancel={()=>!busy&&setPublishOpen(false)} onOk={()=>void publish()} okText="Xác nhận áp dụng" cancelText="Quay lại"><p>Phiên bản #{selected?.id} sẽ cập nhật bảng giá trên Landing Page và dùng cho các dự toán mới từ thời điểm hiệu lực. Lịch sử các phiên bản trước được giữ nguyên.</p><label className="pricing-publish-time">Ngày giờ hiệu lực<DateInput aria-label="Ngày giờ hiệu lực" type="datetime-local" value={effective} onChange={e=>setEffective(e.target.value)}/></label><p>Để trống để áp dụng ngay. Ngày giờ được nhập theo múi giờ trên thiết bị ({Intl.DateTimeFormat().resolvedOptions().timeZone}).</p>{error&&<Alert type="error" title={error}/>}</Modal>
  </div>;

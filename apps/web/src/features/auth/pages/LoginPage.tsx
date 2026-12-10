@@ -4,14 +4,14 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isAxiosError } from 'axios';
-import { Alert } from 'antd';
-import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
+import { Alert } from '../../../components/ui/Alert';
+import { Button } from '../../../components/ui/Button';
+import { TextField } from '../../../components/ui/TextField';
+import { ArrowLeft, ArrowRight, Check, GlobeHemisphereEast, LockKey, Moon, ShieldCheck, Sun, Truck } from '@phosphor-icons/react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { login, needsVerification, register as registerApi, type LoginResponse } from '../../users/api/users.api';
 import { ForgotPasswordDialog, VerifyEmailDialog } from './EmailCodeDialogs';
-import PublicSymbols from '../../home/PublicSymbols';
-import '../../home/landing-page.css';
 import './auth-page.css';
 
 type Mode = 'login' | 'register' | 'staff';
@@ -51,8 +51,6 @@ function AuthForm({ mode }: { mode: Mode }) {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => { try { return localStorage.getItem('hr-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
   const [language, setLanguage] = useState<'vi' | 'en'>(() => { try { return localStorage.getItem('hr-lang') === 'en' ? 'en' : 'vi'; } catch { return 'vi'; } });
   const t = (vi: string, en: string) => language === 'vi' ? vi : en;
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const [confirmVisible, setConfirmVisible] = useState(false);
   const [dialog, setDialog] = useState<'password' | null>(null);
   const [verify, setVerify] = useState<{ email: string; sent: boolean } | null>(null);
   const [notice, setNotice] = useState('');
@@ -97,46 +95,94 @@ function AuthForm({ mode }: { mode: Mode }) {
       } else setError('Chưa thể kết nối. Vui lòng thử lại.');
     }
   });
-  const field = (name: 'email' | 'fullName' | 'phone' | 'address' | 'organizationName', label: string, type = 'text', autoComplete?: string, maxLength = 100) => <><div className="fld"><input {...register(name)} id={name} placeholder=" " type={type} autoComplete={autoComplete} maxLength={maxLength} disabled={busy} aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `${name}-error` : undefined}/><label htmlFor={name}>{label}</label></div>{errors[name] && <span className="field-error" id={`${name}-error`}>{errors[name]?.message}</span>}</>;
+  const field = (name: 'email' | 'fullName' | 'phone' | 'address' | 'organizationName', label: string, type = 'text', autoComplete?: string, maxLength = 100) =>
+    <TextField {...register(name)} id={name} label={label} type={type} autoComplete={autoComplete} maxLength={maxLength}
+      disabled={busy} error={errors[name]?.message} placeholder={name === 'email' ? 'ban@example.com' : undefined} />;
   const passwordField = (confirm = false) => {
     const name = confirm ? 'confirmPassword' : 'password';
-    const visible = confirm ? confirmVisible : passwordVisible;
-    return <><div className="fld"><input {...register(name)} id={name} placeholder=" " type={visible ? 'text' : 'password'} autoComplete={isRegister ? 'new-password' : 'current-password'} maxLength={72} disabled={busy} aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `${name}-error` : undefined}/><label htmlFor={name}>{confirm ? t('Nhập lại mật khẩu', 'Confirm password') : t('Mật khẩu', 'Password')}</label><button type="button" className="eye" disabled={busy} aria-label={visible ? t('Ẩn mật khẩu','Hide password') : t('Hiện mật khẩu','Show password')} aria-pressed={visible} onClick={() => confirm ? setConfirmVisible(!visible) : setPasswordVisible(!visible)}>{visible ? <EyeInvisibleOutlined /> : <EyeOutlined />}</button></div>{errors[name] && <span className="field-error" id={`${name}-error`}>{errors[name]?.message}</span>}</>;
+    return <TextField {...register(name)} id={name} label={confirm ? t('Nhập lại mật khẩu', 'Confirm password') : t('Mật khẩu', 'Password')}
+      passwordToggle visibilityLabels={{ show: t('Hiện mật khẩu', 'Show password'), hide: t('Ẩn mật khẩu', 'Hide password') }}
+      autoComplete={isRegister ? 'new-password' : 'current-password'} maxLength={72} disabled={busy} error={errors[name]?.message}
+      hint={isRegister && !confirm ? t('Ít nhất 8 ký tự, tối đa 72 byte UTF-8.', 'At least 8 characters, up to 72 UTF-8 bytes.') : undefined} />;
   };
   const strength = password ? Math.max(1, Number(password.length >= 8) + Number(/[a-z]/.test(password) && /[A-Z]/.test(password)) + Number(/\d/.test(password)) + Number(/[^\w\s]/.test(password))) : 0;
-  const colors = ['#d6455d', '#e0a030', '#57c4c4', '#a86a00'];
   const changeTheme = () => { const next = theme === 'light' ? 'dark' : 'light'; setTheme(next); try { localStorage.setItem('hr-theme', next); } catch {} };
   const changeLanguage = (next: 'vi' | 'en') => { setLanguage(next); try { localStorage.setItem('hr-lang', next); } catch {} };
   const query = params.get('order') ? `?order=${encodeURIComponent(params.get('order')!)}` : '';
-  return <main className={`v7-public ${theme === 'dark' ? 'dk' : ''}`} data-theme={theme} lang={language}>
-    <PublicSymbols />
-    <div id="auth"><div className="ag">
-      <aside className="ap"><Link className="logo" to="/"><BrandLogo />HorseRoute</Link>
-        <svg className="big" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190" fill="none" stroke="#ffffff22" strokeWidth="2"/><circle cx="200" cy="200" r="140" fill="none" stroke="#ffffff22" strokeWidth="2" strokeDasharray="6 10"/><circle cx="200" cy="200" r="90" fill="#ffffff12"/><use href="#hs" x="120" y="120" width="160" height="160" color="#f4b942"/></svg>
-        <h2>{staff ? t('Cùng phối hợp, vững từng chặng đường.','Working together, every step of the way.') : t('Chuyến đi của ngựa, bạn luôn nắm trong tay.',"Your horses’ journey, always in your hands.")}</h2>
-        <ul>{(staff ? [t('Quản lý công việc theo vai trò','Manage work by role'),t('Kết nối hồ sơ và lịch trình','Connect records and schedules'),t('Cập nhật trên cùng một hệ thống','Stay connected in one system')] : [t('Theo dõi xe trên bản đồ theo thời gian thực','Follow your truck on the map'),t('Xem tiến độ từng giấy tờ kiểm dịch','See progress on quarantine documents'),t('Báo giá rõ ràng trước chuyến đi','Clear quotes before departure')]).map(text => <li key={text}>{text}</li>)}</ul>
-      </aside>
-      <section className="af"><div className="atop"><Link className="back" to="/">{t('← Về trang chủ','← Back to home')}</Link><div className="tools"><div className="ctl"><div className="lg2" role="radiogroup" aria-label={t('Ngôn ngữ','Language')}><button type="button" role="radio" aria-checked={language === 'vi'} onClick={() => changeLanguage('vi')}>VI</button><button type="button" role="radio" aria-checked={language === 'en'} onClick={() => changeLanguage('en')}>EN</button></div><span className="dv"/><button type="button" className="tg" aria-label={t('Đổi giao diện sáng tối','Toggle light and dark theme')} aria-pressed={theme === 'dark'} onClick={changeTheme}><span className="tk"><svg className="i-s"><use href="#i-sun"/></svg><svg className="i-m"><use href="#i-moon"/></svg></span></button></div></div></div>
-        <div className="acard">
-          {!staff && <div className="seg" role="tablist" aria-label={t('Tài khoản khách hàng','Customer account')}><Link role="tab" aria-selected={!isRegister} to={`/login${query}`}>{t('Đăng nhập','Log in')}</Link><Link role="tab" aria-selected={isRegister} to={`/register${query}`}>{t('Đăng ký','Sign up')}</Link></div>}
-          <form id={isRegister ? 'fr' : 'fl'} onSubmit={submit} noValidate aria-busy={busy}>
-            <h1>{isRegister ? t('Tạo tài khoản mới','Create a new account') : staff ? t('Đăng nhập nhân viên','Staff login') : t('Chào mừng trở lại','Welcome back')}</h1>
-            <p className="sub2">{isRegister ? t('Chỉ mất một phút để bắt đầu đặt chuyến.','It takes a minute to start booking trips.') : t('Đăng nhập bằng email và mật khẩu của tài khoản.','Log in with your account email and password.')}</p>
-            {(error || syncError) && <Alert type="error" showIcon title={error || syncError} style={{ marginBottom: 18 }}/>}
-            {notice && !error && <Alert type="success" showIcon title={notice} style={{ marginBottom: 18 }}/>}
-            {isRegister && field('fullName',t('Họ và tên','Full name'),'text','name')}
-            {isRegister ? <div className="two"><div>{field('email','Email','email','email')}</div><div>{field('phone',t('Số điện thoại','Phone number'),'tel','tel',16)}</div></div> : field('email','Email','email','email')}
-            {isRegister && <><div className="fld"><select id="customerType" {...register('customerType')} disabled={busy}><option value="INDIVIDUAL">{t('Cá nhân','Individual')}</option><option value="CLUB">{t('Câu lạc bộ, trại ngựa','Club or stud farm')}</option></select><label className="up" htmlFor="customerType">{t('Loại tài khoản','Account type')}</label></div>{customerType === 'CLUB' && field('organizationName',t('Tên câu lạc bộ / tổ chức','Club / organization name'),'text','organization',150)}{field('address',t('Địa chỉ','Address'),'text','street-address',255)}</>}
-            {passwordField()}
-            {isRegister && <><div className="str" aria-label={t('Độ mạnh mật khẩu','Password strength')}>{[0,1,2,3].map(i => <i key={i} style={{background:i < strength ? colors[strength - 1] : undefined}}/>)}<small>{['',t('Yếu','Weak'),t('Trung bình','Fair'),t('Khá','Good'),t('Mạnh','Strong')][strength]}</small></div>{passwordField(true)}<label className="ck" style={{marginBottom:16}}><input type="checkbox" {...register('acceptTerms')} disabled={busy} aria-invalid={!!errors.acceptTerms}/>{t('Tôi đồng ý với điều khoản sử dụng','I agree to the terms of use')}</label>{errors.acceptTerms && <span className="field-error">{errors.acceptTerms.message}</span>}</>}
-            {!isRegister && <div className="rowx"><label className="ck"><input type="checkbox" checked={remember} disabled={busy} onChange={e => setRemember(e.target.checked)}/>{t('Ghi nhớ đăng nhập','Remember me')}</label><button className="forgot-link" type="button" onClick={() => setDialog('password')}>{t('Quên mật khẩu?','Forgot password?')}</button></div>}
-            <button className="btn dk full" type="submit" disabled={busy}>{busy ? t('Đang xử lý…','Please wait…') : isRegister ? t('Tạo tài khoản','Create account') : t('Đăng nhập','Log in')}</button>
-            <p className="sw2">{isRegister ? <>{t('Đã có tài khoản?','Already have an account?')} <Link to={`/login${query}`}>{t('Đăng nhập','Log in')}</Link></> : staff ? <Link to="/login">{t('Đăng nhập khách hàng','Customer login')}</Link> : <>{t('Chưa có tài khoản?','No account yet?')} <Link to={`/register${query}`}>{t('Đăng ký ngay','Sign up now')}</Link></>}</p>
-          </form>
-          {!staff && <Link className="staff-entry" to="/staff/login">{t('Dành cho nhân viên →','Staff login →')}</Link>}
+  const benefits = staff
+    ? [t('Công việc rõ ràng theo từng vai trò', 'A clear workspace for every role'), t('Hồ sơ, lịch trình và đội xe luôn kết nối', 'Connected records, schedules and fleet'), t('Cập nhật xuyên suốt hành trình', 'Stay connected throughout the journey')]
+    : [t('Báo giá rõ ràng trước mỗi chuyến đi', 'Clear quotes before every journey'), t('Hồ sơ kiểm dịch trong cùng một nơi', 'Health and customs records in one place'), t('Theo dõi hành trình theo thời gian thực', 'Follow the journey in real time')];
+  return <main className={`hr-auth hr-theme${isRegister ? ' hr-auth--register' : ''}`} data-theme={theme} lang={language}>
+    <aside className="hr-auth__story" aria-label={t('Về HorseRoute', 'About HorseRoute')}>
+      <Link className="hr-auth__brand" to="/"><BrandLogo size={40} /><span>HorseRoute<small>EQUINE TRANSPORT</small></span></Link>
+      <div className="hr-auth__story-content">
+        <span className="hr-auth__eyebrow"><span />{t('AN TÂM TRÊN MỌI HÀNH TRÌNH', 'CARE IN EVERY JOURNEY')}</span>
+        <h2>{staff ? t('Cùng phối hợp.\nVững từng chặng đường.', 'Working together.\nEvery step of the way.') : t('Mỗi hành trình,\nmột lời cam kết.', 'Every journey,\na promise of care.')}</h2>
+        <p>{t('Sự chăm sóc tận tâm cho ngựa. Sự an tâm trọn vẹn cho bạn.', 'Thoughtful care for your horses. Peace of mind for you.')}</p>
+        <ul>{benefits.map(text => <li key={text}><Check size={17} weight="bold" aria-hidden="true" />{text}</li>)}</ul>
+      </div>
+      <div className="hr-auth__story-footer"><GlobeHemisphereEast size={19} aria-hidden="true" /><span>{t('Kết nối hành trình trong nước & quốc tế', 'Domestic & cross-border journeys')}</span><span className="hr-auth__story-rule" /></div>
+    </aside>
+    <section className="hr-auth__panel" aria-label={t('Tài khoản HorseRoute', 'HorseRoute account')}>
+      <header className="hr-auth__topbar">
+        <Link className="hr-auth__back" to="/"><ArrowLeft size={17} aria-hidden="true" />{t('Trang chủ', 'Home')}</Link>
+        <div className="hr-auth__tools">
+          <div className="hr-auth__languages" role="group" aria-label={t('Ngôn ngữ', 'Language')}>
+            <button type="button" aria-pressed={language === 'vi'} onClick={() => changeLanguage('vi')}>VI</button>
+            <button type="button" aria-pressed={language === 'en'} onClick={() => changeLanguage('en')}>EN</button>
+          </div>
+          <button type="button" className="hr-icon-button" aria-label={t('Đổi giao diện sáng tối', 'Toggle light and dark theme')} aria-pressed={theme === 'dark'} onClick={changeTheme}>
+            {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
+          </button>
         </div>
-      </section>
-    </div></div>
+      </header>
+      <div className="hr-auth__form-wrap">
+        <Link className="hr-auth__mobile-brand" to="/"><BrandLogo size={36} />HorseRoute</Link>
+        <div className="hr-auth__intro">
+          <span className="hr-auth__section-label">{staff ? t('KHÔNG GIAN NHÂN VIÊN', 'STAFF WORKSPACE') : isRegister ? t('BẮT ĐẦU CÙNG HORSEROUTE', 'JOIN HORSEROUTE') : t('CHÀO MỪNG ĐẾN HORSEROUTE', 'WELCOME TO HORSEROUTE')}</span>
+          <h1>{isRegister ? t('Một khởi đầu an tâm.', 'A reassuring start.') : staff ? t('Sẵn sàng cho ngày mới.', 'Ready for a new day.') : t('Chào mừng trở lại.', 'Welcome back.')}</h1>
+          <p>{isRegister ? t('Tạo tài khoản để đặt chuyến và chăm lo cho từng hành trình của ngựa.', 'Create an account to book and follow every journey.') : t('Đăng nhập để tiếp tục hành trình của bạn.', 'Log in to continue your journey.')}</p>
+        </div>
+        {!staff && <nav className="hr-auth__tabs" aria-label={t('Tài khoản khách hàng', 'Customer account')}>
+          <Link aria-current={!isRegister ? 'page' : undefined} to={`/login${query}`}>{t('Đăng nhập', 'Log in')}</Link>
+          <Link aria-current={isRegister ? 'page' : undefined} to={`/register${query}`}>{t('Tạo tài khoản', 'Create account')}</Link>
+        </nav>}
+        <form className="hr-auth__form" onSubmit={submit} noValidate aria-busy={busy}>
+          {(error || syncError) && <Alert variant="error">{error || syncError}</Alert>}
+          {notice && !error && <Alert variant="success">{notice}</Alert>}
+          {isRegister && field('fullName', t('Họ và tên', 'Full name'), 'text', 'name')}
+          {isRegister ? <div className="hr-auth__columns">{field('email', 'Email', 'email', 'email')}{field('phone', t('Số điện thoại', 'Phone number'), 'tel', 'tel', 16)}</div> : field('email', 'Email', 'email', 'email')}
+          {isRegister && <>
+            <div className="hr-field"><label className="hr-field__label" htmlFor="customerType">{t('Loại tài khoản', 'Account type')}</label>
+              <select className="hr-input" id="customerType" {...register('customerType')} disabled={busy}>
+                <option value="INDIVIDUAL">{t('Cá nhân', 'Individual')}</option><option value="CLUB">{t('Câu lạc bộ, trại ngựa', 'Club or stud farm')}</option>
+              </select>
+            </div>
+            {customerType === 'CLUB' && field('organizationName', t('Tên câu lạc bộ / tổ chức', 'Club / organization name'), 'text', 'organization', 150)}
+            {field('address', t('Địa chỉ', 'Address'), 'text', 'street-address', 255)}
+          </>}
+          {passwordField()}
+          {isRegister && <>
+            <div className="hr-auth__strength" data-strength={strength} aria-label={t('Độ mạnh mật khẩu', 'Password strength')}>
+              <span aria-hidden="true">{[0, 1, 2, 3].map(i => <i key={i} data-filled={i < strength} />)}</span>
+              <small>{[t('Chưa nhập', 'Not entered'), t('Yếu', 'Weak'), t('Trung bình', 'Fair'), t('Khá', 'Good'), t('Mạnh', 'Strong')][strength]}</small>
+            </div>
+            {passwordField(true)}
+            <div><label className="hr-auth__checkbox"><input type="checkbox" {...register('acceptTerms')} disabled={busy} aria-invalid={!!errors.acceptTerms} aria-describedby={errors.acceptTerms ? 'terms-error' : undefined} />{t('Tôi đồng ý với điều khoản sử dụng', 'I agree to the terms of use')}</label>
+              {errors.acceptTerms && <p className="hr-field__error" id="terms-error" role="alert">{errors.acceptTerms.message}</p>}
+            </div>
+          </>}
+          {!isRegister && <div className="hr-auth__options">
+            <label className="hr-auth__checkbox"><input type="checkbox" checked={remember} disabled={busy} onChange={e => setRemember(e.target.checked)} />{t('Ghi nhớ đăng nhập', 'Remember me')}</label>
+            <button className="hr-auth__text-button" type="button" disabled={busy} onClick={() => setDialog('password')}>{t('Quên mật khẩu?', 'Forgot password?')}</button>
+          </div>}
+          <Button variant="primary" className="hr-auth__submit" type="submit" fullWidth loading={busy}>{busy ? t('Đang xử lý…', 'Please wait…') : isRegister ? t('Tạo tài khoản', 'Create account') : t('Đăng nhập', 'Log in')}{!busy && <ArrowRight size={18} aria-hidden="true" />}</Button>
+        </form>
+        <p className="hr-auth__switch">{isRegister ? <>{t('Đã có tài khoản?', 'Already have an account?')} <Link to={`/login${query}`}>{t('Đăng nhập', 'Log in')}</Link></> : staff ? <Link to="/login">{t('Đăng nhập khách hàng', 'Customer login')}</Link> : <>{t('Chưa có tài khoản?', 'No account yet?')} <Link to={`/register${query}`}>{t('Đăng ký ngay', 'Sign up now')}</Link></>}</p>
+        <div className="hr-auth__assurance"><ShieldCheck size={22} aria-hidden="true" /><p><strong>{t('Đồng hành bằng sự tận tâm', 'Care you can count on')}</strong><span>{t('Thông tin và hành trình được quản lý trong cùng một tài khoản.', 'Your details and journeys, together in one account.')}</span></p></div>
+      </div>
+      <footer className="hr-auth__footer"><span><LockKey size={14} aria-hidden="true" />HorseRoute</span>{!staff && <Link to="/staff/login"><Truck size={16} aria-hidden="true" />{t('Dành cho nhân viên', 'Staff workspace')}<ArrowRight size={14} aria-hidden="true" /></Link>}</footer>
+    </section>
     {dialog === 'password' && <ForgotPasswordDialog initialEmail={getValues('email')} onClose={done => { setDialog(null); if (done) { setError(''); setNotice(done); } }} />}
     {verify && <VerifyEmailDialog email={verify.email} sent={verify.sent} onClose={() => setVerify(null)} onVerified={session => { setVerify(null); finish(session, true); }} />}
   </main>;

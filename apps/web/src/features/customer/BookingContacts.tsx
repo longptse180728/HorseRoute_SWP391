@@ -1,11 +1,12 @@
+import { useFeedback } from '../../components/useFeedback';
 import { DateInput } from '../../components/DateInput';
 import ValidatedField from '../../components/ValidatedField';
-import { App, Button, Select } from 'antd';
+import { Button, Select } from '../../components/ui';
 import { useState } from 'react';
 import { vietnamToday } from '@my-project/shared';
 import { PICKUP_TIMEZONE_NOTE } from '../orders/pickup-schedule.ui';
 import { api } from '../../lib/axios';
-import { SwapOutlined, CalendarOutlined, EnvironmentOutlined, HomeOutlined, UserOutlined } from '@ant-design/icons';
+import { SwapIcon, CalendarIcon, EnvironmentIcon, HomeIcon, UserIcon } from '../../components/ui/icons';
 import type { ReactNode } from 'react';
 import './booking-contacts.css';
 import vietnamLocations from '../../../../../packages/shared/src/data/vietnam-locations.json';
@@ -28,7 +29,7 @@ export const contactAddress=(contact:BookingContact)=>[contact.address,contact.w
 type SenderProfile = {name:string;phone:string;address:string;city:string;ward:string;identityNumber:string;country:string};
 
 export default function BookingContacts({date,onDate,sender,recipient,onContact,account,international,countries,onRoute,now}:Props){
-  const {message}=App.useApp();
+  const {message}=useFeedback();
   const [filling,setFilling]=useState(false);
   /** "Tôi là người gửi": điền thông tin người gửi đã lưu (tài khoản + đơn gần nhất khách là người gửi). Tỉnh, phường chỉ điền khi cùng nước với chuyến đang đặt. */
   async function useAsSender(){
@@ -52,8 +53,8 @@ export default function BookingContacts({date,onDate,sender,recipient,onContact,
     return <Field label={title}>{contact.country==='VN'?<div className="bc-fixed-country">{countryLabel('VN')}</div>:<Select aria-label={title} value={contact.country} options={['CN','KH'].map(code=>({value:code,label:countryLabel(code)}))} onChange={code=>key==='sender'?onRoute(code,'VN'):onRoute('VN',code)}/>}</Field>;
   };
   return <div className="booking-contacts">
-    <section className="bc-section"><header><h3><CalendarOutlined/> Hành trình & ngày đi</h3></header>
-      {international&&<div className="bc-country-route">{countryControl('sender')}<Button className="bc-swap" aria-label="Đảo chiều hành trình" icon={<SwapOutlined/>} onClick={()=>onRoute(recipient.country,sender.country)}/>{countryControl('recipient')}</div>}
+    <section className="bc-section"><header><h3><CalendarIcon/> Hành trình & ngày đi</h3></header>
+      {international&&<div className="bc-country-route">{countryControl('sender')}<Button className="bc-swap" aria-label="Đảo chiều hành trình" icon={<SwapIcon/>} onClick={()=>onRoute(recipient.country,sender.country)}/>{countryControl('recipient')}</div>}
       <div className="bc-date"><Field label="Ngày đón mong muốn *"><DateInput type="date" required min={earliest} value={date} onChange={e=>onDate(e.target.value)}/></Field><small>Sớm nhất {earliest.split('-').reverse().join('/')} · {PICKUP_TIMEZONE_NOTE}</small></div>
     </section>
     {(['sender','recipient'] as const).map(key=>{
@@ -62,8 +63,8 @@ export default function BookingContacts({date,onDate,sender,recipient,onContact,
       const province=provinces.find(p=>p.name===contact.city);
       const country=countries.find(([code])=>code===contact.country)?.[1]||contact.country;
       return <section className="bc-section" key={key}>
-        <header><h3>{key==='sender'?<HomeOutlined/>:<EnvironmentOutlined/>} {key==='sender'?'Người gửi & Điểm đón ngựa':'Người nhận & Điểm giao ngựa'} <small className="bc-contact-country"><CountryFlag country={contact.country}/>{country}</small></h3>
-          {key==='sender'&&<Button size="small" icon={<UserOutlined/>} loading={filling} onClick={()=>void useAsSender()}>Tôi là người gửi</Button>}
+        <header><h3>{key==='sender'?<HomeIcon/>:<EnvironmentIcon/>} {key==='sender'?'Người gửi & Điểm đón ngựa':'Người nhận & Điểm giao ngựa'} <small className="bc-contact-country"><CountryFlag country={contact.country}/>{country}</small></h3>
+          {key==='sender'&&<Button size="small" icon={<UserIcon/>} loading={filling} onClick={()=>void useAsSender()}>Tôi là người gửi</Button>}
         </header>
         <div className="bc-grid">
           <Field label={key==='sender'?'Họ tên người gửi / Tên đơn vị *':'Họ tên người nhận / Tên trại đích *'}><input required maxLength={100} value={contact.name} autoComplete="off" onChange={e=>onContact(key,{name:e.target.value})}/></Field>
@@ -71,7 +72,7 @@ export default function BookingContacts({date,onDate,sender,recipient,onContact,
           <Field label="Tỉnh / Thành phố *"><select aria-label="Tỉnh / Thành phố *" required value={province?contact.city:''} onChange={e=>onContact(key,{city:e.target.value,ward:''})}><option value="">Chọn tỉnh / thành phố · {country}</option>{provinces.map(p=><option key={p.name} value={p.name}>{p.name}</option>)}</select></Field>
           <Field label="Xã / Phường / Khu vực *"><select aria-label="Xã / Phường / Khu vực *" required disabled={!province} value={province?.wards.includes(contact.ward)?contact.ward:''} onChange={e=>onContact(key,{ward:e.target.value})}><option value="">{province?(contact.country==='VN'?'Chọn xã / phường / khu vực':'Chọn quận / huyện / khu vực'):'Chọn tỉnh / thành phố trước'}</option>{province?.wards.map(ward=><option key={ward} value={ward}>{ward}</option>)}</select></Field>
           <div className="bc-full"><Field label="Tên trang trại / Địa chỉ cụ thể *"><input required maxLength={120} value={contact.address} placeholder="Số nhà, tên đường hoặc tên trang trại" onChange={e=>onContact(key,{address:e.target.value})}/></Field></div>
-          <div className="bc-address bc-full"><EnvironmentOutlined/><span><b>Địa chỉ {key==='sender'?'đón':'giao'}:</b> {contactAddress(contact)||'Chưa nhập địa chỉ'}</span></div>
+          <div className="bc-address bc-full"><EnvironmentIcon/><span><b>Địa chỉ {key==='sender'?'đón':'giao'}:</b> {contactAddress(contact)||'Chưa nhập địa chỉ'}</span></div>
           <Field label="CCCD / MST / Hộ chiếu *"><input required maxLength={30} value={contact.identityNumber} placeholder="Nhập số giấy tờ của người gửi / nhận" onChange={e=>onContact(key,{identityNumber:e.target.value})}/></Field>
         </div>
       </section>;

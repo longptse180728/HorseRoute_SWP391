@@ -13,7 +13,7 @@ run('driver-toasts', async h => {
   const bell = () => page.getByRole('button', { name: /^Thông báo/ });
   const cardCount = n => page.waitForFunction(count => document.querySelectorAll('.drv-toast.is-alert').length === count, n);
   const closeFirst = async () => {
-    await cards().first().locator('.ant-notification-notice-close').evaluate(button => button.click());
+    await cards().first().locator('.hr-notification-notice-close').evaluate(button => button.click());
     await page.clock.fastForward('00:01');
   };
   await open('trip');
@@ -38,7 +38,7 @@ run('driver-toasts', async h => {
   await page.getByText('Chưa đọc (2)').waitFor();
   const panel = await page.locator('.notification-center__list').innerText();
   assert.ok(panel.includes('Mưa lớn trên tuyến') && panel.includes('Kẹt xe 5 km'), 'mỗi toast có một thông báo trong bảng');
-  await page.locator('.ant-drawer-close').click();
+  await page.locator('.hr-drawer-close').click();
   await page.clock.fastForward('00:01');
 
   // 3. Bấm X trên toast = đánh dấu đã đọc (API sẵn có), badge giảm ngay, toast kế tiếp hiện, không hiện lại sau khi tải lại trang
@@ -48,21 +48,21 @@ run('driver-toasts', async h => {
   assert.deepEqual(calls.read, [traffic.notificationId], 'POST /notifications/:id/read đúng thông báo của cảnh báo vừa tắt');
   await page.waitForFunction(() => /Mưa lớn trên tuyến/.test(document.querySelector('.drv-toast.is-alert')?.textContent ?? ''));
   assert.equal(await page.locator('.drv-toast-more').count(), 0, 'chỉ còn một cảnh báo chưa đọc');
-  assert.equal(await page.locator('.ant-drawer-open').count(), 0, 'bấm X không mở bảng thông báo');
+  assert.equal(await page.locator('.hr-drawer-open').count(), 0, 'bấm X không mở bảng thông báo');
   await open('trip');
   await cardCount(1);
   assert.match(await cards().first().innerText(), /Mưa lớn trên tuyến/, 'cảnh báo đã đọc không hiện lại');
 
   // 4. Bấm thân toast = mở bảng thông báo và đánh dấu đã đọc thông báo đó
-  await cards().first().locator('.ant-notification-notice-description').click();
-  await page.locator('.ant-drawer-open').waitFor();
+  await cards().first().locator('.hr-notification-notice-description').click();
+  await page.locator('.hr-drawer-open').waitFor();
   await page.getByText('Chưa đọc (0)').waitFor();
   assert.deepEqual(calls.read, [traffic.notificationId, weather.notificationId]);
   await cardCount(0);
   assert.equal(await bell().getAttribute('aria-label'), 'Thông báo', 'hết chưa đọc: badge ẩn');
   await page.clock.fastForward('00:02'); // animation ẩn badge chạy theo đồng hồ giả
-  await page.waitForFunction(() => ![...document.querySelectorAll('.ant-badge-count')].some(el => el.textContent?.trim()), null, { timeout: 5000 });
-  await page.locator('.ant-drawer-close').click();
+  await page.waitForFunction(() => ![...document.querySelectorAll('.hr-badge-count')].some(el => el.textContent?.trim()), null, { timeout: 5000 });
+  await page.locator('.hr-drawer-close').click();
   await page.clock.fastForward('00:01');
 
   // 5. Cảnh báo không có thông báo tương ứng (cũ) thì không có toast
@@ -75,7 +75,7 @@ run('driver-toasts', async h => {
   state.notices = Array.from({ length: 12 }, (_, n) => ({ id: String(700 + n), content: `Thông báo ${n}`, is_read: 0, created_at: iso(-n * 60e3) }));
   await open('trip');
   await page.getByRole('button', { name: 'Thông báo, 12 chưa đọc' }).waitFor();
-  assert.equal(await page.locator('.ant-badge-count').innerText(), '9+');
+  assert.equal(await page.locator('.hr-badge-count').innerText(), '9+');
 
   // 7. Hai cảnh báo CÙNG nội dung = hai thông báo riêng: tắt một toast thì toast kia vẫn còn (không đọc nhầm cả hai)
   calls.read.length = 0;
