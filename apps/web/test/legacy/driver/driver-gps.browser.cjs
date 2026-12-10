@@ -58,7 +58,7 @@ run('driver-gps', async h => {
     await until(async () => (await queueLength()) === 0, 'gửi xong thì xóa hàng đợi');
     // Lời giải thích dài nằm trong tooltip của biểu tượng (i) ở badge
     await page.getByLabel('Giải thích chia sẻ vị trí').hover();
-    await page.clock.fastForward('00:01'); // tooltip antd mở sau độ trễ hover bằng setTimeout: đẩy đồng hồ giả thay vì chờ thời gian thật
+    await page.clock.fastForward('00:01'); // tooltip mở sau độ trễ hover bằng setTimeout: đẩy đồng hồ giả thay vì chờ thời gian thật
     await page.getByRole('tooltip', { name: 'Chỉ gửi khi trang này đang mở; giữ màn hình sáng.' }).waitFor();
     await page.mouse.move(5, 5);
 

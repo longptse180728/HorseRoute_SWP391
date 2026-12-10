@@ -1,9 +1,9 @@
-import { Skeleton } from 'antd';
-import { CarOutlined, CheckCircleOutlined, ClockCircleOutlined, CloseCircleOutlined, EditOutlined, SettingOutlined, WarningOutlined } from '@ant-design/icons';
+import { Skeleton } from '../../../components/ui';
+import { CarIcon, CheckCircleIcon, ClockCircleIcon, CloseCircleIcon, EditIcon, SettingIcon, WarningIcon } from '../../../components/ui/icons';
 import { orderStatuses, planStatuses } from './trip-status';
 import '../styles/trip-status.css';
 
-const icons = { car: CarOutlined, check: CheckCircleOutlined, clock: ClockCircleOutlined, close: CloseCircleOutlined, edit: EditOutlined, setting: SettingOutlined, warning: WarningOutlined };
+const icons = { car: CarIcon, check: CheckCircleIcon, clock: ClockCircleIcon, close: CloseCircleIcon, edit: EditIcon, setting: SettingIcon, warning: WarningIcon };
 function Badge({ value, mapping }: { value?: string; mapping: typeof orderStatuses }) {
   const status = value && Object.prototype.hasOwnProperty.call(mapping, value) ? mapping[value] : undefined;
   const Icon = icons[(status?.icon ?? 'warning') as keyof typeof icons];

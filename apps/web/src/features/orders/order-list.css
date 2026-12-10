@@ -3,8 +3,8 @@
 .flow-orders .flow-list .flow-list-caption{margin:8px 0 14px;padding-bottom:12px}
 .flow-orders .order-list-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:end;border-bottom:1px solid var(--flow-line);padding-bottom:14px}
 .flow-orders .order-list-filters>label:first-child{grid-column:1/-1}
-.flow-orders .order-list-filters .ant-input-affix-wrapper{margin:5px 0 10px}
-.flow-orders .order-list-filters .ant-select{margin:5px 0 0;width:100%}
+.flow-orders .order-list-filters .hr-input-affix-wrapper{margin:5px 0 10px}
+.flow-orders .order-list-filters .hr-select{margin:5px 0 0;width:100%}
 .flow-orders .order-list-filters>button{padding:9px 10px;min-height:40px;font-size:12px}
 .flow-orders .order-list-scroll{overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#b7cbbf transparent;scrollbar-gutter:stable;min-height:100px;padding:4px 5px 4px 0;flex:0 1 auto}
 .flow-orders .order-list-scroll:focus-visible{outline:2px solid #779b68;outline-offset:-2px;border-radius:8px}
@@ -12,7 +12,7 @@
 .flow-orders .order-list-scroll .order-row strong{grid-column:1/-1;font-size:12px}
 .flow-orders .order-list-scroll .order-row>span:not(.status-chip){grid-column:1/-1;font-size:12px}
 .flow-orders .order-list-scroll .flow-created{font-size:10px;align-self:center;line-height:1.5}
-.flow-orders .order-list-scroll .status-chip,.flow-orders .order-list-scroll .ant-tag{grid-column:2;font-size:10px;padding:3px 7px;justify-self:end;margin:0}
+.flow-orders .order-list-scroll .status-chip,.flow-orders .order-list-scroll .hr-tag{grid-column:2;font-size:10px;padding:3px 7px;justify-self:end;margin:0}
 .flow-orders .order-status-tag--ready{color:#7a4d00;background:#fff3cd;border-color:#e5bf62;font-weight:700}
 .flow-orders .order-list-state{display:grid;place-items:center;min-height:140px}
 .flow-orders .order-alert{margin-bottom:18px}

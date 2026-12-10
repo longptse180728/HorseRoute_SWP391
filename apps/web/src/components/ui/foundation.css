@@ -1,0 +1,108 @@
+/* Independent UI foundation. Keep tokens scoped while legacy workspaces migrate. */
+:root {
+  --hr-brand: #23483d;
+  --hr-brand-hover: #193e32;
+  --hr-bg: #f7f6f2;
+  --hr-surface: #ffffff;
+  --hr-soft: #eeefe9;
+  --hr-ink: #242e28;
+  --hr-muted: #626e66;
+  --hr-line: #dcded5;
+  --hr-accent: #815d3b;
+  --hr-error: #a33b34;
+  --hr-error-bg: #fcf0ee;
+  --hr-success: #286044;
+  --hr-success-bg: #edf5ef;
+  --hr-font: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+  --hr-radius: 10px;
+  --hr-shadow: 0 24px 80px rgb(24 48 37 / 18%);
+}
+.hr-theme[data-theme="dark"] {
+  color-scheme: dark;
+  --hr-bg: #14251e;
+  --hr-surface: #1d3027;
+  --hr-soft: #263d31;
+  --hr-ink: #f1f3e9;
+  --hr-muted: #b5c2b7;
+  --hr-line: #43574a;
+  --hr-brand: #bed3b2;
+  --hr-brand-hover: #d1e3c8;
+  --hr-on-brand: #193326;
+  --hr-accent: #d7b88c;
+  --hr-error: #ffc0b6;
+  --hr-error-bg: #422c29;
+  --hr-success: #b4dcc1;
+  --hr-success-bg: #243e2e;
+}
+.hr-button, .hr-input, .hr-alert, .hr-dialog, .hr-field { box-sizing: border-box; font-family: var(--hr-font); }
+.hr-button, .hr-dialog .hr-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 46px; padding: 11px 20px; margin: 0;
+  border: 1px solid transparent; border-radius: var(--hr-radius);
+  background: var(--hr-brand); color: var(--hr-on-brand, #fff);
+  font-size: 14px; font-weight: 600; line-height: 1.5; text-decoration: none;
+  cursor: pointer; transition: background .18s, border-color .18s;
+}
+.hr-button:not(:disabled):hover, .hr-dialog .hr-button:not(:disabled):hover { background: var(--hr-brand-hover); }
+.hr-button--secondary, .hr-dialog .hr-button--secondary { background: var(--hr-surface); border-color: var(--hr-line); color: var(--hr-ink); }
+.hr-button--secondary:not(:disabled):hover, .hr-dialog .hr-button--secondary:not(:disabled):hover { background: var(--hr-soft); border-color: var(--hr-muted); }
+.hr-button--danger, .hr-dialog .hr-button--danger { background: #a33b34; color: white; }
+.hr-button--danger:not(:disabled):hover, .hr-dialog .hr-button--danger:not(:disabled):hover { background: #882d27; }
+.hr-button--full, .hr-dialog .hr-button--full { width: 100%; }
+.hr-button:disabled, .hr-dialog .hr-button:disabled { cursor: not-allowed; opacity: .6; }
+.hr-button:focus-visible, .hr-input:focus-visible, .hr-icon-button:focus-visible {
+  outline: 3px solid var(--hr-accent); outline-offset: 3px;
+}
+.hr-spinner { width: 17px; height: 17px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: hr-ui-spin .8s linear infinite; }
+.hr-field { display: grid; gap: 8px; min-width: 0; color: var(--hr-ink); }
+.hr-field__label { font: 600 13px/1.5 var(--hr-font); }
+.hr-input, .hr-dialog .hr-input {
+  display: block; width: 100%; min-width: 0; min-height: 50px; padding: 13px 15px; margin: 0;
+  border: 1px solid var(--hr-line); border-radius: var(--hr-radius);
+  background: var(--hr-surface); color: var(--hr-ink); font-size: 16px; line-height: 1.5;
+  transition: border-color .18s; box-shadow: none;
+}
+.hr-input::placeholder { color: var(--hr-muted); opacity: .85; }
+.hr-input:hover:not(:disabled) { border-color: var(--hr-muted); }
+.hr-input[aria-invalid="true"], .hr-dialog .hr-input[aria-invalid="true"] { border-color: var(--hr-error); }
+.hr-input:disabled { opacity: .65; cursor: not-allowed; }
+.hr-field__error, .hr-field__hint { margin: 0; font: 400 12px/1.6 var(--hr-font); overflow-wrap: anywhere; }
+.hr-field__error { color: var(--hr-error); }
+.hr-field__hint { color: var(--hr-muted); }
+.hr-password { position: relative; }
+.hr-password .hr-input { padding-right: 54px; }
+.hr-icon-button, .hr-dialog .hr-icon-button {
+  display: inline-flex; justify-content: center; align-items: center; flex: none;
+  width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; color: var(--hr-muted); cursor: pointer;
+}
+.hr-icon-button:hover:not(:disabled), .hr-dialog .hr-icon-button:hover:not(:disabled) { background: var(--hr-soft); color: var(--hr-ink); }
+.hr-password .hr-icon-button { position: absolute; right: 4px; top: 4px; }
+.hr-alert { display: flex; gap: 11px; align-items: flex-start; padding: 13px 15px; border: 1px solid var(--hr-line); border-radius: var(--hr-radius); background: var(--hr-soft); color: var(--hr-ink); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.hr-alert > svg { flex: none; margin-top: 2px; }
+.hr-alert--error { color: var(--hr-error); background: var(--hr-error-bg); border-color: color-mix(in srgb, var(--hr-error) 28%, var(--hr-surface)); }
+.hr-alert--success { color: var(--hr-success); background: var(--hr-success-bg); }
+.hr-dialog {
+  width: min(480px, calc(100% - 32px)); max-height: calc(100svh - 48px);
+  padding: 0; border: 1px solid var(--hr-line); border-radius: 20px;
+  background: var(--hr-surface); color: var(--hr-ink); box-shadow: var(--hr-shadow);
+  overflow: auto; overscroll-behavior: contain; margin: auto;
+}
+.hr-dialog::backdrop { background: rgb(13 30 22 / 55%); backdrop-filter: blur(4px); }
+.hr-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 24px 14px; }
+.hr-dialog__title { margin: 0; font: 600 21px/1.4 var(--hr-font); letter-spacing: -.5px; }
+.hr-dialog__body { padding: 0 24px 24px; font-size: 14px; line-height: 1.7; }
+.hr-dialog__body > p { margin: 0 0 20px; color: var(--hr-muted); overflow-wrap: anywhere; }
+.hr-dialog__body strong { color: var(--hr-ink); }
+.hr-dialog__body .hr-alert { margin-bottom: 16px; }
+.hr-form-stack { display: grid; gap: 18px; margin: 0; }
+.hr-dialog__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.hr-form-stack .hr-dialog__actions { margin-top: 6px; }
+.hr-code-input { font-size: 22px; letter-spacing: .35em; font-variant-numeric: tabular-nums; }
+@keyframes hr-ui-spin { to { transform: rotate(360deg); } }
+@media (max-width: 480px) {
+  .hr-dialog__header { padding: 16px 18px 12px; }
+  .hr-dialog__body { padding: 0 18px 20px; }
+  .hr-dialog__actions .hr-button { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .hr-spinner { animation: none; } .hr-button, .hr-input { transition: none; } }

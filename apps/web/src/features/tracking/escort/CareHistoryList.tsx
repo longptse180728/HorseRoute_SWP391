@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DatePicker, Pagination } from 'antd';
+import { DatePicker, Pagination } from '../../../components/ui';
 import dayjs from 'dayjs';
 import type { ICareActivity } from '@my-project/shared';
 import CareActivityRow from './CareActivityRow';

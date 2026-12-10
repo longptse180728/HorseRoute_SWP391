@@ -20,7 +20,7 @@ const esbuild = require(require.resolve('esbuild', { paths: [require.resolve('vi
   const fallback = routeMapColors(null);
   assert.equal(fallback.land, '#e2efe8');
   assert.equal(fallback.water, '#c9e3ec');
-  assert.equal(fallback.route, '#f4b942');
+  assert.equal(fallback.route, '#815d3b');
   assert.equal(fallback.routeDone, '#d18e12');
   assert.equal(fallback.routeHalo, '#0b3b42');
 

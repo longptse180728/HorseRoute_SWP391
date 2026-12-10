@@ -1,5 +1,5 @@
-import { Alert, Button, Input, Select, Tag } from 'antd';
-import { ThunderboltOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Alert, Button, Input, Select, Tag } from '../../../components/ui';
+import { ThunderboltIcon, ReloadIcon } from '../../../components/ui/icons';
 import type { RoutePlanWaypoint } from './TripRoutePlanner';
 import type { RouteCandidate } from './route.types';
 
@@ -40,7 +40,7 @@ export default function AutoPlanPanel({ readOnly, busy, running, departure, onDe
   const source = result?.departure;
   return <section className="auto-plan-panel" aria-label="Tự lập lộ trình">
     <div className="auto-plan-head">
-      <div><strong><ThunderboltOutlined /> Tự lập lộ trình</strong>
+      <div><strong><ThunderboltIcon /> Tự lập lộ trình</strong>
         <small>Hệ thống lấy điểm gửi, điểm nhận từ đơn, tự chèn cửa khẩu (đơn quốc tế) và điểm nghỉ cho ngựa sau khoảng 3 giờ 30 phút lái (không quá 4 giờ), rồi tính giờ đến dự kiến.</small></div>
     </div>
     <div className="auto-plan-controls">
@@ -49,9 +49,9 @@ export default function AutoPlanPanel({ readOnly, busy, running, departure, onDe
       {!!result?.corridor.options.length && <label><span>Hành lang cửa khẩu</span>
         <Select aria-label="Hành lang cửa khẩu" disabled={readOnly || busy} value={corridor ?? result.corridor.chosen ?? undefined} onChange={onCorridorChange}
           options={result.corridor.options.map(o => ({ value: o.code, label: `${o.name} (~${o.km} km đường chim bay)` }))} /></label>}
-      {!readOnly && <div className="auto-plan-actions">
-        <Button type="primary" icon={<ThunderboltOutlined />} loading={busy} onClick={() => onRun('full')}>{result ? 'Lập lại tự động' : 'Tự lập lộ trình'}</Button>
-        {result && <Button icon={<ReloadOutlined />} disabled={busy || !manualEdits} onClick={() => onRun('recalc')}>Tính lại giờ theo các điểm hiện tại</Button>}
+      {!readOnly && <div className="auto-plan-actions hr-action-group">
+        <Button type="primary" icon={<ThunderboltIcon />} loading={busy} onClick={() => onRun('full')}>{result ? 'Lập lại tự động' : 'Tự lập lộ trình'}</Button>
+        {result && <Button icon={<ReloadIcon />} disabled={busy || !manualEdits} onClick={() => onRun('recalc')}>Tính lại giờ theo các điểm hiện tại</Button>}
       </div>}
     </div>
     {running && <p className="auto-plan-source" role="status">Đang tra vị trí hai đầu, tính tuyến và đặt điểm nghỉ… Tuyến dài có thể mất 10–30 giây.</p>}

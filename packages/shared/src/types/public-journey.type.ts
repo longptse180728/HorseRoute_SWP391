@@ -12,6 +12,6 @@ export interface PublicJourneyTimelineData {
   international: boolean;
   plannedDepartureAt: string | null; actualDepartureAt: string | null;
   plannedArrivalAt: string | null; actualArrivalAt: string | null; deliveredAt: string | null;
-  events: { key: string; at: string; title: string; kind: PublicJourneyEventKind }[];
+  events: { key: string; at: string; title: string; detail?: string | null; kind: PublicJourneyEventKind }[];
   eventsTruncated: boolean;
 }

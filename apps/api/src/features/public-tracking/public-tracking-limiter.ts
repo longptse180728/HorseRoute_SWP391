@@ -72,7 +72,7 @@ if mode=='settle' then
     -- A replay/expired ticket must not grant an unaccounted successful response.
     if not changed then return {0,1} end
     local s=load(ARGV[4],60000)
-    if s.n>=2 then return denied(s.e) end
+    if s.n>=10 then return denied(s.e) end
     s.n=s.n+1; save(ARGV[4],s)
   end
   return {1}

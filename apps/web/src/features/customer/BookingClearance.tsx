@@ -1,5 +1,5 @@
-import { Alert, Button } from 'antd';
-import { FileDoneOutlined, UploadOutlined } from '@ant-design/icons';
+import { Alert, Button } from '../../components/ui';
+import { FileDoneIcon, UploadIcon } from '../../components/ui/icons';
 import { companyClearance, requiredClearance, type ClearanceKind } from '@my-project/shared';
 import './booking-clearance.css';
 
@@ -30,10 +30,10 @@ export default function BookingClearance({ origin, destination, files, onChange,
       const file = files[item.kind], id = 'clearance-' + item.kind;
       return <li key={item.kind} className={file ? 'is-ready' : ''}>
         <div className="bcl-copy"><strong>{item.label} <span aria-hidden="true">*</span></strong><small>{item.hint}</small>
-          {file && <span className="bcl-file"><FileDoneOutlined /> {file.name}</span>}</div>
+          {file && <span className="bcl-file"><FileDoneIcon /> {file.name}</span>}</div>
         <input id={id} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden
           onChange={event => { pick(item.kind, event.target.files?.[0]); event.target.value = ''; }} />
-        <Button icon={<UploadOutlined />} onClick={() => document.getElementById(id)?.click()} aria-label={(file ? 'Đổi file ' : 'Tải lên ') + item.label}>{file ? 'Đổi file' : 'Tải lên'}</Button>
+        <Button icon={<UploadIcon />} onClick={() => document.getElementById(id)?.click()} aria-label={(file ? 'Đổi file ' : 'Tải lên ') + item.label}>{file ? 'Đổi file' : 'Tải lên'}</Button>
       </li>;
     })}</ol>
     {company.length > 0 && <Alert type="info" showIcon title={'Công ty sẽ làm giúp bạn sau khi đơn được duyệt: ' + company.map(c => c.label.charAt(0).toLowerCase() + c.label.slice(1)).join(', ') + '.'} />}

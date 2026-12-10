@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ClockCircleOutlined, CloseOutlined, EnvironmentOutlined, LeftOutlined, PictureOutlined, RightOutlined } from '@ant-design/icons';
+import { ClockCircleIcon, CloseIcon, EnvironmentIcon, LeftIcon, PictureIcon, RightIcon } from '../../components/ui/icons';
 import { trackingApi } from './tracking.api';
 import './photo-lightbox.css';
 
@@ -93,7 +93,7 @@ export default function PhotoLightbox({ photos, index, onClose }: { photos: Ligh
     <div className="plb" role="dialog" aria-modal="true" aria-label={`Ảnh ${current + 1}/${photos.length}`} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <header className="plb-top">
         <span className="plb-count">{current + 1}/{photos.length}</span>
-        <button ref={closeButton} type="button" className="plb-btn" aria-label="Đóng trình xem ảnh" onClick={onClose}><CloseOutlined /></button>
+        <button ref={closeButton} type="button" className="plb-btn" aria-label="Đóng trình xem ảnh" onClick={onClose}><CloseIcon /></button>
       </header>
       <div
         className="plb-stage"
@@ -105,13 +105,13 @@ export default function PhotoLightbox({ photos, index, onClose }: { photos: Ligh
       >
         <LightboxImage key={photo.id} photo={photo} transform={`translate(${view.x}px, ${view.y}px) scale(${view.scale})`} />
       </div>
-      {current > 0 && <button type="button" className="plb-btn plb-prev" aria-label="Ảnh trước" onClick={() => go(-1)}><LeftOutlined /></button>}
-      {current < photos.length - 1 && <button type="button" className="plb-btn plb-next" aria-label="Ảnh sau" onClick={() => go(1)}><RightOutlined /></button>}
+      {current > 0 && <button type="button" className="plb-btn plb-prev" aria-label="Ảnh trước" onClick={() => go(-1)}><LeftIcon /></button>}
+      {current < photos.length - 1 && <button type="button" className="plb-btn plb-next" aria-label="Ảnh sau" onClick={() => go(1)}><RightIcon /></button>}
       {(photo.caption || photo.takenAt || photo.place) && (
         <footer className="plb-info">
           {photo.caption && <strong>{photo.caption}</strong>}
-          {photo.takenAt && <span><ClockCircleOutlined /> Chụp lúc {clockText(photo.takenAt)}</span>}
-          {photo.place && <span><EnvironmentOutlined /> {photo.place}</span>}
+          {photo.takenAt && <span><ClockCircleIcon /> Chụp lúc {clockText(photo.takenAt)}</span>}
+          {photo.place && <span><EnvironmentIcon /> {photo.place}</span>}
         </footer>
       )}
     </div>,
@@ -122,7 +122,7 @@ export default function PhotoLightbox({ photos, index, onClose }: { photos: Ligh
 function LightboxImage({ photo, transform }: { photo: LightboxPhoto; transform: string }) {
   const { url, failed } = useAttachmentUrl(photo.id);
   const [broken, setBroken] = useState(false);
-  if (failed || broken) return <div className="plb-missing"><PictureOutlined /><span>Không tải được ảnh này</span></div>;
+  if (failed || broken) return <div className="plb-missing"><PictureIcon /><span>Không tải được ảnh này</span></div>;
   if (!url) return <div className="plb-spinner" role="status" aria-label="Đang tải ảnh" />;
   return <img className="plb-img" src={url} alt={photo.caption || photo.name} draggable={false} onError={() => setBroken(true)} style={{ transform }} />;
 }

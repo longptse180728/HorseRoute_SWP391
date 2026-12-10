@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Empty, InputNumber, Select, Spin } from 'antd';
-import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Alert, Button, Empty, InputNumber, Select, Spin } from '../../components/ui';
+import { DownloadIcon, ReloadIcon } from '../../components/ui/icons';
 import { api } from '../../lib/axios';
 import { useOrderSocket } from '../../lib/socket';
 
@@ -120,7 +120,7 @@ export default function AdminRevenue({ report }: { report?: (e: any) => void }) 
     <div>
       {/* Filter and Control Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
-        <div className="adm-filter" style={{ marginBottom: 0 }}>
+        <div className="adm-filter hr-toolbar" style={{ marginBottom: 0 }}>
           <button
             className={month ? 'active' : ''}
             onClick={() => setMonth(new Date().getMonth() + 1)}
@@ -135,7 +135,7 @@ export default function AdminRevenue({ report }: { report?: (e: any) => void }) 
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div className="hr-toolbar" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <InputNumber
             aria-label="Năm báo cáo"
             min={2020}
@@ -160,7 +160,7 @@ export default function AdminRevenue({ report }: { report?: (e: any) => void }) 
           )}
 
           <Button
-            icon={<DownloadOutlined />}
+            icon={<DownloadIcon />}
             style={{ height: 40, borderRadius: 10, fontWeight: 600 }}
             disabled={!data || !data.items?.length}
             onClick={exportCsv}
@@ -169,7 +169,7 @@ export default function AdminRevenue({ report }: { report?: (e: any) => void }) 
           </Button>
 
           <Button
-            icon={<ReloadOutlined />}
+            icon={<ReloadIcon />}
             style={{ height: 40, borderRadius: 10 }}
             onClick={() => setRevision(n => n + 1)}
             disabled={loading}

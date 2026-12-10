@@ -38,14 +38,14 @@
 .hp-card-docs > button:disabled { color: #7e8c95; border-color: #e0e7ec; background: #f8fafb; cursor: default; }
 .hp-card-docs small { white-space: nowrap; font-size: 10px; }
 .hp-card-footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.customer .hp-card-footer .ant-btn { padding-inline: 10px; font-size: 12px; border-radius: 6px; }
-.customer .hp-card-footer .ant-btn-primary { background: #23483d; border-color: #23483d; }
+.customer .hp-card-footer .hr-btn { padding-inline: 10px; font-size: 12px; border-radius: 6px; }
+.customer .hp-card-footer .hr-btn-primary { background: #23483d; border-color: #23483d; }
 .hp-detail-link { display: block; margin: 14px auto 0; background: none; border: 0; color: #647985; cursor: pointer; font-size: 12px; }
 .hp-footnote { font-size: 12px!important; color: #697e8b; margin: 22px 0 0!important; line-height: 1.7; }
 .hp-empty { text-align: center; padding: 38px 12px; border: 1px dashed #d5dfe6; border-radius: 8px; }
 .hp-modal { font-family: 'Be Vietnam Pro',sans-serif; color: #172b35; top: 32px; }
 .hp-modal :is(h2,h3,h4,button,input,select,textarea,label,legend) { font-family: 'Be Vietnam Pro',sans-serif; }
-.hp-modal .ant-modal-container { padding: 0; overflow: hidden; border-radius: 12px; background: white; }
+.hp-modal .hr-modal-container { padding: 0; overflow: hidden; border-radius: 12px; background: white; }
 .hp-modal-header { padding: 24px; border-bottom: 1px solid #e0e7ee; }
 .hp-modal h2 { font-size: 20px; font-weight: 700; color: #172b35; margin: 0 28px 5px 0; letter-spacing: 0; }
 .hp-modal-header p { font-size: 13px; color: #697e8b; margin: 0; }
@@ -75,15 +75,15 @@
 .hp-file-info b { display: block; font-size: 13px; font-weight: 600; color: #263744; overflow-wrap: anywhere; }
 .hp-file-info small { display: block; color: #697e8b; font-size: 11px; margin-top: 4px; }
 .hp-file-actions { display: flex; align-items: center; gap: 8px; }
-.hp-file-actions .ant-btn { font-size: 12px; border-radius: 5px; }
+.hp-file-actions .hr-btn { font-size: 12px; border-radius: 5px; }
 .hp-upload-button { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; color: #23483d; position: relative; background: none; border: 0; padding: 7px; overflow: hidden; cursor: pointer; white-space: nowrap; }
 .hp-upload-button input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .hp-upload-button:focus-within { outline: 2px solid #23483d; outline-offset: 2px; }
 .hp-modal-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 18px 24px; border-top: 1px solid #e0e7ee; background: white; }
 .hp-modal-footer > div { display: flex; flex-wrap: wrap; gap: 12px; }
-.hp-modal-footer .ant-btn { height: 42px; font-size: 13px; font-weight: 600; border-radius: 7px; box-shadow: none; }
-.hp-modal-footer .ant-btn-primary { background: #23483d; border-color: #23483d; }
-.hp-modal .ant-alert { margin-bottom: 16px; }
+.hp-modal-footer .hr-btn { height: 42px; font-size: 13px; font-weight: 600; border-radius: 7px; box-shadow: none; }
+.hp-modal-footer .hr-btn-primary { background: #23483d; border-color: #23483d; }
+.hp-modal .hr-alert { margin-bottom: 16px; }
 .hp-modal button:focus-visible, .hp-workspace button:focus-visible { outline: 2px solid #23483d; outline-offset: 3px; }
 @media(max-width:1100px) {
   .customer .hp-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -116,7 +116,7 @@
   .hp-file-actions { width: 100%; justify-content: flex-end; }
   .hp-modal-footer { padding: 12px; gap: 8px; align-items: stretch; }
   .hp-modal-footer > div { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-  .hp-modal-footer .ant-btn { font-size: 11px; padding-inline: 9px; }
+  .hp-modal-footer .hr-btn { font-size: 11px; padding-inline: 9px; }
 }
 /* Keep inherited customer typography from adding spacing inside compact cards. */
 .customer .cj .hp-cards article { padding: 20px; border-radius: 10px; }

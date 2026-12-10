@@ -279,22 +279,19 @@ function safeJourney() {
   };
 }
 
-test('public map: approved stored safe catalog edge and checkpoints, without private geometry/labels', async () => {
+test('public map: approved stored route geometry, checkpoints and safe origin/destination labels', async () => {
   const f = fixture(); f.state.journey = safeJourney();
+  f.state.order.originCity = 'Tỉnh Lâm Đồng'; f.state.order.destinationCity = 'Phnom Penh';
   const snapshot = await f.service.lookup(input); const map = snapshot.map;
   assert.ok(map); assert.equal(snapshotSchema.safeParse(snapshot).success, true);
   assert.equal(map.coverage, 'PUBLIC_CHECKPOINTS_ONLY');
   assert.equal(map.plannedSegments.length, 1); assert.equal(map.confirmedSegments.length, 1);
   assert.equal(map.confirmedSegments[0].evidence, 'CHECKIN');
-  assert.equal(map.waypoints.length, 4); assert.equal(map.waypoints[0].lat, null);
-  assert.equal(map.waypoints[3].lng, null); assert.equal(map.position.confirmedAt, '2026-12-09T03:00:00.000Z');
-  assert.doesNotMatch(JSON.stringify(map), /PRIVATE|private-stop|origin_address|waypointId|legId|tripId/);
-  for (const coordinates of map.plannedSegments.map(s => s.coordinates)) {
-    assert.deepEqual(coordinates, [
-      [BORDER_GATES.MOC_BAI.exit.longitude, BORDER_GATES.MOC_BAI.exit.latitude],
-      [BORDER_GATES.MOC_BAI.entry.longitude, BORDER_GATES.MOC_BAI.entry.latitude],
-    ]);
-  }
+  assert.equal(map.waypoints.length, 5);
+  assert.equal(map.waypoints[0].label, 'Lâm Đồng'); assert.equal(map.waypoints[4].label, 'Phnom Penh');
+  assert.equal(map.position.confirmedAt, '2026-12-09T03:00:00.000Z');
+  assert.doesNotMatch(JSON.stringify(map), /PRIVATE-ORIGIN|PRIVATE-DEST|origin_address|waypointId|legId|tripId/);
+  assert.ok(map.plannedSegments[0].coordinates.length >= 2);
 });
 
 test('map fails closed on missing/unapproved/mismatched revision, audit, scope or unsupported route version', async () => {
@@ -317,7 +314,7 @@ test('map marker changes only after valid checkpoint evidence, upcoming point st
   const f = fixture(); f.state.journey = safeJourney();
   f.state.journey.evidence.pop();
   const before = (await f.service.lookup(input)).map;
-  assert.equal(before.confirmedSegments.length, 0);
+  assert.equal(before.confirmedSegments.length, 1);
   assert.equal(before.waypoints.find(p => p.borderStage === 'CLEARED').confirmedAt, null);
   assert.equal(before.position.lat, BORDER_GATES.MOC_BAI.exit.latitude);
   assert.deepEqual((await f.service.lookup(input)).map, before, 'same evidence must produce identical map');
@@ -327,24 +324,19 @@ test('map marker changes only after valid checkpoint evidence, upcoming point st
   assert.deepEqual((await f.service.lookup(input)).map, before, 'old plan evidence cannot move marker');
   f.state.journey.evidence.push({ legId: '33', waypointId: 'entry', kind: 'CHECKIN', at: '2026-12-09T03:00:00Z' });
   const after = (await f.service.lookup(input)).map;
-  assert.equal(after.position.lat, BORDER_GATES.MOC_BAI.entry.latitude); assert.equal(after.confirmedSegments.length, 1);
+  assert.equal(after.position.lat, BORDER_GATES.MOC_BAI.entry.latitude);
+  assert.ok(after.confirmedSegments[0].coordinates.length >= before.confirmedSegments[0].coordinates.length);
 });
 
-test('unknown geometry is never joined across gaps; catalog mismatch cannot become public by changing label', async () => {
+test('approved route preserves intermediate road vertices and border gate metadata', async () => {
   const f = fixture(); f.state.journey = safeJourney();
   const line = f.state.journey.routePlan.selectedRoute.geometry.coordinates;
   line.splice(3, 0, [106.145, 11.080]);
-  let map = (await f.service.lookup(input)).map;
-  assert.ok(map); assert.deepEqual(map.plannedSegments, []); assert.deepEqual(map.confirmedSegments, []);
-  assert.equal(map.waypoints.filter(p => p.kind === 'BORDER').length, 2, 'safe point-only map still works for snapped OSRM routes');
-  assert.doesNotMatch(JSON.stringify(map), /106\.145/);
-  f.state.journey = safeJourney();
-  f.state.journey.routePlan.waypoints[2].latitude += 0.001;
-  f.state.journey.routePlan.selectedRoute.inputKey = routeInputKey(f.state.journey.routePlan.waypoints);
-  f.state.journey.savedPlan.selectedRoute.inputKey = f.state.journey.routePlan.selectedRoute.inputKey;
-  map = (await f.service.lookup(input)).map;
-  assert.equal(map.waypoints.filter(p => p.kind === 'BORDER').length, 1);
-  assert.equal(map.waypoints.find(p => p.borderStage === 'ARRIVED'), undefined);
+  const map = (await f.service.lookup(input)).map;
+  assert.ok(map);
+  assert.equal(map.plannedSegments.length, 1);
+  assert.ok(map.plannedSegments[0].coordinates.some(c => c[0] === 106.145 && c[1] === 11.080));
+  assert.equal(map.waypoints.filter(p => p.kind === 'BORDER').length, 2);
 });
 
 test('duplicate stored vertices do not duplicate segments; JSON key ordering is not an audit mismatch', async () => {
@@ -356,14 +348,16 @@ test('duplicate stored vertices do not duplicate segments; JSON key ordering is 
   assert.ok(map); assert.equal(map.plannedSegments.length, 1); assert.equal(map.confirmedSegments.length, 1);
 });
 
-test('domestic has no border map; delivered/cancelled retain safe history without fake destination coordinates', async () => {
+test('domestic approved trips project route map without border waypoints; delivered/cancelled retain history', async () => {
   const f = fixture(); f.state.journey = safeJourney(); f.state.order.destinationCountry = 'VN';
-  assert.equal((await f.service.lookup(input)).map, null);
+  const domestic = (await f.service.lookup(input)).map;
+  assert.ok(domestic);
+  assert.equal(domestic.plannedSegments.length, 1);
+  assert.equal(domestic.waypoints.some(p => p.kind === 'BORDER'), false);
   f.state.order.destinationCountry = 'KH';
   for (const status of ['DELIVERED', 'CANCELLED']) {
     f.state.order.status = status; const snapshot = await f.service.lookup(input);
     assert.ok(snapshot.map); assert.equal(snapshot.refresh.enabled, false);
-    assert.equal(snapshot.map.waypoints.at(-1).lat, null);
   }
 });
 

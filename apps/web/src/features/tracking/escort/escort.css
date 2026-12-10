@@ -30,7 +30,7 @@
   display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--drs-radius);
   background: var(--drs-navy); color: #fff; font-size: 13px; font-weight: 600;
 }
-.esc-lastfeed .anticon { color: var(--drs-gold); font-size: 16px; }
+.esc-lastfeed .hr-icon { color: var(--drs-gold); font-size: 16px; }
 .esc-none { padding: 6px 12px; font-size: 13px; color: var(--drs-muted); }
 
 /* Hàng hoạt động */
@@ -72,7 +72,7 @@
 .drs .esc-save { width: 100%; background: var(--drs-navy); border-color: var(--drs-navy); color: #fff; font-weight: 700; border-radius: var(--drs-radius); height: 48px; }
 .drs .esc-save:not(:disabled):hover { background: var(--drs-navy2) !important; border-color: var(--drs-navy2) !important; color: #fff !important; }
 .drs .esc-save:disabled { background: var(--drs-soft); border-color: var(--drs-line); color: var(--drs-muted); }
-.drs .esc-quick .drv-input .ant-select, .drs .esc-quick .drv-input > .ant-input { height: 46px; }
+.drs .esc-quick .drv-input .hr-select, .drs .esc-quick .drv-input > .hr-input { height: 46px; }
 
 /* Hôm nay */
 .esc-today dl { display: grid; gap: 10px; margin: 12px 0 0; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Input } from 'antd';
-import { DeleteOutlined, DownOutlined, PlusOutlined, SaveOutlined, UpOutlined } from '@ant-design/icons';
+import { Alert, Button, Input } from '../../../components/ui';
+import { DeleteIcon, DownIcon, PlusIcon, SaveIcon, UpIcon } from '../../../components/ui/icons';
 import { api } from '../../../lib/axios';
 import { errorMessage } from '../../../features/tracking/tracking.api';
 import { RouteMap } from './RouteMap';
@@ -186,10 +186,10 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
       const queryValid = (queries[point.id]?.trim().length ?? 0) >= 3 && (queries[point.id]?.trim().length ?? 0) <= 200;
       return <section className="waypoint-editor" data-kind={point.kind} key={point.id}>
         <div className="waypoint-heading"><strong>{index + 1}. {point.kind === 'ORIGIN' ? 'Điểm gửi' : point.kind === 'DESTINATION' ? 'Điểm nhận' : point.kind === 'BORDER' ? (point.borderStage === 'ARRIVED' ? 'Đến cửa khẩu' : 'Qua cửa khẩu') : 'Điểm nghỉ'}</strong>
-          {point.kind === 'REST_STOP' && <span className="waypoint-actions">
-            <Button aria-label="Đưa điểm nghỉ lên" icon={<UpOutlined />} disabled={locked || index === 1} onClick={() => moveStop(index, -1)} />
-            <Button aria-label="Đưa điểm nghỉ xuống" icon={<DownOutlined />} disabled={locked || index === points.length - 2} onClick={() => moveStop(index, 1)} />
-            <Button danger aria-label="Xóa điểm nghỉ" icon={<DeleteOutlined />} disabled={locked} onClick={() => {
+          {point.kind === 'REST_STOP' && <span className="waypoint-actions hr-toolbar">
+            <Button aria-label="Đưa điểm nghỉ lên" icon={<UpIcon />} disabled={locked || index === 1} onClick={() => moveStop(index, -1)} />
+            <Button aria-label="Đưa điểm nghỉ xuống" icon={<DownIcon />} disabled={locked || index === points.length - 2} onClick={() => moveStop(index, 1)} />
+            <Button danger aria-label="Xóa điểm nghỉ" icon={<DeleteIcon />} disabled={locked} onClick={() => {
               if (cannotEdit()) return;
               cancelSearch(point.id); if (picking === point.id) setPicking(undefined);
               setPoints(value => value.filter(p => p.id !== point.id)); invalidateRoute(); setDirty(true);
@@ -202,8 +202,10 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
           <Input aria-label={`Tìm ${point.kind}`} maxLength={200} disabled={locked} value={queries[point.id] ?? ''} onChange={event => {
             if (cannotEdit()) return; cancelSearch(point.id); setQueries(value => ({ ...value, [point.id]: event.target.value }));
           }} onPressEnter={() => void search(point.id)} />
+          <div className="hr-action-group">
           <Button disabled={locked || !queryValid} loading={state?.loading} onClick={() => void search(point.id)}>Tìm</Button>
           <Button disabled={locked} onClick={() => { cancelSearch(point.id); setPicking(point.id); }}>Chọn trên bản đồ</Button>
+          </div>
         </div>
         {state?.error && <Alert type="error" message={state.error} />}
         {state?.items?.length === 0 && <p role="status">Không tìm thấy địa chỉ phù hợp</p>}
@@ -212,7 +214,7 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
         {point.kind === 'REST_STOP' && <Input.TextArea aria-label="Ghi chú điểm nghỉ" disabled={locked} maxLength={500} showCount value={point.note} placeholder="Ghi chú tùy chọn" onChange={event => changePoint(point.id, { note: event.target.value }, false)} />}
       </section>;
     })}</div>
-    {!readOnly && <Button icon={<PlusOutlined />} disabled={locked || points.length >= MAX_WAYPOINTS} onClick={() => {
+    {!readOnly && <Button icon={<PlusIcon />} disabled={locked || points.length >= MAX_WAYPOINTS} onClick={() => {
       if (cannotEdit()) return;
       const point: RoutePlanWaypoint = { id: newId(), kind: 'REST_STOP', label: 'Điểm nghỉ mới', latitude: NaN, longitude: NaN, note: '' };
       setPoints(value => [...value.slice(0, -1), point, value.at(-1)!]); setQueries(value => ({ ...value, [point.id]: '' })); invalidateRoute(); setDirty(true);
@@ -231,7 +233,7 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
       <span>3</span>
       <div><strong>Tính, chọn và lưu tuyến</strong><small>Chọn một phương án phù hợp trước khi lưu lộ trình.</small></div>
     </div>
-    <div className="osm-toolbar"><Button type="primary" disabled={locked || !allLocated} loading={routing} onClick={() => void findRoutes()}>Tìm tuyến đường</Button>{!readOnly && <Button icon={<SaveOutlined />} disabled={locked || !dirty || !allLocated} loading={saving} onClick={() => void save()}>Lưu lộ trình</Button>}</div>
+    <div className="osm-toolbar"><Button type="primary" disabled={locked || !allLocated} loading={routing} onClick={() => void findRoutes()}>Tìm tuyến đường</Button>{!readOnly && <Button type="primary" className="route-save-button" icon={<SaveIcon />} disabled={locked || !dirty || !allLocated} loading={saving} onClick={() => void save()}>Lưu lộ trình</Button>}</div>
     <div className="osm-route-options">{candidates.map((route, index) => <label key={route.verificationToken} className={selectedId === route.verificationToken ? 'is-selected' : ''}>
       <input type="radio" disabled={locked} name={`route-${tripId}`} checked={selectedId === route.verificationToken} onChange={() => {
         if (cannotEdit()) return;

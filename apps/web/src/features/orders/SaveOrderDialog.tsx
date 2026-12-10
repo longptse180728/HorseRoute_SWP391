@@ -1,4 +1,4 @@
-import { Modal } from 'antd';
+import { Modal } from '../../components/ui';
 
 export default function SaveOrderDialog({onAnswer}:{onAnswer:(save:boolean)=>void}) {
   return <Modal rootClassName="app-confirm-dialog"

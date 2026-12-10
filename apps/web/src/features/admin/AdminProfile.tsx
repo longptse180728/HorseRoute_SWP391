@@ -1,13 +1,13 @@
 import {
-  AuditOutlined,
-  CheckCircleOutlined,
-  CrownOutlined,
-  GlobalOutlined,
-  KeyOutlined,
-  LockOutlined,
-  SafetyCertificateOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
+  AuditIcon,
+  CheckCircleIcon,
+  CrownIcon,
+  GlobalIcon,
+  KeyIcon,
+  LockIcon,
+  SafetyCertificateIcon,
+  UserIcon,
+} from '../../components/ui/icons';
 import type { IUser } from '@my-project/shared';
 
 type Props = {
@@ -21,22 +21,22 @@ export default function AdminProfile({ account }: Props) {
     {
       title: 'Quản trị nhân sự & Phân quyền',
       desc: 'Tạo tài khoản nhân sự mới, cập nhật thông tin và chuyển đổi vai trò các bộ phận nội bộ.',
-      icon: <UserOutlined style={{ color: '#0958d9' }} />,
+      icon: <UserIcon style={{ color: '#0958d9' }} />,
     },
     {
       title: 'Khóa & Hủy phiên tức thì',
       desc: 'Ngắt phiên làm việc (Token Revocation) ngay lập tức khi phát hiện rủi ro bảo mật hoặc nhân sự nghỉ việc.',
-      icon: <LockOutlined style={{ color: '#d96a6a' }} />,
+      icon: <LockIcon style={{ color: '#d96a6a' }} />,
     },
     {
       title: 'Đặt lại mật khẩu khẩn cấp',
       desc: 'Thiết lập mật khẩu mới an toàn cho nhân sự khi quên hoặc tài khoản bị khóa đăng nhập.',
-      icon: <KeyOutlined style={{ color: '#b89927' }} />,
+      icon: <KeyIcon style={{ color: '#b89927' }} />,
     },
     {
       title: 'Lưu vết kiểm toán (Audit Trail)',
       desc: 'Toàn bộ thao tác tạo mới, đổi quyền, khóa/mở khóa tài khoản đều được ghi nhận lý do và thời gian.',
-      icon: <AuditOutlined style={{ color: '#3e9262' }} />,
+      icon: <AuditIcon style={{ color: '#3e9262' }} />,
     },
   ];
 
@@ -71,7 +71,7 @@ export default function AdminProfile({ account }: Props) {
             <dt>Trạng thái</dt>
             <dd>
               <span className="adm-badge adm-badge-active">
-                <CheckCircleOutlined style={{ marginRight: 3 }} /> Hoạt động
+                <CheckCircleIcon style={{ marginRight: 3 }} /> Hoạt động
               </span>
             </dd>
           </div>

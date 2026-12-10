@@ -1,5 +1,5 @@
-import { CheckOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Empty, List, Segmented, Tooltip } from 'antd';
+import { CheckIcon, ReloadIcon } from '../../components/ui/icons';
+import { Alert, Button, Card, Empty, List, Segmented, Tooltip } from '../../components/ui';
 import { timeAgo } from './time-ago';
 import './notifications.css';
 
@@ -29,7 +29,7 @@ export default function NotificationsPanel({notifications,loading,error,unreadOn
   const filtered=notifications.filter(notification=>!unreadOnly||!notification.is_read);
   return <Card className={compact?"notification-center is-compact":"notification-center"} bordered={false}>
     {!compact&&<>
-    <div className="notification-center__header"><div><span className="notification-center__eyebrow">TRUNG TÂM THÔNG BÁO</span><h2>Hộp thông báo</h2><p>Theo dõi các yêu cầu và cập nhật nghiệp vụ cần bạn chú ý.</p></div><Button icon={<ReloadOutlined/>} loading={loading} onClick={onRefresh}>Làm mới</Button></div>
+    <div className="notification-center__header"><div><span className="notification-center__eyebrow">TRUNG TÂM THÔNG BÁO</span><h2>Hộp thông báo</h2><p>Theo dõi các yêu cầu và cập nhật nghiệp vụ cần bạn chú ý.</p></div><Button icon={<ReloadIcon/>} loading={loading} onClick={onRefresh}>Làm mới</Button></div>
 
     </>}
     <div className="notification-center__toolbar"><Segmented value={unreadOnly?'unread':'all'} options={[{label:`Tất cả (${notifications.length})`,value:'all'},{label:`Chưa đọc (${unreadCount})`,value:'unread'}]} onChange={value=>onUnreadChange(value==='unread')}/>{onMarkAllRead&&unreadCount>0&&<Button type="link" size="small" className="notification-center__mark-all" onClick={onMarkAllRead}>Đánh dấu tất cả đã đọc</Button>}</div>
@@ -41,7 +41,7 @@ export default function NotificationsPanel({notifications,loading,error,unreadOn
           <p className="notification-center__text" title={notification.content}>{notification.content}</p>
           <div className="notification-center__meta">{notification.created_at&&<time dateTime={notification.created_at}>{timeAgo(notification.created_at)}</time>}{openable&&<Button size="small" onClick={event=>{event.stopPropagation();onOpen(notification);}}>{notification.event_type==='DOCUMENT_SUPPLEMENT'||notification.event_type==='DOCUMENT_UPDATE'?'Bổ sung giấy tờ':'Xem chi tiết'}</Button>}</div>
         </div>
-        {unread&&<Tooltip title="Đánh dấu đã đọc"><Button type="text" shape="circle" size="small" className="notification-center__check" aria-label="Đánh dấu đã đọc" icon={<CheckOutlined/>} loading={markingId===notification.id} disabled={markingId!==null&&markingId!==notification.id} onClick={event=>{event.stopPropagation();onMarkRead(notification.id);}}/></Tooltip>}
+        {unread&&<Tooltip title="Đánh dấu đã đọc"><Button type="text" shape="circle" size="small" className="notification-center__check" aria-label="Đánh dấu đã đọc" icon={<CheckIcon/>} loading={markingId===notification.id} disabled={markingId!==null&&markingId!==notification.id} onClick={event=>{event.stopPropagation();onMarkRead(notification.id);}}/></Tooltip>}
       </div>
     </List.Item>;}}/>
   </Card>;

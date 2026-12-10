@@ -11,7 +11,7 @@ run('driver-actions', async h => {
     // 3. Mất mạng: giữ nguyên giờ đã chốt, còn sau khi tải lại, gửi lại đúng giờ đó
     fail.next = 1;
     await checkInButton().click();
-    await dialog().locator('.ant-modal-title', { hasText: 'Xác nhận: Đã đến Trạm Đồng Nai' }).waitFor();
+    await dialog().locator('.hr-modal-title', { hasText: 'Xác nhận: Đã đến Trạm Đồng Nai' }).waitFor();
     await confirm();
     await dialog().getByText(/Mất kết nối mạng/).waitFor();
     const firstAttempt = calls.milestones.find(c => c.failed);
@@ -22,7 +22,7 @@ run('driver-actions', async h => {
     await page.getByRole('button', { name: 'Gửi lại' }).click();
     await page.getByText('Đã ghi nhận: Đã đến điểm dừng.').waitFor();
     // UI-2: thành công là toast (không còn banner trong trang), tự tắt sau 5 giây
-    assert.equal(await page.locator('.ant-alert-success').count(), 0, 'không còn banner trong trang');
+    assert.equal(await page.locator('.hr-alert-success').count(), 0, 'không còn banner trong trang');
     await page.clock.fastForward('00:03');
     assert.equal(await page.locator('.drv-toast.is-success').count(), 1, 'chưa tới 5 giây: toast còn');
     await page.clock.fastForward('00:03');

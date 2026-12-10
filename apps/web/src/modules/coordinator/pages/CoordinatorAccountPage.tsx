@@ -1,4 +1,4 @@
-import { Avatar, Card, Col, Descriptions, Row, Tag, Typography } from 'antd';
+import { Avatar, Card, Col, Descriptions, Row, Tag, Typography } from '../../../components/ui';
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 
 export default function CoordinatorAccountPage() {

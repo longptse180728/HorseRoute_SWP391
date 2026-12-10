@@ -1,6 +1,6 @@
 import {api} from '../../lib/axios';
 import {useState, useCallback} from 'react';
-import {Alert,Button} from 'antd';
+import { Alert, Button } from '../../components/ui';
 import {statuses,type OrderDetail} from '../orders/types';
 import CustomerQuote from '../manager/CustomerQuote';
 import CustomerOrderDocuments from './CustomerOrderDocuments';

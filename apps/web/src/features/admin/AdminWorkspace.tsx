@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  BarChartOutlined,
-  BellOutlined,
-  CheckOutlined,
-  DashboardOutlined,
-  LogoutOutlined,
-  NotificationOutlined,
-  SafetyCertificateOutlined,
-  TeamOutlined,
-} from '@ant-design/icons';
-import { Button, Empty, Popover, Segmented, Spin, Tooltip } from 'antd';
+  BarChartIcon,
+  BellIcon,
+  CheckIcon,
+  DashboardIcon,
+  LogoutIcon,
+  NotificationIcon,
+  SafetyCertificateIcon,
+  TeamIcon,
+} from '../../components/ui/icons';
+import { Button, Empty, Popover, Segmented, Spin, Tooltip } from '../../components/ui';
 import AccountProfile from '../../components/AccountProfile';
 import BrandLogo from '../../components/BrandLogo';
 import { useFeedback } from '../../components/useFeedback';
@@ -30,10 +30,10 @@ import { onNoticeChange } from '../notifications/notice-meta';
 type AdminView = 'overview' | 'accounts' | 'revenue' | 'profile';
 
 const nav = [
-  { id: 'overview' as AdminView, label: 'Tổng quan', icon: <DashboardOutlined /> },
-  { id: 'accounts' as AdminView, label: 'Quản lý tài khoản', icon: <TeamOutlined /> },
-  { id: 'revenue' as AdminView, label: 'Doanh thu', icon: <BarChartOutlined /> },
-  { id: 'profile' as AdminView, label: 'Hồ sơ & Bảo mật', icon: <SafetyCertificateOutlined /> },
+  { id: 'overview' as AdminView, label: 'Tổng quan', icon: <DashboardIcon /> },
+  { id: 'accounts' as AdminView, label: 'Quản lý tài khoản', icon: <TeamIcon /> },
+  { id: 'revenue' as AdminView, label: 'Doanh thu', icon: <BarChartIcon /> },
+  { id: 'profile' as AdminView, label: 'Hồ sơ & Bảo mật', icon: <SafetyCertificateIcon /> },
 ];
 
 export default function AdminWorkspace({ account, logout }: DashboardProps) {
@@ -249,7 +249,7 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
                     type="text"
                     size="small"
                     shape="circle"
-                    icon={<CheckOutlined style={{ fontSize: 11 }} />}
+                    icon={<CheckIcon style={{ fontSize: 11 }} />}
                     loading={markingId === n.id}
                     onClick={e => {
                       e.stopPropagation();
@@ -323,7 +323,7 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
 
         <AccountProfile account={account} roleName="Quản trị viên">
           <button aria-label="Đăng xuất" onClick={handleLogout}>
-            <LogoutOutlined />
+            <LogoutIcon />
           </button>
         </AccountProfile>
       </aside>
@@ -366,7 +366,7 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
                     fontSize: 16,
                   }}
                 >
-                  <BellOutlined />
+                  <BellIcon />
                 </button>
               </NotificationCountBadge>
             </Popover>

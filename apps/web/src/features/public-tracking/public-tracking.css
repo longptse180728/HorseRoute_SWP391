@@ -32,6 +32,15 @@
 .tracking-page .pt-progress { padding: 16px; border-radius: 12px; background: var(--soft); }
 .tracking-page .pt-grid { display: grid; grid-template-columns: minmax(0,2fr) minmax(260px,1fr); align-items: start; gap: 24px; margin-top: 24px; }
 .tracking-page .pt-stack { display: grid; gap: 24px; min-width: 0; }
+.tracking-page .pt-care-photos { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.tracking-page .pt-photo-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(130px,1fr)); gap: 12px; margin-top: 12px; }
+.tracking-page .pt-photo-item { margin: 0; display: grid; gap: 6px; }
+.tracking-page .pt-photo-btn { padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); cursor: pointer; display: block; width: 100%; }
+.tracking-page .pt-photo-btn img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+.tracking-page .pt-photo-item figcaption { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.tracking-page .pt-lightbox { position: fixed; inset: 0; z-index: 90; background: rgb(0 0 0 / 82%); display: grid; place-items: center; gap: 16px; padding: 24px; align-content: center; }
+.tracking-page .pt-lightbox img { max-width: min(92vw,960px); max-height: 78vh; border-radius: 14px; object-fit: contain; }
+.tracking-page .pt-lightbox-close { justify-self: center; }
 .tracking-page footer p { max-width: 40ch; }
 @media(max-width:960px) { .tracking-page .pt-grid { grid-template-columns: minmax(0,1fr); } .tracking-page .pt-nav > a { display: none; } .tracking-page .pt-form { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .tracking-page .pt-form > .btn { grid-column: 1/-1; margin-top: 0; } }
 @media(max-width:520px) { .tracking-page .pt-main { padding-top: 28px; } .tracking-page .pt-main .pt-card { padding: 20px; border-radius: 20px; } .tracking-page .pt-form { grid-template-columns: minmax(0,1fr); } .tracking-page .pt-card-heading { flex-direction: column; } .tracking-page .pt-nav { gap: 6px; } .tracking-page .logo { gap: 6px; font-size: 18px; } .tracking-page .pt-dates { grid-template-columns: minmax(0,1fr); } }

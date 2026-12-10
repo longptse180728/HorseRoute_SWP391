@@ -41,9 +41,9 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  await page.locator('nav').getByRole('button',{name:'Đặt chuyến',exact:true}).click();await page.getByRole('heading',{name:'Đặt chuyến vận chuyển'}).waitFor();
  await page.getByRole('button',{name:'Quốc tế',exact:true}).click();
  await page.getByRole('combobox',{name:'Nước đến *',exact:true}).click();
- await page.locator('.ant-select-dropdown:visible .ant-select-item-option').first().waitFor();
- assert.equal(await page.locator('.ant-select-dropdown:visible .ant-select-item-option').count(),2);
- await page.locator('.ant-select-dropdown:visible').getByText('Campuchia',{exact:true}).click();
+ await page.locator('.hr-select-dropdown:visible .hr-select-item-option').first().waitFor();
+ assert.equal(await page.locator('.hr-select-dropdown:visible .hr-select-item-option').count(),2);
+ await page.locator('.hr-select-dropdown:visible').getByText('Campuchia',{exact:true}).click();
  assert.equal(await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).isDisabled(),true);
  await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).nth(1).selectOption('Phnom Penh');
  await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).selectOption('Chamka Mon · ចំការមន');
@@ -52,7 +52,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  assert.equal(await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).first().isDisabled(),true);
  assert.ok(await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).first().locator('option').filter({hasText:'Phnom Penh'}).count());
  await page.getByRole('button',{name:'Đảo chiều hành trình',exact:true}).click();
- await page.getByRole('combobox',{name:'Nước đến *',exact:true}).click();await page.locator('.ant-select-dropdown:visible').getByText('Trung Quốc',{exact:true}).click();
+ await page.getByRole('combobox',{name:'Nước đến *',exact:true}).click();await page.locator('.hr-select-dropdown:visible').getByText('Trung Quốc',{exact:true}).click();
  assert.equal(await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).nth(1).inputValue(),'');
  assert.equal(await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).nth(1).locator('option').filter({hasText:'Phnom Penh'}).count(),0);
  assert.ok(await page.locator('.bc-country-route svg.bc-flag').count()>=2);
@@ -116,7 +116,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  await page.getByRole('heading',{name:'Đặt chuyến vận chuyển'}).waitFor();assert.equal(unloadDialogs,0);assert.equal(await page.getByLabel('Họ tên người nhận / Tên trại đích *',{exact:true}).inputValue(),'');
 
  await page.getByLabel('Họ tên người nhận / Tên trại đích *',{exact:true}).fill('Bản trước đăng xuất');
- await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.locator('.ant-modal-confirm').getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.waitForURL('**/login');
+ await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.locator('.hr-modal-confirm').getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.waitForURL('**/login');
  await page.goto('http://127.0.0.1:5190/dashboard?view=booking');await page.getByRole('heading',{name:'Đặt chuyến vận chuyển'}).waitFor();assert.equal(await page.getByLabel('Họ tên người nhận / Tên trại đích *',{exact:true}).inputValue(),'');
  for(const view of ['overview','horses','orders','history','booking','documents']){await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:5190/dashboard?view='+view);await page.locator('.customer-main').waitFor();await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'mobile overflow '+view);}
  await page.screenshot({path:'test-results/customer-mobile.png',fullPage:true});assert.deepEqual(errors,[]);console.log('PASS Customer C0-C5, fonts, profile cards, document list, history/export, international booking, confirmation, submitted contacts/profile metadata, silent navigation, retained booking draft, cancel/exit reset and mobile layout');

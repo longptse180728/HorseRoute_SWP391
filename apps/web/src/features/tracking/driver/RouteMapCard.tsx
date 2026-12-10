@@ -1,7 +1,7 @@
-import { EnvironmentFilled } from '@ant-design/icons';
+import { EnvironmentSolidIcon } from '../../../components/ui/icons';
 import type { ReactNode } from 'react';
-import { Button, Modal, Switch, Tooltip } from 'antd';
-import { InfoCircleOutlined } from '@ant-design/icons';
+import { Button, Modal, Switch, Tooltip } from '../../../components/ui';
+import { InfoCircleIcon } from '../../../components/ui/icons';
 import type { IDriverTripSummary, ITripMap, ITripTrackPoint } from '@my-project/shared';
 import MapView from '../../trackmap/MapView';
 import { DriverRouteMap } from '../../trackmap/lazy-maps';
@@ -55,7 +55,7 @@ export default function RouteMapCard({ trip, map, track, running, gps, failed = 
         </MapView>
         {nextStop && (
           <div className="drv-next-card" role="status" aria-label={`Điểm đến tiếp theo: ${nextStop.name}`}>
-            <EnvironmentFilled className="drv-next-pin" aria-hidden="true" />
+            <EnvironmentSolidIcon className="drv-next-pin" aria-hidden="true" />
             <div>
               <small>Điểm đến tiếp theo</small>
               <strong title={nextStop.name}>{nextStop.name}</strong>
@@ -131,7 +131,7 @@ function GpsBadge({ gps }: { gps: GpsSharing }) {
       <div className={'drv-gps-badge ' + view.tone}>
         <span role="status" className="drv-gps-text">{view.text}</span>
         <Switch size="small" checked={enabled} onChange={on => (on ? gps.enable() : gps.disable())} aria-label="Chia sẻ vị trí" />
-        <Tooltip title={help} placement="bottomLeft"><InfoCircleOutlined className="drv-gps-info" aria-label="Giải thích chia sẻ vị trí" tabIndex={0} /></Tooltip>
+        <Tooltip title={help} placement="bottomLeft"><InfoCircleIcon className="drv-gps-info" aria-label="Giải thích chia sẻ vị trí" tabIndex={0} /></Tooltip>
       </div>
       {alert && <p className="drv-gps-alert" role="alert">{alert}</p>}
     </div>

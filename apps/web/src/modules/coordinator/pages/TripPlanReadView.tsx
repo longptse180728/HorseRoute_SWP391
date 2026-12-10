@@ -1,4 +1,4 @@
-import { Alert, Card, Empty, Tag } from 'antd';
+import { Alert, Card, Empty, Tag } from '../../../components/ui';
 import type { TripAssignments, TripDetail } from '../../trips/types/trip.types';
 import { RouteMap } from '../maps/RouteMap';
 

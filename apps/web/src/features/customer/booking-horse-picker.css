@@ -5,7 +5,7 @@
 .booking-horses header strong { color:#23483d; }
 .customer .cj .booking-horse-search { background:white; border-radius:6px; padding:8px 12px; margin-bottom:16px; }
 .customer .cj .booking-horse-search input { min-height:24px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
-.booking-horse-search .ant-input-prefix { color:#23483d; margin-right:10px; }
+.booking-horse-search .hr-input-prefix { color:#23483d; margin-right:10px; }
 .booking-horse-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .booking-horse-list article { padding:14px; min-width:0; border:1px solid #dce5eb; border-radius:8px; background:white; }
 .booking-horse-list article.is-selected { border-color:#23483d; background:#f0f8f5; }

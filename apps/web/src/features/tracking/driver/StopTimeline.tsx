@@ -1,4 +1,4 @@
-import { CheckOutlined, PauseOutlined, TruckOutlined } from '@ant-design/icons';
+import { CheckIcon, PauseIcon, TruckIcon } from '../../../components/ui/icons';
 import type { ILegTracking, ITripMapStop } from '@my-project/shared';
 import { tripStops } from './driver-ui';
 
@@ -19,7 +19,7 @@ export default function StopTimeline({ legs, horseCount, running = false, mapSto
           {stops.map(stop => (
             <li key={stop.key} className={stop.stopped ? 'is-stopped' : stop.reached ? 'is-reached' : stop.current ? 'is-current' : stop.next ? 'is-next' : undefined} aria-current={stop.current || stop.next ? 'step' : undefined}>
               <span className="drv-stop-mark" aria-label={stop.stopped ? 'Đang dừng' : stop.reached ? 'Đã tới' : stop.current ? 'Đang tới' : stop.next ? 'Kế tiếp' : 'Chưa tới'}>
-                {stop.stopped ? <PauseOutlined /> : stop.reached ? <CheckOutlined /> : stop.current ? <TruckOutlined /> : null}
+                {stop.stopped ? <PauseIcon /> : stop.reached ? <CheckIcon /> : stop.current ? <TruckIcon /> : null}
               </span>
               <span className="drv-stop-text">
                 <strong>{stop.name}</strong>

@@ -1,8 +1,8 @@
 import { noticeLink } from '../../../features/notifications/notice-meta';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Empty, Popover, Segmented, Spin, Tooltip } from 'antd';
-import { BellOutlined, ExclamationCircleFilled, NotificationOutlined } from '@ant-design/icons';
+import { Button, Empty, Popover, Segmented, Spin, Tooltip } from '../../../components/ui';
+import { BellIcon, ExclamationCircleSolidIcon, NotificationIcon } from '../../../components/ui/icons';
 import type { Notice } from '../../../features/notifications/NotificationsPanel';
 import { timeAgo } from '../../../features/notifications/time-ago';
 import NotificationCountBadge from '../../../features/notifications/NotificationCountBadge';
@@ -48,7 +48,7 @@ export default function CoordinatorBell() {
             return (
               <div key={notice.id} role="listitem" className={'coord-bell-item' + (notice.is_read ? '' : ' is-unread') + (incident ? ' is-incident' : '') + (isOpen ? ' is-open' : '')}>
                 <button type="button" className="coord-bell-row" aria-expanded={isOpen} onClick={() => toggle(notice)}>
-                  <span className="coord-bell-icon" aria-hidden="true">{incident ? <ExclamationCircleFilled /> : <NotificationOutlined />}</span>
+                  <span className="coord-bell-icon" aria-hidden="true">{incident ? <ExclamationCircleSolidIcon /> : <NotificationIcon />}</span>
                   <span className="coord-bell-text">
                     {incident && <span className="coord-bell-kind">Sự cố cần xử lý</span>}
                     <span className="coord-bell-content">{notice.content}</span>
@@ -80,7 +80,7 @@ export default function CoordinatorBell() {
     >
       <Tooltip title={open ? undefined : 'Thông báo'}>
         <NotificationCountBadge count={unreadCount}>
-          <Button icon={<BellOutlined />} aria-label={`Thông báo${unreadCount ? ` (${unreadCount} chưa đọc)` : ''}`} />
+          <Button icon={<BellIcon />} aria-label={`Thông báo${unreadCount ? ` (${unreadCount} chưa đọc)` : ''}`} />
         </NotificationCountBadge>
       </Tooltip>
     </Popover>

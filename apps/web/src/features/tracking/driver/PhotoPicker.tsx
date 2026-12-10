@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Button } from 'antd';
-import { CloseOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons';
+import { Button } from '../../../components/ui';
+import { CloseIcon, PictureIcon, UploadIcon } from '../../../components/ui/icons';
 
 export const MAX_PHOTOS = 3;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -51,18 +51,18 @@ export default function PhotoPicker({ files, onChange, onError, disabled, varian
         {files.map((file, index) => (
           <figure key={file.name + index} className="drv-photo">
             <img src={urls[index]} alt={file.name} />
-            <Button size="small" shape="circle" danger icon={<CloseOutlined />} aria-label={`Bỏ ảnh ${file.name}`} disabled={disabled}
+            <Button size="small" shape="circle" danger icon={<CloseIcon />} aria-label={`Bỏ ảnh ${file.name}`} disabled={disabled}
               onClick={() => (onRemove ? onRemove(index) : onChange(files.filter((_, i) => i !== index)))} />
             {renderCaption && <figcaption>{renderCaption(index)}</figcaption>}
           </figure>
         ))}
         {files.length < MAX_PHOTOS && (variant === 'tiles' ? (
           <Button className="drv-photo-add" disabled={disabled} onClick={() => input.current?.click()} aria-label={`Chụp thêm ảnh (${files.length}/${MAX_PHOTOS})`}>
-            <UploadOutlined />
+            <UploadIcon />
             <span>Chụp thêm</span>
           </Button>
         ) : (
-          <Button className="drv-photo-add" icon={<PictureOutlined />} disabled={disabled} onClick={() => input.current?.click()}>
+          <Button className="drv-photo-add" icon={<PictureIcon />} disabled={disabled} onClick={() => input.current?.click()}>
             Thêm ảnh ({files.length}/{MAX_PHOTOS})
           </Button>
         ))}

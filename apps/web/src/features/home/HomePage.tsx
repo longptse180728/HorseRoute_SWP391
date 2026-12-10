@@ -1,13 +1,14 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import PageLoader from '../../components/ui/PageLoader';
 import { useAuth } from '../auth/hooks/useAuth';
-import AdminDashboard from '../auth/pages/Admin/AdminDashboard';
-import CustomerDashboard from '../auth/pages/Customer/CustomerDashboard';
-import DriverDashboard from '../auth/pages/Driver/DriverDashboard';
-import ManagerDashboard from '../auth/pages/Manager/ManagerDashboard';
-import SpecialistDashboard from '../auth/pages/Specialist/SpecialistDashboard';
+const AdminDashboard = lazy(() => import('../auth/pages/Admin/AdminDashboard'));
+const CustomerDashboard = lazy(() => import('../auth/pages/Customer/CustomerDashboard'));
+const DriverDashboard = lazy(() => import('../auth/pages/Driver/DriverDashboard'));
+const ManagerDashboard = lazy(() => import('../auth/pages/Manager/ManagerDashboard'));
+const SpecialistDashboard = lazy(() => import('../auth/pages/Specialist/SpecialistDashboard'));
 
-export default function HomePage() {
+function HomeWorkspace() {
   const { account, logout } = useAuth();
   const [params] = useSearchParams();
 
@@ -47,4 +48,8 @@ export default function HomePage() {
         </div>
       );
   }
+}
+
+export default function HomePage() {
+  return <Suspense fallback={<PageLoader label="Đang tải không gian làm việc" />}><HomeWorkspace /></Suspense>;
 }

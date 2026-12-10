@@ -1,6 +1,10 @@
-.fleet-filters { display: grid; grid-template-columns: minmax(200px, 320px) 200px auto; gap: 12px; margin-bottom: 16px; align-items: center; }
+.fleet > .portal-panel-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 18px; margin-bottom: 22px; }
+.fleet > .portal-panel-heading h2 { margin-bottom: 8px; }
+.fleet > .portal-panel-heading p { margin: 0; color: var(--hr-muted); font-size: 13px; }
+.fleet-filters { display: grid; grid-template-columns: minmax(240px, 1fr) 200px max-content; gap: 12px; margin-bottom: 16px; align-items: center; }
 .fleet-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .fleet-actions { display: inline-flex; gap: 8px; }
 @media (max-width: 760px) {
   .fleet-filters { grid-template-columns: 1fr; }
+  .fleet > .portal-panel-heading > .hr-btn { width: 100%; }
 }

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Modal, Spin, notification } from 'antd';
-import { ExclamationCircleFilled } from '@ant-design/icons';
+import { Button, Modal, Spin, notification } from '../../../components/ui';
+import { ExclamationCircleSolidIcon } from '../../../components/ui/icons';
 import type { ICoordinatorIncident } from '@my-project/shared';
 import { connectSocket } from '../../../lib/socket';
 import { getAccessToken } from '../../../lib/auth-storage';
@@ -159,7 +159,7 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
           <>
             <IncidentHeading incident={detail} />
             <IncidentFacts incident={detail} />
-            <footer className="coord-inc-modal-actions">
+            <footer className="coord-inc-modal-actions hr-action-group">
               <Button size="large" onClick={() => setDetail(null)}>Đóng</Button>
               {detail.status !== 'CLOSED' && (
                 <Button size="large" type="primary" className="coord-inc-handle" onClick={() => goHandle(detail.id)}>Xử lý sự cố</Button>

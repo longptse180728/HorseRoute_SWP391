@@ -1,6 +1,7 @@
+import { useFeedback } from '../../components/useFeedback';
 import { useState } from 'react';
-import { Alert, App, Button, Input, Select } from 'antd';
-import { FileProtectOutlined } from '@ant-design/icons';
+import { Alert, Button, Input, Select } from '../../components/ui';
+import { FileProtectIcon } from '../../components/ui/icons';
 import { api } from '../../lib/axios';
 import { errorMessage } from '../tracking/tracking.api';
 import './order-customs.css';
@@ -28,7 +29,7 @@ export default function OrderCustomsCard({ order, role, onSaved, className }: {
   order: { id: string | number; status: string; origin_country?: string | null; destination_country?: string | null; booking_details?: unknown };
   role: 'customer' | 'specialist' | 'coordinator'; onSaved?: () => void; className?: string;
 }) {
-  const { message } = App.useApp();
+  const { message } = useFeedback();
   const saved = customsFrom(order.booking_details);
   const [editing, setEditing] = useState(false), [value, setValue] = useState(saved), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const origin = order.origin_country ?? '', destination = order.destination_country ?? '';
@@ -52,7 +53,7 @@ export default function OrderCustomsCard({ order, role, onSaved, className }: {
     : 'Chuyên viên kiểm dịch của công ty sẽ mở tờ khai hải quan và nhập số khi có. Bạn không cần làm gì thêm.';
   return (
     <section className={className ?? 'order-customs'} aria-label="Thông quan">
-      <h3><FileProtectOutlined /> Thông quan</h3>
+      <h3><FileProtectIcon /> Thông quan</h3>
       {!editing ? <>
         {show('Số tờ khai hải quan', saved.customsCode, 'Chưa có')}
         {show('Cửa khẩu dự kiến', saved.border, 'Điều phối viên sẽ chọn')}
@@ -65,7 +66,7 @@ export default function OrderCustomsCard({ order, role, onSaved, className }: {
         {field === 'border' && <label>Cửa khẩu dự kiến<Select aria-label="Cửa khẩu dự kiến" value={value.border} onChange={border => setValue({ ...value, border })}
           options={[{ value: '', label: 'Để hệ thống tự chọn theo lộ trình' }, ...[...new Set([...gates, ...(value.border ? [value.border] : [])])].map(g => ({ value: g, label: g }))]} /></label>}
         {error && <Alert type="error" showIcon title={error} />}
-        <div className="order-customs-actions">
+        <div className="order-customs-actions hr-action-group">
           <Button disabled={busy} onClick={() => { setEditing(false); setError(''); }}>Hủy</Button>
           <Button type="primary" loading={busy} onClick={() => void save()}>Lưu</Button>
         </div>

@@ -15,9 +15,9 @@
 }
 .drs h1, .drs h2, .drs h3 { font-family: inherit; letter-spacing: normal; margin: 0; color: var(--drs-ink); }
 .drs p { margin: 0; line-height: normal; }
-/* Rule toàn cục `input { display:block; margin; padding }` làm vỡ input của antd. */
-.drs .ant-input { margin: 0; padding: 0; border: 0; background: transparent; }
-.drs .ant-checkbox-input { margin: 0; }
+/* Rule toàn cục `input { display:block; margin; padding }` làm vỡ input của UI. */
+.drs .hr-input { margin: 0; padding: 0; border: 0; background: transparent; }
+.drs .hr-checkbox-input { margin: 0; }
 .drs-skip { position: fixed; left: 15px; top: -100px; z-index: 50; background: #fff; padding: 15px; }
 .drs-skip:focus { top: 15px; }
 
@@ -72,14 +72,14 @@
 .drs-heading.is-described > p:last-child { margin-top: 2px; font-size: 14px; color: var(--drs-muted); }
 .drs-tools { display: flex; align-items: center; gap: 12px; }
 .drs .drs-search { width: 280px; height: 40px; padding: 0 14px; border-color: var(--drs-line); border-radius: var(--drs-radius); }
-.drs .drs-search .ant-input-prefix { margin-right: 10px; color: var(--drs-muted); font-size: 16px; }
+.drs .drs-search .hr-input-prefix { margin-right: 10px; color: var(--drs-muted); font-size: 16px; }
 .drs .drs-tool {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-width: 40px;
   border: 1px solid var(--drs-line); border-radius: var(--drs-radius); background: var(--drs-card); color: var(--drs-ink);
 }
-.drs .drs-tool .anticon { font-size: 18px; }
+.drs .drs-tool .hr-icon { font-size: 18px; }
 .drs-date { padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.drs-date .anticon { color: var(--drs-navy2); }
+.drs-date .hr-icon { color: var(--drs-navy2); }
 
 @media (max-width: 1100px) {
   .drs-sidebar { width: 220px; }
@@ -96,10 +96,10 @@
   .drs-main { padding: 20px 16px 32px; }
 }
 
-/* UI-2: thông báo nổi (antd notification, render ở body nên không dùng biến của .drs) */
-.drv-toast.ant-notification-notice { width: 360px; max-width: calc(100vw - 32px); padding: 14px 16px; border-radius: 14px; box-shadow: 0 8px 28px rgb(11 59 66 / 18%); }
-.drv-toast .ant-notification-notice-message { margin-bottom: 0; font-size: 14px; font-weight: 700; color: #0d2a2e; }
-.drv-toast .ant-notification-notice-description { margin-top: 4px; font-size: 13px; color: #0d2a2e; }
+/* UI-2: thông báo nổi (application notification, render ở body nên không dùng biến của .drs) */
+.drv-toast.hr-notification-notice { width: 360px; max-width: calc(100vw - 32px); padding: 14px 16px; border-radius: 14px; box-shadow: 0 8px 28px rgb(11 59 66 / 18%); }
+.drv-toast .hr-notification-notice-message { margin-bottom: 0; font-size: 14px; font-weight: 700; color: #0d2a2e; }
+.drv-toast .hr-notification-notice-description { margin-top: 4px; font-size: 13px; color: #0d2a2e; }
 .drv-toast.is-alert { background: #fffbeb; border-left: 4px solid #ca8a04; }
 .drv-toast-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .drv-toast-more { display: block; margin-top: 6px; padding: 0; border: 0; background: none; color: #14606a; font-size: 13px; font-weight: 600; cursor: pointer; }

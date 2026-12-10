@@ -1,7 +1,7 @@
 import {useFeedback} from '../../components/useFeedback';
 import type {OrderDetail} from '../orders/types';
 import { useEffect, useState } from 'react';
-import { Alert, App, Button, Empty, Spin } from 'antd';
+import { Alert, Button, Empty, Spin } from '../../components/ui';
 import { isAxiosError } from 'axios';
 import { api } from '../../lib/axios';
 import DocumentPreview, { FilePreview } from '../documents/DocumentPreview';
@@ -48,6 +48,6 @@ export default function CustomerOrderDocuments({orderId,status,initialHorseId,in
         {editable&&<div><label>{doc.document_name}<input key={doc.id+'-'+String(!!files[doc.id])} type="file" disabled={busy} accept="application/pdf,image/jpeg,image/png" onChange={e=>{const next=e.target.files?.[0];if(next&&(next.size>5*1024*1024||!['application/pdf','image/jpeg','image/png'].includes(next.type))){void message.error('Chọn PDF, JPG hoặc PNG, tối đa 5 MB.');e.target.value='';return;}setFiles(previous=>{const updated={...previous};if(next)updated[doc.id]=next;else delete updated[doc.id];return updated;});}}/></label>{files[doc.id]&&<><p>{files[doc.id].name}</p><FilePreview file={files[doc.id]} name={files[doc.id].name}/></>}</div>}
         {needsFile(doc)&&locked&&<p>Hồ sơ đang nộp hoặc đã được cơ quan duyệt. Chỉ bổ sung khi cơ quan yêu cầu hoặc từ chối.</p>}
       </article>;
-    })}{bundleEditable&&<div className="form-actions"><span>Đã chọn {Object.keys(files).length}/{pendingDocs.length} giấy tờ cần bổ sung</span><Button type="primary" loading={busy} disabled={!pendingDocs.length||!pendingDocs.every(d=>files[d.id])} onClick={()=>void upload()}>Gửi bổ sung ({pendingDocs.length} giấy tờ)</Button><Button disabled={busy} onClick={()=>setFiles({})}>Bỏ các tệp đã chọn</Button></div>}</div>}
+    })}{bundleEditable&&<div className="form-actions hr-action-group"><span>Đã chọn {Object.keys(files).length}/{pendingDocs.length} giấy tờ cần bổ sung</span><Button type="primary" loading={busy} disabled={!pendingDocs.length||!pendingDocs.every(d=>files[d.id])} onClick={()=>void upload()}>Gửi bổ sung ({pendingDocs.length} giấy tờ)</Button><Button disabled={busy} onClick={()=>setFiles({})}>Bỏ các tệp đã chọn</Button></div>}</div>}
   </Spin>{preview&&<DocumentPreview file={preview.file} name={preview.name} onClose={()=>setPreview(null)}/>}</section>;
 }

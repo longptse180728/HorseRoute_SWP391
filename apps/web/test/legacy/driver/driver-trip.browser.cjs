@@ -12,7 +12,7 @@ run('driver-trip', async h => {
     assert.equal(await page.locator('.drs-sidebar nav button[aria-current=page]').innerText(), 'Chuyến vận chuyển');
     await page.locator('.drs-role', { hasText: 'DRIVER · Tài xế' }).waitFor();
     await page.locator('.drs-user', { hasText: 'Phan Thị Lan' }).waitFor();
-    assert.equal(await page.locator('.ant-tabs, .drv-stats, .drv-list').count(), 0, 'đã bỏ tab, thống kê, danh sách chuyến');
+    assert.equal(await page.locator('.hr-tabs, .drv-stats, .drv-list').count(), 0, 'đã bỏ tab, thống kê, danh sách chuyến');
     await page.getByRole('heading', { name: 'WDP-TEST-1' }).waitFor();
     await page.locator('.drv-badge', { hasText: 'Sẵn sàng khởi hành' }).waitFor();
     await page.locator('.drv-header-title p', { hasText: 'Kho HCM → Cửa khẩu Mộc Bài' }).waitFor();
@@ -31,7 +31,7 @@ run('driver-trip', async h => {
     assert.equal(await page.locator('.drv-route-card .drv-card-head > span').innerText(), '1.720 km', 'D1: tổng km thay cho số chặng');
     await page.locator('.drv-map-warnings', { hasText: 'Chặng 3: chưa có tuyến đường bộ' }).waitFor();
     assert.equal(await page.locator('.drv-gps-badge, .drv-gps-controls').count(), 0, 'D1 (READY): chưa chia sẻ GPS');
-    assert.equal(await page.locator('.drv-checklist .ant-checkbox-wrapper').count(), 5);
+    assert.equal(await page.locator('.drv-checklist .hr-checkbox-wrapper').count(), 5);
     assert.equal(await reportButton().isDisabled(), false, 'READY: vẫn được báo sự cố (5.4)');
     await noOverflow('trip');
     // Sidebar: nền phủ hết chiều cao trang, phần nội dung sticky cao đúng viewport, thẻ user ở đáy viewport (kể cả khi đã cuộn).
@@ -57,7 +57,7 @@ run('driver-trip', async h => {
     // Chuông dùng lại NotificationsPanel
     await page.getByRole('button', { name: /^Thông báo, 1 chưa đọc/ }).click();
     await page.getByText('Chuyến WDP-TEST-1 đã được phân công cho bạn.').waitFor();
-    await page.locator('.ant-drawer-close').click();
+    await page.locator('.hr-drawer-close').click();
 
     // UI-1: chỉ chuyến đang hoạt động, không dropdown chọn chuyến, không ô tìm kiếm ở màn chuyến, không dòng "chuyến sắp tới"
     assert.equal(await page.locator('.drv-trip-select, .drs-search').count(), 0);
@@ -83,12 +83,12 @@ run('driver-trip', async h => {
     await page.locator('.drv-checklist').getByText('Lốp, phanh, đèn đã kiểm tra').click();
     await page.locator('.drv-checklist').getByText('Giấy kiểm dịch mang theo').click();
     await open('trip');
-    await page.locator('.drv-checklist .ant-checkbox-wrapper-checked').first().waitFor(); // chờ trang vẽ xong checklist (networkidle chưa đảm bảo)
-    assert.equal(await page.locator('.drv-checklist .ant-checkbox-wrapper-checked').count(), 2, 'tick còn sau khi tải lại');
+    await page.locator('.drv-checklist .hr-checkbox-wrapper-checked').first().waitFor(); // chờ trang vẽ xong checklist (networkidle chưa đảm bảo)
+    assert.equal(await page.locator('.drv-checklist .hr-checkbox-wrapper-checked').count(), 2, 'tick còn sau khi tải lại');
     assert.equal(await page.locator('.drv-action').count(), 1, 'chỉ một nút hành động chính');
     await action('Bắt đầu chuyến đi').click();
     await dialog().getByText('Còn 3 mục chưa kiểm tra').waitFor();
-    assert.equal(await dialog().locator('.ant-modal-title').innerText(), 'Bắt đầu chuyến đi');
+    assert.equal(await dialog().locator('.hr-modal-title').innerText(), 'Bắt đầu chuyến đi');
     await page.screenshot({ path: 'test-results/driver-confirm-desktop.png' });
     await confirm();
     await heading('Chuyến đang chạy').waitFor();
@@ -102,7 +102,7 @@ run('driver-trip', async h => {
     // 2b. Màn D1b (IN_TRANSIT): topbar, header, ETA, ba thẻ dưới bản đồ, timeline 3 trạng thái, ghi chú hộ tống
     await page.locator('.drs-breadcrumb', { hasText: 'Chuyến đang chạy' }).waitFor();
     await page.getByText('Bấm Check-in mỗi khi tới một chặng').waitFor();
-    assert.deepEqual(await page.locator('.drv-header-actions .ant-btn').allInnerTexts(), ['Check-in chặng', 'Báo cáo sự cố'], 'Check-in đứng trước Báo cáo sự cố');
+    assert.deepEqual(await page.locator('.drv-header-actions .hr-btn').allInnerTexts(), ['Check-in chặng', 'Báo cáo sự cố'], 'Check-in đứng trước Báo cáo sự cố');
     const eta = new Date(trips[100].legs[2].plannedArrivalAt);
     const two = n => String(n).padStart(2, '0');
     const etaText = `${two(eta.getDate())}/${two(eta.getMonth() + 1)} ${two(eta.getHours())}:${two(eta.getMinutes())}`;
@@ -125,7 +125,7 @@ run('driver-trip', async h => {
     assert.equal(await page.getByText('Cảnh báo từ điều phối viên').count(), 0);
     assert.equal(await fact('Xe').innerText(), 'XE-01 · 4 chuồng', 'IN_TRANSIT: xe của chặng đang chạy');
     // Thông báo "Đã ghi nhận…" (tạm thời, đóng được) làm trang cao thêm: đóng trước khi đo
-    while (await page.locator('.drv-alert-notice .ant-alert-close-icon, .ant-alert-close-icon').count()) await page.locator('.ant-alert-close-icon').first().click();
+    while (await page.locator('.drv-alert-notice .hr-alert-close-icon, .hr-alert-close-icon').count()) await page.locator('.hr-alert-close-icon').first().click();
     for (const size of [{ width: 1440, height: 900 }, { width: 1366, height: 768 }]) {
       await page.setViewportSize(size);
       const m = await page.evaluate(() => {
@@ -196,7 +196,7 @@ run('driver-trip', async h => {
     await open('trip');
     await page.getByRole('heading', { name: 'WDP-TEST-1' }).waitFor();
     assert.equal((await page.locator('.drv-upcoming').innerText()).trim(), 'Chuyến kế tiếp: WDP-TEST-3');
-    assert.equal(await page.locator('.drv-trip-select, .ant-select').count(), 0, 'không có dropdown chọn chuyến');
+    assert.equal(await page.locator('.drv-trip-select, .hr-select').count(), 0, 'không có dropdown chọn chuyến');
     // Không có IN_TRANSIT thì chọn READY khởi hành sớm nhất (WDP-TEST-3 sớm hơn WDP-TEST-1)
     trips[100].orderStatus = 'READY';
     await open('trip');

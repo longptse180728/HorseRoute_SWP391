@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Button, Empty, Table, Tag, Tooltip } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { Alert, Button, Empty, Table, Tag, Tooltip } from '../../../components/ui';
+import { ArrowLeftIcon } from '../../../components/ui/icons';
 import type { IDriverTripDetail, IDriverTripSummary, IIncident, ILegTracking } from '@my-project/shared';
 import { trackingApi } from '../tracking.api';
 import { INCIDENT_STATUS_LABEL, LEG_STATUS_LABEL, formatDateTime } from '../tracking.format';
@@ -150,8 +150,8 @@ export function HistoryDetail({ trip, detail, onBack, extra }: {
             </div>
             <p>{[routeOf(trip), map?.totalKm != null && `${formatKm(map.totalKm)} km`, `${date(departedAt(trip))} → ${date(deliveredAt(trip))}`, summary].filter(Boolean).join(' · ')}</p>
           </div>
-          <div className="drv-header-actions">
-            <Button size="large" icon={<ArrowLeftOutlined />} className="drv-btn-ghost" onClick={onBack}>Quay lại danh sách</Button>
+          <div className="drv-header-actions hr-action-group">
+            <Button size="large" icon={<ArrowLeftIcon />} className="drv-btn-ghost" onClick={onBack}>Quay lại danh sách</Button>
           </div>
         </div>
       </section>

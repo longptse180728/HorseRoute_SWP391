@@ -1,9 +1,9 @@
 .customer .bc-section { background:#fff; border:1px solid #dce4eb; border-radius:8px; padding:16px; margin-bottom:16px; box-shadow:none; }
 .customer .bc-section header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:12px; margin-bottom:16px; border-bottom:1px solid #dce4eb; }
 .customer .cj .bc-section h3 { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:#243743; margin:0; }
-.bc-section h3 .anticon { color:#23483d; }
+.bc-section h3 .hr-icon { color:#23483d; }
 .bc-section h3 small { font-size:12px; font-weight:400; color:#6c8190; }
-.bc-section header .ant-btn { font-size:11px; flex-shrink:0; }
+.bc-section header .hr-btn { font-size:11px; flex-shrink:0; }
 .bc-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .bc-full { grid-column:1/-1; }
 .bc-field { display:flex; flex-direction:column; gap:8px; min-width:0; font-size:12px; font-weight:600; color:#243743; }
@@ -22,7 +22,7 @@
 .customer .booking-contacts .bc-section h3 { flex-wrap:wrap; }
 .booking-contacts + .cj-border { margin-top:18px; }
 .customer .cj .bc-step-footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; margin-top:20px; }
-.customer .cj .bc-step-footer .ant-btn { border-radius:6px; }
+.customer .cj .bc-step-footer .hr-btn { border-radius:6px; }
 .customer .cj .booking-step[hidden] { display:none; }
 .customer .cj .bc-summary { margin:18px 0; padding:12px 16px; background:#f8fafb; border:1px solid #dce4eb; border-radius:6px; font-size:12px; color:#647985; }
 .customer .customer-booking-form.cj-sheet { background:transparent; border:0; border-radius:0; padding:0; box-shadow:none; }
@@ -56,14 +56,14 @@
 .bc-flag { display:inline-block; width:25px; height:17px; border-radius:2px; flex-shrink:0; vertical-align:middle; box-shadow:0 0 0 1px #0000000d; }
 .bc-country-label { display:inline-flex; align-items:center; gap:9px; color:#243743; }
 .bc-country-route { display:grid; grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr); gap:14px; align-items:end; margin-bottom:22px; }
-.bc-country-route .ant-select { width:100%; height:42px; font-size:14px; }
+.bc-country-route .hr-select { width:100%; height:42px; font-size:14px; }
 .bc-fixed-country { display:flex; align-items:center; min-height:42px; border:1px solid #dce4eb; border-radius:6px; padding:8px 12px; background:#f8fafb; box-sizing:border-box; font-size:14px; font-weight:400; }
 .bc-country-route .bc-swap { width:42px; height:42px; border-radius:6px; color:#23483d; }
 .customer .bc-section h3 .bc-contact-country { display:inline-flex; align-items:center; gap:6px; }
 .bc-contact-country .bc-flag { width:20px; height:14px; }
-@media(max-width:600px) { .bc-country-route { grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr); gap:8px; }.bc-country-route .bc-swap { width:34px; }.bc-country-route .bc-field { font-size:11px; }.bc-country-route .ant-select,.bc-fixed-country { font-size:12px; }.bc-country-label { gap:6px; }.bc-country-label .bc-flag { width:20px; height:14px; } }
+@media(max-width:600px) { .bc-country-route { grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr); gap:8px; }.bc-country-route .bc-swap { width:34px; }.bc-country-route .bc-field { font-size:11px; }.bc-country-route .hr-select,.bc-fixed-country { font-size:12px; }.bc-country-label { gap:6px; }.bc-country-label .bc-flag { width:20px; height:14px; } }
 /* The country Select uses an invisible search input; keep form input styles off it. */
-.customer .cj .bc-country-route .ant-select input {
+.customer .cj .bc-country-route .hr-select input {
   background:transparent!important; border:0!important; padding:0!important;
   min-height:0!important; box-shadow:none!important;
 }

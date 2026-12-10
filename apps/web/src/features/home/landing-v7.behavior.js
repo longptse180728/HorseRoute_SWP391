@@ -38,10 +38,25 @@ CL.forEach(function(c,k){var b=document.createElement("button");b.className="cl3
 INS.forEach(function(r,i){var o=document.createElement("option");o.value=i;o.textContent=r[0]+(r[1]?" ("+fm(r[1])+"/ngựa)":"");$("#ins").appendChild(o);if(i)$("#insl").insertAdjacentHTML("beforeend",'<div class="rw"><span>'+r[0]+'</span><i></i><b>'+fm(r[1])+"/ngựa</b></div>")});
 $("#mn").onclick=function(){n--;pr()};$("#pl").onclick=function(){n++;pr()};["#ins","#food","#ext","#intl","#pricing-days","#pricing-water","#pricing-water-rounds"].forEach(function(q){$(q).onchange=pr});pr();
 /* xe chạy: hero (vòng) + tuyến */
-function runner(pathEl,drawEl,truck,dur,loop){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;var L=pathEl.getTotalLength(),t0=null;drawEl.style.strokeDasharray=L;
-(function f(ts){if(t0===null)t0=ts;var k=loop?((ts-t0)%dur)/dur:Math.min(((ts-t0)%(dur+1200))/dur,1);if(!loop)k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-var a=pathEl.getPointAtLength(k*L),b=pathEl.getPointAtLength((k*L+3)%L);drawEl.style.strokeDashoffset=L*(1-k);
-truck.setAttribute("transform","translate("+a.x+","+a.y+") rotate("+(loop?Math.atan2(b.y-a.y,b.x-a.x)*57.3:Math.atan2(b.y-a.y,b.x-a.x)*20)+") scale(1.2)");frame(f)})(performance.now())}
+function runner(pathEl, drawEl, truck, dur, loop) {
+  var reducedMotion = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  var L = pathEl.getTotalLength(), t0 = null;
+  if (!L) return;
+  var duration = reducedMotion ? Math.max(dur * 3, 27000) : dur;
+  drawEl.style.strokeDasharray = reducedMotion ? "none" : L;
+  drawEl.style.strokeDashoffset = "0";
+  // Reduced-motion mode keeps the vehicle visible and moving slowly, without route-draw or rotation effects.
+  (function f(ts) {
+    if (t0 === null) t0 = ts;
+    var k = loop ? ((ts - t0) % duration) / duration : Math.min(((ts - t0) % (duration + 1200)) / duration, 1);
+    if (!loop && !reducedMotion) k = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    var a = pathEl.getPointAtLength(k * L), b = pathEl.getPointAtLength((k * L + 3) % L);
+    if (!reducedMotion) drawEl.style.strokeDashoffset = L * (1 - k);
+    var angle = reducedMotion ? 0 : loop ? Math.atan2(b.y - a.y, b.x - a.x) * 57.3 : Math.atan2(b.y - a.y, b.x - a.x) * 20;
+    truck.setAttribute("transform", "translate(" + a.x + "," + a.y + ") rotate(" + angle + ") scale(1.2)");
+    frame(f);
+  })(performance.now());
+}
 runner($("#lp"),$("#lp"),$("#tk"),9000,true);
 var R=[{n:"Việt Nam",m:"Nội địa và điểm xuất phát",c:"#da251d",l:["Điểm nhận","Trạm nghỉ","Điểm giao"]},{n:"Trung Quốc",m:"Tuyến xuyên biên giới qua Hữu Nghị",c:"#de2910",l:["Hà Nội","Cửa khẩu Hữu Nghị","Nam Ninh"]},{n:"Campuchia",m:"Tuyến xuyên biên giới qua Mộc Bài",c:"linear-gradient(#032ea1 0 25%,#e00025 0 75%,#032ea1 0)",l:["TP.HCM","Cửa khẩu Mộc Bài","Phnôm Pênh"]}];
 var FLAG=['<svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#da251d"/><polygon points="15.00,4.40 16.35,8.55 20.71,8.55 17.18,11.11 18.53,15.25 15.00,12.69 11.47,15.25 12.82,11.11 9.29,8.55 13.65,8.55" fill="#ffff00"/></svg>','<svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#de2910"/><polygon points="5.00,2.00 5.67,4.07 7.85,4.07 6.09,5.35 6.76,7.43 5.00,6.15 3.24,7.43 3.91,5.35 2.15,4.07 4.33,4.07" fill="#ffde00"/><polygon points="9.14,2.51 9.62,1.97 9.25,1.34 9.91,1.63 10.39,1.08 10.33,1.80 11.00,2.09 10.29,2.25 10.22,2.97 9.85,2.35" fill="#ffde00"/><polygon points="11.01,4.14 11.66,3.82 11.56,3.10 12.07,3.62 12.72,3.30 12.38,3.95 12.88,4.47 12.17,4.34 11.83,4.99 11.73,4.27" fill="#ffde00"/><polygon points="11.04,6.73 11.76,6.70 11.96,6.00 12.21,6.68 12.94,6.66 12.37,7.10 12.62,7.79 12.01,7.38 11.44,7.83 11.64,7.13" fill="#ffde00"/><polygon points="9.22,8.38 9.90,8.63 10.35,8.06 10.32,8.79 11.00,9.05 10.30,9.24 10.26,9.96 9.87,9.36 9.16,9.55 9.62,8.98" fill="#ffde00"/></svg>','<svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#a51931"/><rect y="3.33" width="30" height="13.34" fill="#fff"/><rect y="6.67" width="30" height="6.66" fill="#2d2a4a"/></svg>'];

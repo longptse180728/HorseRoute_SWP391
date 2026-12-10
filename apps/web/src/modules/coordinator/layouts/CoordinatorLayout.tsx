@@ -1,24 +1,23 @@
 import BrandLogo from '../../../components/BrandLogo';
 import AccountProfile from '../../../components/AccountProfile';
 import {
-  BellOutlined,
-  CalendarOutlined,
-  CarOutlined,
-  InboxOutlined,
-  LogoutOutlined,
-  MenuFoldOutlined,
-  MenuOutlined,
-  MenuUnfoldOutlined,
-  UserOutlined,
-  WarningOutlined,
-} from '@ant-design/icons';
-import { Avatar, Badge, Button, ConfigProvider, Drawer, Grid, Layout, Menu, Modal, Tooltip, Typography } from 'antd';
-import type { MenuProps } from 'antd';
+  BellIcon,
+  CalendarIcon,
+  CarIcon,
+  InboxIcon,
+  LogoutIcon,
+  MenuFoldIcon,
+  MenuIcon,
+  MenuUnfoldIcon,
+  UserIcon,
+  WarningIcon,
+} from '../../../components/ui/icons';
+import { Avatar, Badge, Button, Drawer, Grid, Layout, Menu, Modal, Tooltip, Typography } from '../../../components/ui';
+import type { MenuProps } from '../../../components/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Outlet, useBlocker, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 import { coordinatorPaths } from '../routes/coordinator.paths';
-import { coordinatorTheme } from '../theme/coordinator.theme';
 import { IncidentCenterProvider, useIncidentCenter } from '../incidents/IncidentCenter';
 import CoordinatorBell from '../incidents/CoordinatorBell';
 import '../styles/coordinator.css';
@@ -34,10 +33,10 @@ function IncidentsMenuLabel() {
 }
 
 const menuItems: MenuProps['items'] = [
-  { key: coordinatorPaths.trips, icon: <CarOutlined />, label: 'Chuyến vận chuyển' },
-  { key: coordinatorPaths.fleet, icon: <InboxOutlined />, label: 'Phương tiện' },
-  { key: coordinatorPaths.incidents, icon: <WarningOutlined />, label: <IncidentsMenuLabel /> },
-  { key: coordinatorPaths.notifications, icon: <BellOutlined />, label: 'Thông báo' },
+  { key: coordinatorPaths.trips, icon: <CarIcon />, label: 'Chuyến vận chuyển' },
+  { key: coordinatorPaths.fleet, icon: <InboxIcon />, label: 'Phương tiện' },
+  { key: coordinatorPaths.incidents, icon: <WarningIcon />, label: <IncidentsMenuLabel /> },
+  { key: coordinatorPaths.notifications, icon: <BellIcon />, label: 'Thông báo' },
 ];
 
 const pageTitles: Record<string, { title: string; subtitle?: string }> = {
@@ -93,7 +92,7 @@ export default function CoordinatorLayout() {
   const handleMenuClick: MenuProps['onClick'] = ({ key }) => go(key);
   const initial = account?.fullName.trim().slice(0, 1).toUpperCase() || 'C';
 
-  const userPanel = (compact = false) => account ? <AccountProfile account={account} roleName="Điều phối viên" compact={compact}><Button type="text" icon={<LogoutOutlined />} aria-label="Đăng xuất" onClick={() => setLogoutOpen(true)} /></AccountProfile> : null;
+  const userPanel = (compact = false) => account ? <AccountProfile account={account} roleName="Điều phối viên" compact={compact}><Button type="text" icon={<LogoutIcon />} aria-label="Đăng xuất" onClick={() => setLogoutOpen(true)} /></AccountProfile> : null;
 
   const sidebarContent = (compact = false) => (
     <>
@@ -104,7 +103,7 @@ export default function CoordinatorLayout() {
             <Button
               type="text"
               className="coordinator-sider-toggle"
-              icon={compact ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              icon={compact ? <MenuUnfoldIcon /> : <MenuFoldIcon />}
               onClick={() => setCollapsed(value => !value)}
               aria-label={compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
             />
@@ -119,7 +118,7 @@ export default function CoordinatorLayout() {
   );
 
   return (
-    <ConfigProvider theme={coordinatorTheme} getPopupContainer={trigger => trigger?.closest('.coordinator-scope') as HTMLElement || document.body}>
+    <>
       <div className="coordinator-scope coordinator-app">
         <IncidentCenterProvider accountId={String(account?.id ?? '')}>
         <Layout className="coordinator-shell">
@@ -137,16 +136,16 @@ export default function CoordinatorLayout() {
           <Layout>
             <Header className="coordinator-header">
               <div className="coordinator-header__title">
-                {!isDesktop && <Button type="text" icon={<MenuOutlined />} onClick={() => setDrawerOpen(true)} aria-label="Mở menu" />}
+                {!isDesktop && <Button type="text" icon={<MenuIcon />} onClick={() => setDrawerOpen(true)} aria-label="Mở menu" />}
                 <div>
                   <Typography.Title level={1}>{meta.title}</Typography.Title>
                   {meta.subtitle && <Typography.Text type="secondary">{meta.subtitle}</Typography.Text>}
                 </div>
               </div>
               <div className="coordinator-header__tools">
-                <Tooltip title="Tài khoản"><Button icon={<UserOutlined />} onClick={() => go(coordinatorPaths.account)} aria-label="Tài khoản" /></Tooltip>
+                <Tooltip title="Tài khoản"><Button icon={<UserIcon />} onClick={() => go(coordinatorPaths.account)} aria-label="Tài khoản" /></Tooltip>
                 <CoordinatorBell />
-                <Button icon={<CalendarOutlined />} className="coordinator-date-button">{formatCurrentDate()}</Button>
+                <Button icon={<CalendarIcon />} className="coordinator-date-button">{formatCurrentDate()}</Button>
               </div>
             </Header>
             <Content className="coordinator-content"><Outlet context={{setDirty,go}} /></Content>
@@ -167,6 +166,6 @@ export default function CoordinatorLayout() {
           <p>{dirty ? 'Bạn có thay đổi chưa lưu. Đăng xuất sẽ bỏ những thay đổi này.' : 'Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng hệ thống.'}</p>
         </Modal>
       </div>
-    </ConfigProvider>
+    </>
   );
 }

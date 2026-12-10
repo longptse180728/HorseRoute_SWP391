@@ -11,11 +11,11 @@ export function localizeInvalid(event: FormEvent<HTMLFormElement>) {
   const validity = field.validity;
   const message = validity.valueMissing ? `Vui lòng nhập hoặc chọn ${name}.`
     : validity.typeMismatch ? `Vui lòng nhập ${name} đúng định dạng.`
-    : validity.patternMismatch ? `Vui lòng kiểm tra định dạng ${name}.`
-    : validity.rangeUnderflow ? `Giá trị tối thiểu là ${field.getAttribute('min')}.`
-    : validity.rangeOverflow ? `Giá trị tối đa là ${field.getAttribute('max')}.`
-    : validity.tooShort ? 'Nội dung chưa đủ độ dài yêu cầu.'
-    : validity.stepMismatch || validity.badInput ? 'Vui lòng nhập giá trị hợp lệ.' : '';
+      : validity.patternMismatch ? `Vui lòng kiểm tra định dạng ${name}.`
+        : validity.rangeUnderflow ? `Giá trị tối thiểu là ${field.getAttribute('min')}.`
+          : validity.rangeOverflow ? `Giá trị tối đa là ${field.getAttribute('max')}.`
+            : validity.tooShort ? 'Nội dung chưa đủ độ dài yêu cầu.'
+              : validity.stepMismatch || validity.badInput ? 'Vui lòng nhập giá trị hợp lệ.' : '';
   field.setCustomValidity(message);
   field.setAttribute('aria-invalid', 'true');
 }

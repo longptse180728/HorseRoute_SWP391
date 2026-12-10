@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { notification } from 'antd';
-import { InfoCircleFilled, WarningFilled } from '@ant-design/icons';
+import { notification } from '../../components/ui';
+import { InfoCircleSolidIcon, WarningSolidIcon } from '../../components/ui/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/hooks/useAuth';
 import { api } from '../../lib/axios';
@@ -44,7 +44,7 @@ export function NotificationToaster() {
       duration: incident || STICKY.has(notice.eventType ?? '') ? 0 : NORMAL_SECONDS,
       className: incident ? 'hr-toast is-incident' : 'hr-toast',
       role: incident ? 'alert' : 'status',
-      icon: incident ? <WarningFilled className="hr-toast-icon" /> : <InfoCircleFilled className="hr-toast-icon" />,
+      icon: incident ? <WarningSolidIcon className="hr-toast-icon" /> : <InfoCircleSolidIcon className="hr-toast-icon" />,
       title: noticeTitle(notice.eventType),
       description: (
         <>

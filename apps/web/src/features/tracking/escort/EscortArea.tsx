@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
+import { Button } from '../../../components/ui';
+import { WarningIcon } from '../../../components/ui/icons';
 import { CrewRole, type IUser } from '@my-project/shared';
 import DriverShell, { ESCORT_NAV } from '../driver/DriverShell';
 import type { DriverTrips } from '../driver/useDriverTrips';
@@ -45,7 +45,7 @@ export default function EscortArea({ account, logout, data: all }: { account: IU
       onHorseReportViewed={setViewed} showDescription
       topbarAction={(
         <Button
-          className="drs-tool esc-incident-btn" danger icon={<WarningOutlined />} disabled={!data.active || view === 'incident'} onClick={() => go('incident')}
+          className="drs-tool esc-incident-btn" danger icon={<WarningIcon />} disabled={!data.active || view === 'incident'} onClick={() => go('incident')}
           title={data.active ? undefined : 'Chỉ báo sự cố khi có chuyến đang hoạt động.'}
         >
           Báo sự cố

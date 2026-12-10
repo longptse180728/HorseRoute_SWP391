@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Input, Select } from 'antd';
+import { Alert, Button, Input, Select } from '../../../components/ui';
 import { PHOTO_REQUIRED, type DamageTarget, type IDriverTripDetail, type IDriverTripSummary, type IIncident, type IncidentSeverity } from '@my-project/shared';
 import { errorMessage, trackingApi } from '../tracking.api';
 import { currentLeg } from '../tracking.format';
@@ -189,7 +189,7 @@ export default function IncidentReportPage({ trip, detail, onDone, onCancel }: {
         </div>
 
         {error && <Alert type="error" showIcon title={error} />}
-        <div className="drv-form-actions">
+        <div className="drv-form-actions hr-action-group">
           <Button size="large" className="drv-btn-ghost" disabled={busy} onClick={onCancel}>Hủy</Button>
           <Button size="large" htmlType="submit" className="drv-btn-danger" loading={busy}>Gửi báo cáo cho điều phối</Button>
         </div>
