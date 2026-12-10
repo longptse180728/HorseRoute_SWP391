@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Layer, Marker, Source, type MapRef } from 'react-map-gl/maplibre';
 import type { JourneyMapModel, JourneySegment } from '../journey/journey.types';
 import BaseMap from './BaseMap';
+import Truck3DMarker from './Truck3DMarker';
 import { DEFAULT_VIEW } from './map-style';
 import { planView, VN_VIEW } from './map-view-plan';
 import { applyRouteMapTheme, routeMapColors } from './route-map-theme';
@@ -82,10 +83,11 @@ export default function JourneyRouteMap({ model, idPrefix = 'journey-route', col
         </Marker>
       ))}
       {model.position && (
-        <Marker longitude={model.position.lng} latitude={model.position.lat} anchor="center" className="drm-vehicle-marker">
-          <span className={model.positionStyle === 'vehicle'
-            ? `drm-vehicle crm-truck${model.position.estimated ? ' is-estimated' : ''}`
-            : 'crm-stop is-start'} role="img" aria-label={model.position.label} title={model.position.label} />
+        <Marker longitude={model.position.lng} latitude={model.position.lat} anchor="center" className="drm-vehicle-marker"
+          rotation={model.positionStyle === 'vehicle' ? model.position.bearingDeg ?? 0 : 0} rotationAlignment="viewport" pitchAlignment="viewport">
+          {model.positionStyle === 'vehicle'
+            ? <Truck3DMarker className={`crm-truck${running ? ' is-running' : ''}${model.position.estimated ? ' is-estimated' : ''}`} label={model.position.label} />
+            : <span className="crm-stop is-start" role="img" aria-label={model.position.label} title={model.position.label} />}
         </Marker>
       )}
     </BaseMap>

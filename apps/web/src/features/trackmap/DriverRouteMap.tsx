@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layer, Marker, Source, type MapRef } from 'react-map-gl/maplibre';
 import type { ITripMap, ITripTrackPoint } from '@my-project/shared';
 import BaseMap from './BaseMap';
+import Truck3DMarker from './Truck3DMarker';
 import { applyRouteMapTheme, routeMapColors } from './route-map-theme';
 import { DEFAULT_VIEW } from './map-style';
 import { planView, VN_VIEW } from './map-view-plan';
@@ -202,9 +203,9 @@ export default function DriverRouteMap({ map, track, running, ownFix, navigating
       {vehicle && (
         <Marker
           longitude={vehicle.lng} latitude={vehicle.lat} anchor="center" className="drm-vehicle-marker"
-          rotation={navigating ? bearing : 0} rotationAlignment={navigating ? 'map' : 'viewport'} pitchAlignment={navigating ? 'map' : 'viewport'}
+          rotation={bearing} rotationAlignment={navigating ? 'map' : 'viewport'} pitchAlignment={navigating ? 'map' : 'viewport'}
         >
-          <span className={'drm-vehicle' + (navigating ? ' is-nav' : '') + (vehicle.estimated ? ' is-estimated' : '')} role="img" aria-label={vehicle.label} title={vehicle.label} />
+          <Truck3DMarker label={vehicle.label} className={[navigating && 'is-nav', running && 'is-running', vehicle.estimated && 'is-estimated'].filter(Boolean).join(' ')} />
         </Marker>
       )}
       {navigating && !following && vehicle && (

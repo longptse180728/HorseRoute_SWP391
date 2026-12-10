@@ -5,7 +5,7 @@ export interface JourneyMapModel {
   planned: JourneySegment[];
   confirmed: JourneySegment[];
   stops: { key: string; label: string; lng: number; lat: number }[];
-  position: { lng: number; lat: number; label: string; estimated?: boolean } | null;
+  position: { lng: number; lat: number; label: string; estimated?: boolean; bearingDeg?: number } | null;
   positionStyle: 'vehicle' | 'checkpoint';
   stopStyle: 'endpoints' | 'checkpoints';
   boundsPoints: JourneyCoordinate[];
