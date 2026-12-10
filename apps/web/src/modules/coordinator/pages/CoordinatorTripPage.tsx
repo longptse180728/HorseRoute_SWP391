@@ -843,6 +843,7 @@ function TripWorkspace({ id }: { id: string }) {
         {/* Hàng nút */}
         <div className="trip-action-bar__row">
           <span className="trip-action-bar__spacer" />
+          <div className="hr-action-group">
 
           <Button
             type="text"
@@ -869,7 +870,7 @@ function TripWorkspace({ id }: { id: string }) {
           )}
 
           {editable && (
-            <span
+            <span className="hr-action-item"
               title={
                 submitBlocked
                   ? "Hoàn tất các điều kiện phía trên để gửi duyệt"
@@ -894,6 +895,7 @@ function TripWorkspace({ id }: { id: string }) {
               </Button>
             </span>
           )}
+          </div>
         </div>
       </div>}
       <Modal
@@ -913,7 +915,7 @@ function TripWorkspace({ id }: { id: string }) {
                   : "Chưa chọn phương tiện"}
               </strong>
             </div>
-            <div className="vehicle-picker-actions">
+            <div className="vehicle-picker-actions hr-action-group">
               <Button
                 danger
                 type="primary"
@@ -1152,7 +1154,7 @@ function TripWorkspace({ id }: { id: string }) {
               Đã chọn {allPendingCrew.length} nhân sự cho {pendingFleet.length}{" "}
               xe
             </strong>
-            <div className="crew-picker-actions">
+            <div className="crew-picker-actions hr-action-group">
               <Button danger type="primary" onClick={() => setCrewOpen(false)}>
                 Hủy
               </Button>

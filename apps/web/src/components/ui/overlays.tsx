@@ -16,7 +16,7 @@ function ModalView({ open, title, children, content, footer, onOk, onCancel, aft
   const wasOpen = useRef(false);
   useEffect(() => { if (wasOpen.current && !open) afterClose?.(); wasOpen.current = !!open; }, [open, afterClose]);
   if (!open) return null;
-  const actions = <><Button variant="secondary" {...cancelButtonProps} disabled={confirmLoading || cancelButtonProps?.disabled} onClick={() => onCancel?.()}>{cancelText}</Button><Button variant="primary" {...okButtonProps} loading={confirmLoading} onClick={() => onOk?.()}>{okText}</Button></>;
+  const actions = <div className="hr-action-group"><Button variant="secondary" {...cancelButtonProps} disabled={confirmLoading || cancelButtonProps?.disabled} onClick={() => onCancel?.()}>{cancelText}</Button><Button variant="primary" {...okButtonProps} loading={confirmLoading} onClick={() => onOk?.()}>{okText}</Button></div>;
   return <Dialog title={<span className="hr-modal-title">{title ?? 'Xác nhận thông tin'}</span>} hideHeader={title == null && !closable} open busy={confirmLoading} onClose={() => onCancel?.()} closable={closable} keyboard={keyboard} maskClosable={mask?.closable ?? maskClosable}
     style={{ width: typeof width === 'number' ? `min(${width}px, calc(100% - 32px))` : width, ...styles?.container, ...style }} className={`hr-modal ${rootClassName} ${className}`}>
     <div className="hr-modal-content"><div className="hr-modal-body" style={styles?.body}>{children ?? content}</div>

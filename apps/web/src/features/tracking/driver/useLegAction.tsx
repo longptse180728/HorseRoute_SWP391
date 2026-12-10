@@ -127,7 +127,7 @@ export function useLegAction(trip: IDriverTripSummary, onChanged: () => Promise<
       title="Có thao tác chưa gửi được"
       description={<>{describeAction(pendingHere.type)} lúc {formatDateTime(pendingHere.occurredAt)}.{error && <><br /><span className="drv-error-text">{error}</span></>}</>}
       action={(
-        <span className="drv-alert-actions">
+        <span className="drv-alert-actions hr-action-group">
           <Button type="primary" loading={busy} onClick={resend}>Gửi lại</Button>
           <Button disabled={busy} onClick={discard}>Bỏ</Button>
         </span>

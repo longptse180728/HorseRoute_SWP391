@@ -235,7 +235,7 @@ export default function AccountsWorkspace({
   return (
     <div className="adm-card">
       {/* Top Filter Bar (Styled exactly like .mgr-filter) */}
-      <div className="adm-filter">
+      <div className="adm-filter hr-toolbar">
         <button
           className={tabFilter === 'ALL' && roleSelect === 'ALL' ? 'active' : ''}
           onClick={() => {
@@ -433,7 +433,7 @@ export default function AccountsWorkspace({
                     </span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <Space size={6}>
+                    <Space className="hr-action-group hr-action-group--compact" size={12}>
                       <Button
                         size="small"
                         icon={<EditIcon />}

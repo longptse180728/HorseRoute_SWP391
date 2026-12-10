@@ -63,7 +63,7 @@ export function VerifyEmailDialog({ email, sent, onVerified, onClose }: { email:
     <form className="hr-form-stack" onSubmit={handleSubmit(submit)} noValidate aria-busy={busy}>
       <TextField {...register('code')} label="Mã xác minh" error={errors.code?.message} className="hr-code-input"
         inputMode="numeric" autoComplete="one-time-code" maxLength={6} data-autofocus placeholder="000000" disabled={busy} />
-      <div className="hr-dialog__actions">
+      <div className="hr-dialog__actions hr-action-group">
         <Button variant="secondary" onClick={() => void resend()} disabled={busy || left > 0}>{left > 0 ? `Gửi lại mã (${left}s)` : 'Gửi lại mã'}</Button>
         <Button variant="primary" type="submit" loading={busy}>Xác minh</Button>
       </div>
@@ -110,7 +110,7 @@ export function ForgotPasswordDialog({ initialEmail, onClose }: { initialEmail: 
         hint="Ít nhất 8 ký tự, tối đa 72 byte UTF-8." error={resetForm.formState.errors.password?.message} disabled={busy} />
       <TextField {...resetForm.register('confirm')} label="Nhập lại mật khẩu mới" passwordToggle autoComplete="new-password" maxLength={72}
         error={resetForm.formState.errors.confirm?.message} disabled={busy} />
-      <div className="hr-dialog__actions">
+      <div className="hr-dialog__actions hr-action-group">
         <Button variant="secondary" onClick={() => { if (left === 0) void send(email); }} disabled={busy || left > 0}>{left > 0 ? `Gửi lại mã (${left}s)` : 'Gửi lại mã'}</Button>
         <Button variant="primary" type="submit" loading={busy}>Đặt mật khẩu mới</Button>
       </div>

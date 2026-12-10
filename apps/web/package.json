@@ -6,6 +6,7 @@
   "scripts": {
     "check:ui": "node scripts/check-ui-dependencies.cjs",
     "test:ui": "node test/ui-components.browser.cjs",
+    "test:buttons": "node test/action-groups.browser.cjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

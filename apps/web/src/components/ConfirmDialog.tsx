@@ -5,7 +5,7 @@ type Options={message:string;title?:string;confirmLabel?:string;notice?:boolean}
 function Dialog({options,answer}:{options:Options;answer:(value:boolean)=>void}){
  return <ModalDialog title={options.title||(options.notice?'Vui lòng kiểm tra':'Bạn muốn tiếp tục?')} onClose={()=>answer(false)}>
   <p style={{whiteSpace:'pre-line'}}>{options.message}</p>
-  <div className="hr-dialog__actions">
+  <div className="hr-dialog__actions hr-action-group">
    {!options.notice&&<Button variant="secondary" onClick={()=>answer(false)}>Ở lại</Button>}
    <Button variant="primary" onClick={()=>answer(true)}>{options.confirmLabel||(options.notice?'Đã hiểu':'Tiếp tục')}</Button>
   </div>

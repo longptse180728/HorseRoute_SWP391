@@ -107,3 +107,11 @@ Google Fonts is loaded once through an optional stylesheet link in `index.html`,
 Set `E2E_PRODUCTION=1` when running `test:e2e` to build into a temporary directory and run all 23 phases against Vite preview. This verifies minified chunk loading, role transitions and the blocked-font fallback without overwriting the user's `dist` build.
 
 `node apps/web/test/production-map.browser.cjs` checks MapLibre against an existing preview server at `http://127.0.0.1:5195` (override with `PRODUCTION_TEST_URL`). It verifies the engine is requested only after a successful lookup, WebGL renders and zoom controls remain usable without exposing development-only map globals in production.
+
+## Button spacing and typography follow-up
+
+Related actions now use explicit shared groups across customer, manager, specialist, coordinator, driver/escort, administration and document/order workspaces. Groups have equal column widths, matching heights and 12px gutters; long actions stack at 600px and below. Compact table actions preserve readable widths inside the table's scroll area, including tooltip/dropdown wrappers. Driver bottom actions remain side by side. Icon toolbars and navigation retain their own proportions, with matching toolbar heights and spacing.
+
+The Vietnamese authentication story heading uses a local serif that contains the full accented words. This avoids Windows switching between Georgia and a fallback within a word. Login, staff login and registration were checked with web fonts blocked at 375, 1024, 1440 and 1753px.
+
+`pnpm --filter web test:buttons` checks widths, heights, gutters, long labels, disabled/loading states, compact table actions and default/custom modal footers at 320, 375, 600, 768 and 1440px (requires the web dev server on port 5193; override with `AUTH_UI_TEST_URL`). Set `E2E_BUTTON_AUDIT=1` to check visible action groups at 1366px and 375px after every full-flow E2E phase. Optional screenshots are saved under `apps/web/test-results/action-groups/` and `ui-workflows/`.

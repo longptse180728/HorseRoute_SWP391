@@ -204,7 +204,7 @@ export default function QuickLogCard({ tripId, writable, horses, editing, onCanc
             action={<Button size="small" onClick={() => void retryRest()} loading={busy}>Thử lại ngựa còn lại</Button>}
           />
         )}
-        <div className="esc-form-actions">
+        <div className="esc-form-actions hr-action-group">
           {editing && <Button size="large" className="drv-btn-ghost" disabled={busy} onClick={onCancelEdit}>Hủy sửa</Button>}
           <Button size="large" htmlType="submit" className="esc-save" loading={busy} disabled={!canWrite}>
             {editing ? 'Lưu bản đính chính' : 'Lưu nhật ký'}

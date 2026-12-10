@@ -186,7 +186,7 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
       const queryValid = (queries[point.id]?.trim().length ?? 0) >= 3 && (queries[point.id]?.trim().length ?? 0) <= 200;
       return <section className="waypoint-editor" data-kind={point.kind} key={point.id}>
         <div className="waypoint-heading"><strong>{index + 1}. {point.kind === 'ORIGIN' ? 'Điểm gửi' : point.kind === 'DESTINATION' ? 'Điểm nhận' : point.kind === 'BORDER' ? (point.borderStage === 'ARRIVED' ? 'Đến cửa khẩu' : 'Qua cửa khẩu') : 'Điểm nghỉ'}</strong>
-          {point.kind === 'REST_STOP' && <span className="waypoint-actions">
+          {point.kind === 'REST_STOP' && <span className="waypoint-actions hr-toolbar">
             <Button aria-label="Đưa điểm nghỉ lên" icon={<UpIcon />} disabled={locked || index === 1} onClick={() => moveStop(index, -1)} />
             <Button aria-label="Đưa điểm nghỉ xuống" icon={<DownIcon />} disabled={locked || index === points.length - 2} onClick={() => moveStop(index, 1)} />
             <Button danger aria-label="Xóa điểm nghỉ" icon={<DeleteIcon />} disabled={locked} onClick={() => {
@@ -202,8 +202,10 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
           <Input aria-label={`Tìm ${point.kind}`} maxLength={200} disabled={locked} value={queries[point.id] ?? ''} onChange={event => {
             if (cannotEdit()) return; cancelSearch(point.id); setQueries(value => ({ ...value, [point.id]: event.target.value }));
           }} onPressEnter={() => void search(point.id)} />
+          <div className="hr-action-group">
           <Button disabled={locked || !queryValid} loading={state?.loading} onClick={() => void search(point.id)}>Tìm</Button>
           <Button disabled={locked} onClick={() => { cancelSearch(point.id); setPicking(point.id); }}>Chọn trên bản đồ</Button>
+          </div>
         </div>
         {state?.error && <Alert type="error" message={state.error} />}
         {state?.items?.length === 0 && <p role="status">Không tìm thấy địa chỉ phù hợp</p>}

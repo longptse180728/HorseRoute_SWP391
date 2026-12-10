@@ -159,7 +159,7 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
           <>
             <IncidentHeading incident={detail} />
             <IncidentFacts incident={detail} />
-            <footer className="coord-inc-modal-actions">
+            <footer className="coord-inc-modal-actions hr-action-group">
               <Button size="large" onClick={() => setDetail(null)}>Đóng</Button>
               {detail.status !== 'CLOSED' && (
                 <Button size="large" type="primary" className="coord-inc-handle" onClick={() => goHandle(detail.id)}>Xử lý sự cố</Button>

@@ -57,7 +57,7 @@ export default function OrderCustomsCard({ order, onSaved, className }: {
         <label>Cửa khẩu dự kiến<Select aria-label="Cửa khẩu dự kiến" value={value.border} onChange={border => setValue({ ...value, border })}
           options={[{ value: '', label: 'Để điều phối chọn' }, ...[...new Set([...gates, ...(value.border ? [value.border] : [])])].map(g => ({ value: g, label: g }))]} /></label>
         {error && <Alert type="error" showIcon title={error} />}
-        <div className="order-customs-actions">
+        <div className="order-customs-actions hr-action-group">
           <Button disabled={busy} onClick={() => { setEditing(false); setError(''); }}>Hủy</Button>
           <Button type="primary" loading={busy} onClick={() => void save()}>Lưu</Button>
         </div>

@@ -95,7 +95,7 @@ export default function CheckInDialog({ open, tapAt, kicker, heading, routeLabel
         <button type="button" className="drv-dialog-backfill-toggle" aria-pressed={backfill} disabled={busy} onClick={() => setBackfill(on => !on)}>
           <ClockCircleIcon /> {backfill ? 'Dùng giờ hiện tại' : 'Bù giờ'}
         </button>
-        <div className="drv-dialog-actions">
+        <div className="drv-dialog-actions hr-action-group">
           <Button size="large" className="drv-dialog-cancel" disabled={busy} onClick={onCancel}>Hủy</Button>
           <Button size="large" type="primary" className="drv-dialog-ok" loading={busy} onClick={submit}>{confirmLabel}</Button>
         </div>

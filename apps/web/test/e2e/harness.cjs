@@ -136,6 +136,15 @@ exports.run = async (name, body) => {
     let step = 0;
     const phase = async (label, fn) => {
       step++; await fn(); console.log(`PASS ${step}. ${label}`);
+      if (process.env.E2E_BUTTON_AUDIT === '1') {
+        const { auditActionGroups } = require('../action-group-audit.cjs');
+        const viewport = page.viewportSize();
+        for (const width of [1366, 375]) {
+          await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+          await auditActionGroups(page, `phase ${step}, ${width}px`);
+        }
+        await page.setViewportSize(viewport);
+      }
       if (process.env.E2E_SCREENSHOTS === '1') {
         const output = path.join(web, 'test-results', 'ui-workflows');
         fs.mkdirSync(output, { recursive: true });

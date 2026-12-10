@@ -91,10 +91,10 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
   return <>
     {error && <Alert style={{ width: '100%' }} type="error" showIcon title={error} />}
     {detail.isError && <Alert type="error" title="Không tải được kế hoạch" action={<Button onClick={() => void detail.refetch()}>Thử lại</Button>} />}
-    {trip?.planStatus === 'PENDING_APPROVAL' && trip.orderStatus === 'PREPARING' && <>
+    {trip?.planStatus === 'PENDING_APPROVAL' && trip.orderStatus === 'PREPARING' && <div className="hr-action-group">
       <Button danger disabled={busy} onClick={() => setReject(true)}>Trả lại để chỉnh sửa</Button>
       <Button type="primary" loading={busy} onClick={() => void act('APPROVED')}>Duyệt kế hoạch</Button>
-    </>}
+    </div>}
     {trip?.planStatus === 'APPROVED' && trip.orderStatus === 'PREPARING' && <Button type="primary" loading={busy} onClick={() => void act('START')}>Chuyển chuyến cho tổ lái</Button>}
     <Modal title="Trả kế hoạch để chỉnh sửa" open={reject} onCancel={() => !busy && setReject(false)} closable={!busy} maskClosable={!busy}
       okText="Trả lại kế hoạch" cancelText="Hủy" confirmLoading={busy} cancelButtonProps={{ disabled: busy }} okButtonProps={{ danger: true, disabled: !reason.trim() }} onOk={() => void act('RETURNED')}>

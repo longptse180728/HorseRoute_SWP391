@@ -68,7 +68,7 @@ export default function EscortWorkspace({ data, view, historyTripId, search, vie
             <strong>Bạn chưa có chuyến được phân công</strong>
             <p>Chuyến sẽ xuất hiện khi bạn được phân công và quản lý chuyển chuyến cho tổ lái.</p>
           </>} />
-          <div className="drv-empty-actions">
+          <div className="drv-empty-actions hr-action-group">
             <Button type="primary" icon={<ReloadIcon />} className="drv-btn-start" onClick={() => void load()} loading={refreshing}>Tải lại</Button>
           </div>
         </section>

@@ -38,7 +38,7 @@ export default function TripHeaderCard({ trip, detail, actions, totalKm = null }
           </div>
           <p>{[route, totalKm !== null && `${formatKm(totalKm)} km`, trip.plannedDepartureAt ? day.format(new Date(trip.plannedDepartureAt)) : '—'].filter(Boolean).join(' · ')}</p>
         </div>
-        <div className="drv-header-actions">{actions}</div>
+        <div className="drv-header-actions hr-action-group">{actions}</div>
       </div>
       <dl className="drv-header-facts">
         {facts.map(fact => {

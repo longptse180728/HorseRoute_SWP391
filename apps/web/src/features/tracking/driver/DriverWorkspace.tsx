@@ -68,7 +68,7 @@ export default function DriverWorkspace({ data, userId, view, historyTripId, sea
             <strong>Bạn chưa có chuyến được phân công</strong>
             <p>Chuyến sẽ xuất hiện khi điều phối viên phân công bạn, quản lý duyệt kế hoạch và bấm chuyển chuyến cho tổ lái.</p>
           </>} />
-          <div className="drv-empty-actions">
+          <div className="drv-empty-actions hr-action-group">
             <Button type="primary" icon={<HistoryIcon />} className="drv-btn-start" onClick={() => onNavigate('history')}>Xem lịch sử giao hàng</Button>
             <Button icon={<ReloadIcon />} onClick={() => void load()} loading={refreshing}>Tải lại</Button>
           </div>

@@ -209,7 +209,7 @@ function HandleForm({ incident, onDone }: { incident: ICoordinatorIncident; onDo
         </div>
       </div>
       {error && !resolving && <Alert type="error" showIcon title={error} />}
-      <div className="coord-inc-actions">
+      <div className="coord-inc-actions hr-action-group">
         <Button size="large" className="coord-inc-resolve" icon={<CheckCircleIcon />} disabled={busy || incident.status === 'NEW'}
           title={incident.status === 'NEW' ? 'Gửi hướng xử lý trước rồi mới báo đã xử lý xong' : undefined}
           onClick={() => { setResult(''); setError(''); setResolving(true); }}>

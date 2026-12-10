@@ -105,7 +105,7 @@ export default function AdminOverview({
             Tạo tài khoản nhân sự và xử lý các tài khoản cần hỗ trợ.
           </p>
           <div style={{ marginTop: 18 }}>
-            <Space size={10} wrap>
+            <Space className="hr-action-group" size={10} wrap>
               <Button
                 className="adm-gold"
                 icon={<PlusIcon />}

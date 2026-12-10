@@ -150,7 +150,7 @@ export function HistoryDetail({ trip, detail, onBack, extra }: {
             </div>
             <p>{[routeOf(trip), map?.totalKm != null && `${formatKm(map.totalKm)} km`, `${date(departedAt(trip))} → ${date(deliveredAt(trip))}`, summary].filter(Boolean).join(' · ')}</p>
           </div>
-          <div className="drv-header-actions">
+          <div className="drv-header-actions hr-action-group">
             <Button size="large" icon={<ArrowLeftIcon />} className="drv-btn-ghost" onClick={onBack}>Quay lại danh sách</Button>
           </div>
         </div>

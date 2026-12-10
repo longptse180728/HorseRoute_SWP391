@@ -120,7 +120,7 @@ export default function AdminRevenue({ report }: { report?: (e: any) => void }) 
     <div>
       {/* Filter and Control Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
-        <div className="adm-filter" style={{ marginBottom: 0 }}>
+        <div className="adm-filter hr-toolbar" style={{ marginBottom: 0 }}>
           <button
             className={month ? 'active' : ''}
             onClick={() => setMonth(new Date().getMonth() + 1)}
@@ -135,7 +135,7 @@ export default function AdminRevenue({ report }: { report?: (e: any) => void }) 
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div className="hr-toolbar" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <InputNumber
             aria-label="Năm báo cáo"
             min={2020}

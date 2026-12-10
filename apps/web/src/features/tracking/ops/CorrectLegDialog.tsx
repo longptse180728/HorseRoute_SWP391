@@ -61,7 +61,7 @@ export default function CorrectLegDialog({ leg, onClose, onDone }: {
           Hệ thống tự thêm hoặc xoá các mốc cho khớp trạng thái mới, đồng bộ trạng thái đơn hàng và gửi thông báo cho các bên liên quan. Mọi thay đổi được ghi nhật ký kiểm toán kèm lý do.
         </p>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="trk-sheet-actions">
+        <div className="trk-sheet-actions hr-action-group">
           <button type="button" className="trk-secondary" disabled={busy} onClick={onClose}>Hủy</button>
           <button type="submit" className="trk-primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu hiệu chỉnh'}</button>
         </div>

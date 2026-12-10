@@ -197,7 +197,7 @@ export default function PaymentSimulationModal({
               <div><dt>Số tiền</dt><dd className="psm-amount">{money(sessionData?.amount)}</dd></div>
             </dl>
             <Button className="psm-wallet-btn" block loading={actionBusy} onClick={()=>void handleSimulate('SUCCESS')}>Xác nhận thanh toán giả lập</Button>
-            <div className="psm-wallet-secondary">
+            <div className="psm-wallet-secondary hr-action-group">
               <Button disabled={actionBusy} onClick={()=>setWalletOpen(false)}>Quay lại mã QR</Button>
               <Button danger disabled={actionBusy} onClick={()=>void handleSimulate('CANCELLED')}>Hủy giao dịch</Button>
             </div>
@@ -342,7 +342,7 @@ export default function PaymentSimulationModal({
       {!result && !error && !walletOpen && (
         <div className="psm-actions-panel">
           <div className="psm-action-title">Chọn kết quả giả lập để hệ thống ghi nhận và kiểm tra:</div>
-          <div className="psm-buttons-row">
+          <div className="psm-buttons-row hr-action-group">
             <Button
               className="psm-btn-success"
               icon={<CheckCircleIcon />}

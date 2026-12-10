@@ -45,7 +45,7 @@ export default function CancelOrderDialog({ orderId, orderCode, manager = false,
           <InputNumber id="cancel-refund" min={0} max={paid} step={100000} value={refund} disabled={busy} style={{ width: 200 }}
             formatter={v => v === undefined || v === null ? '' : Number(v).toLocaleString('vi-VN')} parser={v => Number(String(v ?? '').replace(/\D/g, ''))}
             onChange={v => setRefund(typeof v === 'number' ? v : null)} addonAfter="đ" />
-          {[0, 0.5, 1].map(rate => <Button key={rate} size="small" disabled={busy} onClick={() => setRefund(Math.round(paid * rate))}>{rate === 0 ? 'Không hoàn' : rate === 1 ? 'Hoàn toàn bộ' : 'Hoàn 50%'}</Button>)}
+          <div className="hr-action-group hr-action-group--compact">{[0, 0.5, 1].map(rate => <Button key={rate} size="small" disabled={busy} onClick={() => setRefund(Math.round(paid * rate))}>{rate === 0 ? 'Không hoàn' : rate === 1 ? 'Hoàn toàn bộ' : 'Hoàn 50%'}</Button>)}</div>
         </Space>
       </div>}
     </Modal>

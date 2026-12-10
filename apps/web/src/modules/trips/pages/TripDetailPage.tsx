@@ -131,7 +131,7 @@ export default function TripDetailPage() {
       )}
 
       <TripDetailTabs activeTab={activeTab} onTabChange={setTab} />
-      {account?.role==='MANAGER'&&trip.planStatus==='PENDING_APPROVAL'&&activeTab==='plan'&&<div className="trip-review-actions"><button type="button" onClick={()=>setReviewOpen(true)}>Duyệt kế hoạch</button><button type="button" onClick={()=>setReviewOpen(true)}>Trả lại chỉnh sửa</button></div>}
+      {account?.role==='MANAGER'&&trip.planStatus==='PENDING_APPROVAL'&&activeTab==='plan'&&<div className="trip-review-actions hr-action-group"><button type="button" onClick={()=>setReviewOpen(true)}>Duyệt kế hoạch</button><button type="button" onClick={()=>setReviewOpen(true)}>Trả lại chỉnh sửa</button></div>}
       <TripReviewDialog open={reviewOpen} pending={reviewing} onClose={()=>setReviewOpen(false)} onSubmit={review} />
 
       <div className="trip-detail-grid">

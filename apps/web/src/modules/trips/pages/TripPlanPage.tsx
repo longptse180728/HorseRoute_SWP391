@@ -247,7 +247,7 @@ export default function TripPlanPage() {
             Không tải được danh mục địa điểm/phương tiện.
           </p>
         )}
-        <div className="trip-form-actions">
+        <div className="trip-form-actions hr-action-group">
           <Link
             className="trip-link"
             onClick={(e) => {

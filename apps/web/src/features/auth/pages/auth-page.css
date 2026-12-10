@@ -27,7 +27,9 @@
 .hr-auth__story-content { padding-top: 180px; padding-bottom: 40px; }
 .hr-auth__eyebrow { display: flex; align-items: center; gap: 10px; color: #e4d4b6; font-size: 10px; letter-spacing: 1.7px; font-weight: 600; }
 .hr-auth__eyebrow > span { display: block; width: 22px; height: 1px; background: #d3b98f; }
-.hr-auth__story h2 { margin: 22px 0 20px; max-width: 580px; white-space: pre-line; font: 400 clamp(34px, 3.8vw, 58px)/1.15 Georgia, 'Times New Roman', serif; letter-spacing: -1.8px; text-wrap: balance; }
+/* Georgia falls back per glyph for Vietnamese accents on Windows, splitting
+   words visually. Keep the whole heading in a Vietnamese-capable serif. */
+.hr-auth__story h2 { margin: 22px 0 20px; max-width: 580px; white-space: pre-line; font: 400 clamp(32px, 3.5vw, 54px)/1.2 'Times New Roman', Times, serif; letter-spacing: normal; text-wrap: balance; }
 .hr-auth__story-content > p { max-width: 350px; margin: 0 0 30px; color: #d5dfd3; font-size: 14px; line-height: 1.8; }
 .hr-auth__story ul { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
 .hr-auth__story li { display: flex; align-items: center; gap: 12px; color: #e3e9dc; font-size: 12px; }

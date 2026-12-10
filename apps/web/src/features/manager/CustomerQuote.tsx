@@ -281,7 +281,7 @@ export default function CustomerQuote({
       {payError&&<Alert type="error" showIcon title={payError} style={{marginTop:12}}/>}
       <Modal open={choosing!==null} title="Chọn cách thanh toán" footer={null} centered onCancel={()=>setChoosing(null)}>
         <p>Thanh toán qua cổng VNPAY Sandbox, hoặc dùng mô phỏng khi chỉ thử nghiệm nhanh.</p>
-        <div style={{display:'grid',gap:8}}>
+        <div className="hr-action-group hr-action-stack" style={{display:'grid',gap:8}}>
           <Button type="primary" size="large" onClick={()=>{const t=choosing!;setChoosing(null);toVnpay(t);}}>Thanh toán qua VNPAY</Button>
           <Button onClick={()=>{const t=choosing!;setChoosing(null);toSimulation(t);}}>Thanh toán mô phỏng (thử nghiệm)</Button>
         </div>

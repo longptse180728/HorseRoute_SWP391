@@ -49,7 +49,7 @@ export default function AutoPlanPanel({ readOnly, busy, running, departure, onDe
       {!!result?.corridor.options.length && <label><span>Hành lang cửa khẩu</span>
         <Select aria-label="Hành lang cửa khẩu" disabled={readOnly || busy} value={corridor ?? result.corridor.chosen ?? undefined} onChange={onCorridorChange}
           options={result.corridor.options.map(o => ({ value: o.code, label: `${o.name} (~${o.km} km đường chim bay)` }))} /></label>}
-      {!readOnly && <div className="auto-plan-actions">
+      {!readOnly && <div className="auto-plan-actions hr-action-group">
         <Button type="primary" icon={<ThunderboltIcon />} loading={busy} onClick={() => onRun('full')}>{result ? 'Lập lại tự động' : 'Tự lập lộ trình'}</Button>
         {result && <Button icon={<ReloadIcon />} disabled={busy || !manualEdits} onClick={() => onRun('recalc')}>Tính lại giờ theo các điểm hiện tại</Button>}
       </div>}

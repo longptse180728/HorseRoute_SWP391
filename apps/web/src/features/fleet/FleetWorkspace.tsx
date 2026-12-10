@@ -124,7 +124,7 @@ export default function FleetWorkspace({ canEdit }: { canEdit: boolean }) {
     columns.push({
       title: 'Thao tác', key: 'actions', align: 'right',
       render: (_value, vehicle) => (
-        <span className="fleet-actions">
+        <span className="fleet-actions hr-action-group hr-action-group--compact">
           <Button size="small" onClick={() => openForm(vehicle)} aria-label={`Sửa ${vehicle.plateOrCode}`}>Sửa</Button>
           <Tooltip title={vehicle.legCount > 0 ? 'Xe đã được dùng trong kế hoạch nên không thể xóa.' : ''}>
             <Button size="small" danger disabled={vehicle.legCount > 0} onClick={() => confirmDelete(vehicle)} aria-label={`Xóa ${vehicle.plateOrCode}`}>Xóa</Button>
