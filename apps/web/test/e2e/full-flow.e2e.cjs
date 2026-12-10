@@ -353,18 +353,23 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
 
   await phase('Tài xế check-in lần lượt các điểm nghỉ tự đặt, rồi tới điểm giao; khách còn nợ nên chưa giao được', async () => {
     const checkins = async () => Number((await db.query('SELECT COUNT(*) n FROM leg_waypoint_checkins w JOIN legs l ON l.id=w.leg_id JOIN trips t ON t.id=l.trip_id WHERE t.order_id=?', [orderId]))[0].n);
-    for (let i = 0; i < 12 && !(await page.getByRole('button', { name: 'Check-in chặng' }).isVisible()); i++) {
+    for (let i = 0; i < 12; i++) {
+      const btn = page.locator('.drv-btn-checkin');
+      await btn.waitFor();
+      const aria = await btn.getAttribute('aria-label');
+      if (!aria || !aria.startsWith('Check-in tại ')) break;
       const before = await checkins();
-      await page.getByRole('button', { name: /^Check-in: / }).click();
+      await btn.click();
       await page.getByRole('dialog').locator('.drv-dialog-ok').click();
       await until('check-in điểm nghỉ', async () => await checkins() === before + 1);
+      await until('cập nhật nút check-in kế tiếp', async () => (await btn.getAttribute('aria-label')) !== aria);
     }
     assert.ok(await checkins() >= 1, 'đã check-in ít nhất một điểm nghỉ');
-    await page.getByRole('button', { name: 'Check-in chặng' }).click();
+    await page.getByRole('button', { name: 'Check-in', exact: true }).click();
     await page.getByRole('dialog').getByText(/Đã đến Trại ngựa Hòa Xuân/).waitFor();
     await page.getByRole('dialog').locator('.drv-dialog-ok').click();
     await until('ghi mốc tới nơi', async () => (await milestones()).includes('ARRIVED_AT_STOP'));
-    await page.getByRole('button', { name: 'Chờ khách thanh toán' }).waitFor();
+    await page.getByRole('button', { name: 'Chờ thanh toán' }).waitFor();
     assert.equal(await orderStatus(), 'IN_TRANSIT');
   });
 
@@ -454,12 +459,12 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
   await phase('Admin tạo tài khoản tài xế trên web; tài xế đăng nhập được; Admin khóa thì không vào được nữa', async () => {
     await login('admin@e2e.test');
     await page.getByRole('button', { name: 'Quản lý tài khoản' }).first().click();
-    await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    const form = page.getByRole('dialog').filter({ hasText: 'Tạo tài khoản nhân sự' });
-    await form.getByLabel('Email').fill('taixe.moi@e2e.test');
-    await form.getByLabel('Họ tên').fill('Tài Xế Mới E2E');
-    await form.getByLabel('Mật khẩu ban đầu').fill(PASSWORD);
-    await form.getByRole('button', { name: 'Tạo', exact: true }).click();
+    await page.getByRole('button', { name: /\+ Thêm tài khoản nhân sự/ }).click();
+    const form = page.getByRole('dialog').filter({ hasText: 'Tạo tài khoản nhân sự mới' });
+    await form.getByLabel('Email đăng nhập').fill('taixe.moi@e2e.test');
+    await form.getByLabel('Họ và tên').fill('Tài Xế Mới E2E');
+    await form.getByLabel(/Mật khẩu ban đầu/).fill(PASSWORD);
+    await form.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click();
     await until('tạo tài xế', async () => (await db.query("SELECT u.id FROM users u JOIN crew_profiles c ON c.user_id=u.id AND c.crew_type='DRIVER' WHERE u.email='taixe.moi@e2e.test' AND u.role='DRIVER_ESCORT'")).length === 1);
     await page.getByText('Tài Xế Mới E2E').waitFor();
     await login('taixe.moi@e2e.test');
@@ -467,9 +472,9 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     await login('admin@e2e.test');
     await page.getByRole('button', { name: 'Quản lý tài khoản' }).first().click();
     await page.getByRole('button', { name: 'Khóa taixe.moi@e2e.test' }).click();
-    const lock = page.getByRole('dialog').filter({ hasText: 'Khóa taixe.moi@e2e.test' });
+    const lock = page.getByRole('dialog').filter({ hasText: 'Khóa tài khoản: taixe.moi@e2e.test' });
     await lock.getByLabel('Lý do').fill('Nghỉ việc');
-    await lock.getByRole('button', { name: 'Khóa', exact: true }).click();
+    await lock.getByRole('button', { name: 'Khóa tài khoản', exact: true }).click();
     await until('khóa tài xế', async () => (await db.query("SELECT account_status s FROM users WHERE email='taixe.moi@e2e.test'"))[0].s === 'LOCKED');
     await page.goto(base + '/brand/horse-transport-logo.png');
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
