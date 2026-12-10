@@ -25,6 +25,9 @@ export class OrdersRepository {
   findHistory(db: QueryExecutor, parameters: any[] = []) {
     return db.query("SELECT a.id,a.occurred_at,a.action,a.reason,u.full_name AS actor_name FROM audit_logs a JOIN users u ON u.id=a.actor_id WHERE a.entity_type='ORDER' AND a.entity_id=? ORDER BY a.occurred_at DESC,a.id DESC LIMIT 100", parameters);
   }
+  findLatestSubmitAudit(db: QueryExecutor, parameters: any[] = []) {
+    return db.query("SELECT id,new_value FROM audit_logs WHERE entity_type='ORDER' AND entity_id=? AND action='SUBMIT' ORDER BY id DESC LIMIT 1", parameters);
+  }
   findCoordinators(db: QueryExecutor, parameters: any[] = []) {
     return db.query("SELECT id,full_name FROM users WHERE role='COORDINATOR' AND account_status='ACTIVE' ORDER BY full_name", parameters);
   }

@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
+import { getEarliestAllowedPickupAt, normalizePickupTimeSlot, suggestInitialPlannedDeparture } from '@my-project/shared';
 import { BadRequestException, ServiceUnavailableException } from '../../shared/core/error.response';
 import { MAP_REQUEST_HEADERS, geocodingUrl } from '../../shared/config/map-services';
 import { RouteDistanceService, nativeName } from '../customer/route-distance';
@@ -152,7 +153,7 @@ function outsideVietnam(waypoints: RouteWaypoint[], coords: LngLat[]) {
   return !!firstExit(coords.slice(0, end));
 }
 
-export type AutoplanDeps ={ source: AutoplanSource; params: AutoplanParams; catalog: CatalogStop[] };
+export type AutoplanDeps ={ source: AutoplanSource; params: AutoplanParams; catalog: CatalogStop[]; now?: Date };
 export type AutoplanResult = {
   waypoints: RouteWaypoint[];
   route: Awaited<ReturnType<typeof routeWithLegs>>;
@@ -165,13 +166,27 @@ export type AutoplanResult = {
 
 export async function buildAutoRoutePlan(tripId: string, input: AutoRoutePlanInput, deps: AutoplanDeps): Promise<AutoplanResult> {
   const { source, params } = deps;
+  const currentNow = deps.now ?? new Date();
   const booking = parseBooking(source.bookingDetails);
   const warnings: string[] = [];
-  const customer = customerDeparture(source.desiredDepartureDate, booking.pickupTime);
-  const departureAt = input.plannedDepartureAt ? new Date(input.plannedDepartureAt) : customer;
-  const departure = { at: departureAt?.toISOString() ?? null, source: (input.plannedDepartureAt ? 'INPUT' : customer ? 'CUSTOMER' : 'MISSING') as AutoplanResult['departure']['source'], customerDate: source.desiredDepartureDate, pickupTime: booking.pickupTime?.trim() || null };
+  const rawPickup = booking.pickupTime?.trim() || null;
+  const hasStandardOrEmptyPickup = !rawPickup || normalizePickupTimeSlot(rawPickup) !== null;
+  const customerEarliest = source.desiredDepartureDate
+    ? (hasStandardOrEmptyPickup
+      ? getEarliestAllowedPickupAt(source.desiredDepartureDate, rawPickup ?? undefined)
+      : customerDeparture(source.desiredDepartureDate, rawPickup))
+    : null;
+  const suggestedFromCustomer = source.desiredDepartureDate
+    ? (hasStandardOrEmptyPickup
+      ? suggestInitialPlannedDeparture(source.desiredDepartureDate, rawPickup ?? undefined, currentNow)
+      : (customerEarliest ? new Date(Math.max(customerEarliest.getTime(), Math.ceil(currentNow.getTime() / 1000) * 1000)) : null))
+    : null;
+  const departureAt = input.plannedDepartureAt ? new Date(input.plannedDepartureAt) : suggestedFromCustomer;
+  const departure = { at: departureAt?.toISOString() ?? null, source: (input.plannedDepartureAt ? 'INPUT' : suggestedFromCustomer ? 'CUSTOMER' : 'MISSING') as AutoplanResult['departure']['source'], customerDate: source.desiredDepartureDate, pickupTime: rawPickup };
   if (!departureAt) warnings.push('Đơn chưa có ngày khởi hành mong muốn. Hãy nhập giờ xuất phát để hệ thống tính giờ đến.');
-  else if (departure.source === 'CUSTOMER' && departureAt.getTime() < Date.now()) warnings.push('Ngày khởi hành khách chọn đã qua. Hãy nhập giờ xuất phát mới.');
+  else if (departure.source === 'CUSTOMER' && customerEarliest && currentNow.getTime() >= customerEarliest.getTime()) {
+    warnings.push('Khung giờ đón mong muốn đã bắt đầu hoặc đã kết thúc. Hệ thống tạm gợi ý từ thời điểm hiện tại; hãy điều chỉnh giờ đón phù hợp với thời gian chuẩn bị và các điều kiện vận chuyển.');
+  }
 
   let waypoints: RouteWaypoint[];
   let locate: AutoplanResult['locate'] = null;

@@ -44,7 +44,7 @@ export default function AutoPlanPanel({ readOnly, busy, running, departure, onDe
         <small>Hệ thống lấy điểm gửi, điểm nhận từ đơn, tự chèn cửa khẩu (đơn quốc tế) và điểm nghỉ cho ngựa sau khoảng 3 giờ 30 phút lái (không quá 4 giờ), rồi tính giờ đến dự kiến.</small></div>
     </div>
     <div className="auto-plan-controls">
-      <label><span>Giờ xuất phát (giờ Việt Nam)</span>
+      <label><span>Giờ xuất phát theo kế hoạch (Giờ Việt Nam, UTC+7)</span>
         <Input type="datetime-local" aria-label="Giờ xuất phát" disabled={readOnly || busy} value={departure} onChange={event => onDepartureChange(event.target.value)} /></label>
       {!!result?.corridor.options.length && <label><span>Hành lang cửa khẩu</span>
         <Select aria-label="Hành lang cửa khẩu" disabled={readOnly || busy} value={corridor ?? result.corridor.chosen ?? undefined} onChange={onCorridorChange}
@@ -56,8 +56,8 @@ export default function AutoPlanPanel({ readOnly, busy, running, departure, onDe
     </div>
     {running && <p className="auto-plan-source" role="status">Đang tra vị trí hai đầu, tính tuyến và đặt điểm nghỉ… Tuyến dài có thể mất 10–30 giây.</p>}
     {source && <p className="auto-plan-source">{source.source === 'CUSTOMER'
-      ? `Giờ xuất phát lấy theo đơn: ngày khách chọn ${source.customerDate?.split('-').reverse().join('/')}${source.pickupTime ? `, khung giờ lấy ngựa ${source.pickupTime}` : ', chưa có khung giờ nên lấy 08:00'}.`
-      : source.source === 'INPUT' ? 'Giờ xuất phát do bạn nhập.' : 'Đơn chưa có ngày khởi hành: hãy nhập giờ xuất phát rồi bấm lập lại.'}</p>}
+      ? `Gợi ý xuất phát dựa trên đơn (Giờ Việt Nam, UTC+7): ngày đón mong muốn ${source.customerDate?.split('-').reverse().join('/')}${source.pickupTime ? `, khung giờ đón mong muốn ${source.pickupTime}` : ', đơn chưa có khung giờ đón mong muốn'}${source.at ? ` · mốc gợi ý ${when(source.at)}` : ''}.`
+      : source.source === 'INPUT' ? 'Giờ xuất phát theo kế hoạch do bạn nhập (Giờ Việt Nam, UTC+7).' : 'Đơn chưa có ngày đón mong muốn: hãy nhập giờ xuất phát rồi bấm lập lại.'}</p>}
     {result?.locate && <p className="auto-plan-source">Điểm gửi: {PRECISION[result.locate.origin]}. Điểm nhận: {PRECISION[result.locate.destination]}.</p>}
     {result?.warnings.map(text => <Alert key={text} type="warning" showIcon message={text} />)}
     {schedule && <>

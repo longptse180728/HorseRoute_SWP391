@@ -268,6 +268,8 @@ export class TrackingRepository {
     planStatus: PlanStatus;
     plannedBy: string;
     customerId: string;
+    desiredDepartureDate?: string | null;
+    bookingDetails?: unknown;
   } | undefined> {
     const [scope] = await this.db.query('SELECT CAST(t.order_id AS CHAR) orderId,CAST(t.id AS CHAR) tripId FROM legs l JOIN trips t ON t.id=l.trip_id WHERE l.id=?',[legId]);
     if (!scope) return undefined;
@@ -280,6 +282,7 @@ export class TrackingRepository {
         l.actual_departure_at AS actualDepartureAt, l.actual_arrival_at AS actualArrivalAt,
         CAST(t.order_id AS CHAR) AS orderId, o.order_code AS orderCode, o.status AS orderStatus,
         t.plan_status AS planStatus, CAST(t.planned_by AS CHAR) AS plannedBy, CAST(o.customer_id AS CHAR) AS customerId,
+        DATE_FORMAT(o.desired_departure_date, '%Y-%m-%d') AS desiredDepartureDate, o.booking_details AS bookingDetails,
         t.route_plan AS routePlan
       FROM legs l
       JOIN trips t ON t.id = l.trip_id

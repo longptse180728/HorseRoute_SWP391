@@ -47,7 +47,7 @@ export default function OrderIntakeDetail(p:Props){
   <div className="ois-section-heading"><h2>{tab==='order'?'Thông tin đơn':tab==='route'?'Lộ trình đề xuất':'Tiếp nhận phân công'}</h2>{tab==='route'&&tripQuery.data&&<span className={`ois-plan-status ois-plan-status--${tripQuery.data.planStatus.toLowerCase()}`}>{planLabel}</span>}</div>
   {tab==='route'&&(tripId?<div ref={setRouteTarget}/>:<Alert type="info" title="Chưa có chuyến được phân công cho đơn này."/>)}
   {tab==='order'&&<><div className="ois-summary">{[
-   ['Khởi hành',date(d.desired_departure_date),booking?.pickupTime||'Chưa chọn giờ đón'],
+   ['Ngày & khung giờ đón mong muốn',date(d.desired_departure_date),booking?.pickupTime?`${booking.pickupTime} (Giờ Việt Nam, UTC+7)`:'Chưa chọn khung giờ đón mong muốn'],
    ['Số ngựa',`${d.horses.length} ngựa`,[...new Set(d.horses.map(h=>h.breed).filter(Boolean))].join(' · ')||'Chưa cung cấp giống'],
    ['Quãng đường',booking?.distanceKm?Number(booking.distanceKm).toLocaleString('vi-VN')+' km':'Chưa cung cấp',kind],
    ['Hạng xe',vehicleLabel(booking),d.special_requirements?'Có yêu cầu đặc biệt':'Không có yêu cầu đặc biệt'],
