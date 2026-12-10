@@ -9,7 +9,7 @@
     "build": "node scripts/clean-build.cjs && tsc -p tsconfig.build.json",
     "prestart": "npm run build",
     "start": "node dist/index.js",
-    "start:dev": "nodemon",
+    "start:dev": "pnpm --filter @my-project/shared build && nodemon",
     "start:prod": "node dist/index.js",
     "lint": "tsc --noEmit",
     "typeorm": "typeorm-ts-node-commonjs -d src/database/data-source.ts",
