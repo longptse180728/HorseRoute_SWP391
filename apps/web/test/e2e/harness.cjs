@@ -83,7 +83,7 @@ exports.run = async (name, body) => {
 
     const maps = await fakeMaps(); stop.push(() => maps.close());
     const mapsBase = 'http://127.0.0.1:' + maps.address().port;
-    Object.assign(process.env, { MAP_GEOCODING_URL: mapsBase + '/search', MAP_ROUTING_URL: mapsBase + '/route/v1/driving/',
+    Object.assign(process.env, { PAYMENT_SIMULATION_ENABLED: 'true', MAP_GEOCODING_URL: mapsBase + '/search', MAP_ROUTING_URL: mapsBase + '/route/v1/driving/',
       ROUTE_GEOCODER_URL: mapsBase, ROUTE_ROUTER_URL: mapsBase, ROUTE_PREVIEW_SECRET: crypto.randomBytes(32).toString('hex'), DOCUMENT_STORAGE_PROVIDER: 'local', DOCUMENT_STORAGE_DIR: files });
 
     const { createApp } = apiRequire(path.join(apiRoot, 'src/app'));
@@ -101,9 +101,17 @@ exports.run = async (name, body) => {
 
     process.env.VITE_API_URL = apiBase;
     process.env.VITE_MAP_ENABLED = 'false';
-    const { createServer } = await import(pathToFileURL(path.join(path.dirname(require.resolve('vite', { paths: [web] })), 'dist/node/index.js')).href);
-    const vite = await createServer({ root: web, logLevel: 'error', server: { host: '127.0.0.1', port: webPort, strictPort: true } });
-    await vite.listen(); stop.push(() => vite.close());
+    const { createServer, build, preview } = await import(pathToFileURL(path.join(path.dirname(require.resolve('vite', { paths: [web] })), 'dist/node/index.js')).href);
+    if (process.env.E2E_PRODUCTION === '1') {
+      // Exercise the actual minified chunks without replacing the user's dist build.
+      const outDir = path.join(files, 'web-dist');
+      await build({ root: web, logLevel: 'error', build: { outDir, emptyOutDir: false } });
+      const production = await preview({ root: web, build: { outDir }, preview: { host: '127.0.0.1', port: webPort, strictPort: true } });
+      stop.push(() => new Promise(resolve => { production.httpServer.close(resolve); production.httpServer.closeAllConnections(); }));
+    } else {
+      const vite = await createServer({ root: web, logLevel: 'error', server: { host: '127.0.0.1', port: webPort, strictPort: true } });
+      await vite.listen(); stop.push(() => vite.close());
+    }
 
     const { chromium } = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
     browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
@@ -150,6 +158,11 @@ exports.run = async (name, body) => {
     console.error(error);
     // Ảnh màn hình lúc lỗi giúp xem giao diện đang ở đâu; đặt E2E_ARTIFACTS để đổi thư mục (CI tải lên làm artifact).
     if (page) {
+      const details = page.getByRole('button', { name: 'Xem chi tiết kỹ thuật', exact: true });
+      if (await details.isVisible().catch(() => false)) {
+        await details.click();
+        console.error('UI error detail: ' + await page.locator('.hr-err-detail pre').innerText().catch(() => 'Không đọc được chi tiết lỗi.'));
+      }
       const out = process.env.E2E_ARTIFACTS || path.join(os.tmpdir(), 'wdp-e2e-artifacts');
       fs.mkdirSync(out, { recursive: true });
       await page.screenshot({ path: path.join(out, 'failure.png'), fullPage: true }).catch(() => {});

@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
 /* Figma Manager frames: 1440 px, 264 px sidebar, 36 px content gutters. */
 .mgr{--ink:#0d2a2e;--muted:#6b858b;--line:#e0eaea;--gold:#f4bf42;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--ink);background:#f6faf9;font-size:14px}
 .mgr h1,.mgr h2,.mgr h3,.mgr .hr-btn,.mgr .hr-select,.mgr .hr-input,.mgr .hr-input-number,.mgr .hr-empty,.mgr .hr-pagination{font-family:'Be Vietnam Pro',system-ui,sans-serif;letter-spacing:normal}

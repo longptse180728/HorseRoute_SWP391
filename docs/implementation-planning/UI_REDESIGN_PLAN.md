@@ -70,7 +70,7 @@ pnpm --filter web test:e2e
 Verified checks:
 
 - Dependency guard: no removed-library import, stylesheet selector or dependency in source, all test fixtures, manifest or lockfile.
-- TypeScript and production build. Vite still reports large map/application chunks; this is not a build failure.
+- TypeScript and production build. Vite reports one large MapLibre chunk; application chunks are below its default 500 kB warning threshold.
 - Existing 11-file logic suite, including booking drafts, pickup slots, route presentation and public tracking.
 - Account-access browser suite: validation, role guard, password visibility, registration/verification, recovery, UTF-8 password length, request locks, cooldown, focus, persisted themes/language and 375–1440px layouts.
 - Shared UI browser suite: searchable/multiple selection, disabled options, keyboard selection, business form rules/reset, date bounds, table pagination, keyboard tabs, drawer focus restoration, alert acknowledgement and failed confirmations.
@@ -89,3 +89,21 @@ Generated screenshots are ignored by Git:
 - `apps/web/test-results/manager-pricing-*.png` and `public-tracking-*.png`: pricing and public journey references.
 
 The existing `test/legacy` suite remains retired as documented in its README. Its imports/selectors were migrated so it retains no dependency on the removed UI library; this does not reactivate those obsolete workflow tests.
+
+## Build review
+
+The workspace build (`pnpm build`) compiles shared types, API and web. After reviewing the chunk warnings:
+
+| Minified JavaScript | Before | After |
+| --- | --- | --- |
+| Entry bundle | 608 kB | 277 kB |
+| Combined role workspace | 534 kB | Separate role bundles, largest 249 kB |
+| MapLibre engine | 1,054 kB | 1,054 kB, still loaded only by map components |
+
+Role dashboards now use `React.lazy` and Suspense. Framework, query and network dependencies are separate cacheable chunks. The default warning threshold remains unchanged; the remaining MapLibre warning is visible rather than suppressed. That dependency is distributed as a single prebuilt engine module.
+
+Google Fonts is loaded once through an optional stylesheet link in `index.html`, instead of CSS imports in lazy route stylesheets. Blocking the font service therefore falls back to local fonts without rejecting the route's CSS preload.
+
+Set `E2E_PRODUCTION=1` when running `test:e2e` to build into a temporary directory and run all 23 phases against Vite preview. This verifies minified chunk loading, role transitions and the blocked-font fallback without overwriting the user's `dist` build.
+
+`node apps/web/test/production-map.browser.cjs` checks MapLibre against an existing preview server at `http://127.0.0.1:5195` (override with `PRODUCTION_TEST_URL`). It verifies the engine is requested only after a successful lookup, WebGL renders and zoom controls remain usable without exposing development-only map globals in production.
