@@ -91,14 +91,14 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
     {error && <Alert style={{ width: '100%' }} type="error" showIcon title={error} />}
     {detail.isError && <Alert type="error" title="Không tải được kế hoạch" action={<Button onClick={() => void detail.refetch()}>Thử lại</Button>} />}
     {trip?.planStatus === 'PENDING_APPROVAL' && trip.orderStatus === 'PREPARING' && <>
-      <Button danger disabled={busy} onClick={() => setReject(true)}>Từ chối</Button>
-      <Button type="primary" loading={busy} onClick={() => void act('APPROVED')}>Duyệt đơn</Button>
+      <Button danger disabled={busy} onClick={() => setReject(true)}>Trả lại để chỉnh sửa</Button>
+      <Button type="primary" loading={busy} onClick={() => void act('APPROVED')}>Duyệt kế hoạch</Button>
     </>}
-    {trip?.planStatus === 'APPROVED' && trip.orderStatus === 'PREPARING' && <Button type="primary" loading={busy} onClick={() => void act('START')}>Bắt đầu vận chuyển</Button>}
-    <Modal title="Từ chối kế hoạch vận chuyển" open={reject} onCancel={() => !busy && setReject(false)} closable={!busy} maskClosable={!busy}
-      okText="Từ chối và trả lại" cancelText="Hủy" confirmLoading={busy} cancelButtonProps={{ disabled: busy }} okButtonProps={{ danger: true, disabled: !reason.trim() }} onOk={() => void act('RETURNED')}>
+    {trip?.planStatus === 'APPROVED' && trip.orderStatus === 'PREPARING' && <Button type="primary" loading={busy} onClick={() => void act('START')}>Chuyển chuyến cho tổ lái</Button>}
+    <Modal title="Trả kế hoạch để chỉnh sửa" open={reject} onCancel={() => !busy && setReject(false)} closable={!busy} maskClosable={!busy}
+      okText="Trả lại kế hoạch" cancelText="Hủy" confirmLoading={busy} cancelButtonProps={{ disabled: busy }} okButtonProps={{ danger: true, disabled: !reason.trim() }} onOk={() => void act('RETURNED')}>
       <p>Kế hoạch được trả về điều phối viên để chỉnh sửa. Đơn hàng vẫn được giữ lại.</p>
-      <Input.TextArea aria-label="Lý do từ chối" value={reason} onChange={e => setReason(e.target.value)} maxLength={255} rows={4} placeholder="Nhập lý do từ chối" />
+      <Input.TextArea aria-label="Lý do trả lại" value={reason} onChange={e => setReason(e.target.value)} maxLength={255} rows={4} placeholder="Nhập lý do từ chối" />
       {error && <Alert type="error" title={error} />}
     </Modal>
     <Modal title={waiver?.deposit && waiver?.customs ? 'Chuyển chuyến khi còn thiếu cọc và tờ khai' : waiver?.customs ? 'Chuyển chuyến khi chưa có số tờ khai hải quan' : 'Chuyển chuyến khi khách chưa đủ cọc'}

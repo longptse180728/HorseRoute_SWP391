@@ -281,7 +281,7 @@ test('11. ManagerTripPlanActions: scheduleOverdue shows warning without disablin
   assert.match(mgr, /if \(!data\.canStart\)/);
   // Ensure READY button is not disabled by scheduleOverdue
   assert.doesNotMatch(mgr, /disabled=\{[^}]*scheduleOverdue/);
-  assert.match(mgr, /Bắt đầu vận chuyển/);
+  assert.match(mgr, /Chuyển chuyến cho tổ lái/);
   assert.equal(
     ui.MANAGER_SCHEDULE_OVERDUE_WARNING,
     'Lịch đón theo kế hoạch đã qua. Vui lòng kiểm tra khả năng vận chuyển trước khi xác nhận sẵn sàng. Nếu tiếp tục, khách hàng sẽ được thông báo rằng đơn vị vận chuyển sẽ sắp xếp đón ngựa trong thời gian sớm nhất có thể.',

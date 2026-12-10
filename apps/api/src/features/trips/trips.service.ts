@@ -1,6 +1,7 @@
 import { tripFleetSchema, TripFleetInput } from './trip-fleet.schema';
 import { parse } from '../../shared/utils/validation.util';
 import { isSameVietnamCalendarDate, legacyTripPlanSchema, tripIdSchema, tripPlanSchema, submitTripPlanSchema, startTransportSchema, LegacyTripPlanInput, reviewTripPlanSchema, tripAssignmentsSchema, routePlanWriteSchema, routePreviewSchema } from './trips.validation';
+import type { TripQuery } from './trips.validation';
 import { Role, getEarliestAllowedPickupAt, normalizePickupTimeSlot } from '@my-project/shared';
 import { User } from '../users/users.model';
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '../../shared/core/error.response';
@@ -498,12 +499,12 @@ export class TripsService {
       return after;
     });
   }
-  async list(account: User, query: PaginationDto): Promise<TripList> {
-    const { rows, total } = await this.repository.list(scope(account), query.limit, (query.page - 1) * query.limit);
+  async list(account: User, query: PaginationDto & Partial<TripQuery>): Promise<TripList> {
+    const { rows, total } = await this.repository.list(scope(account), query.limit, (query.page - 1) * query.limit, query);
     return { items: rows.map(row => ({ ...summary(row), tripId: row.id, orderStatus: row.orderStatus,
       desiredDepartureDate: row.desiredDepartureDate ?? null,
       requestedPickupTime: row.requestedPickupTime?.trim() || null,
-      horseCount: Number(row.horseCount ?? 0) })), total, page: query.page, limit: query.limit };
+      horseCount: Number(row.horseCount ?? 0), originAddress: row.originAddress, destinationAddress: row.destinationAddress, customerName: row.customerName ?? undefined })), total, page: query.page, limit: query.limit };
   }
   private async accessible(account: User, id: string) {
     const row = await this.repository.find(scope(account), id);

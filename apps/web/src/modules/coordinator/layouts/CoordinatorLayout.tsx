@@ -1,3 +1,4 @@
+import BrandLogo from '../../../components/BrandLogo';
 import AccountProfile from '../../../components/AccountProfile';
 import {
   BellOutlined,
@@ -29,7 +30,7 @@ const { Header, Sider, Content } = Layout;
 /** Nhãn menu "Xử lý sự cố" kèm badge đỏ số sự cố đang mở (mới + đang xử lý). */
 function IncidentsMenuLabel() {
   const { openCount } = useIncidentCenter();
-  return <span className="coord-menu-label">Xử lý sự cố<Badge count={openCount} size="small" /></span>;
+  return <span className="coord-menu-label">Xử lý sự cố<Badge count={openCount} size="small" color="#dc2626" /></span>;
 }
 
 const menuItems: MenuProps['items'] = [
@@ -50,7 +51,7 @@ const pageTitles: Record<string, { title: string; subtitle?: string }> = {
 function Brand({ collapsed = false, onClick }: { collapsed?: boolean; onClick: () => void }) {
   return (
     <button type="button" className={`coordinator-brand${collapsed ? ' is-collapsed' : ''}`} onClick={onClick} aria-label="Về danh sách chuyến">
-      <span className="brand-mark">H</span>
+      <span className="brand-mark"><BrandLogo size={32}/></span>
       {!collapsed && <span>HorseRoute</span>}
     </button>
   );

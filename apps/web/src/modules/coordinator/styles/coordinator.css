@@ -1,11 +1,11 @@
 .coordinator-scope {
-  --coordinator-navy: #0f4d55;
-  --coordinator-navy-deep: #0b3e45;
-  --coordinator-gold: #ffbd3f;
-  --coordinator-bg: #f4faf9;
-  --coordinator-ink: #102f34;
-  --coordinator-muted: #607b80;
-  --coordinator-line: #d4e4e4;
+  --coordinator-navy: #23483d;
+  --coordinator-navy-deep: #193e32;
+  --coordinator-gold: #815d3b;
+  --coordinator-bg: #f7f7f2;
+  --coordinator-ink: #242a27;
+  --coordinator-muted: #66716b;
+  --coordinator-line: #dedfd8;
   color: var(--coordinator-ink);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -20,7 +20,7 @@
   height: 100vh;
   overflow-y: auto;
   padding: 26px 18px 18px;
-  background: linear-gradient(180deg, #154f57, #145b63) !important;
+  background: var(--staff-sidebar-background, #193e32) !important;
   box-shadow: 8px 0 30px rgba(9, 54, 61, .08);
 }
 .coordinator-sider .ant-layout-sider-children,
@@ -46,7 +46,7 @@
 .coordinator-role-chip span { width: 7px; height: 7px; border-radius: 50%; background: #53d487; box-shadow: 0 0 0 4px rgba(83,212,135,.13); }
 .coordinator-sider-toggle { flex: 0 0 32px; width: 32px !important; height: 32px; padding: 0 !important; border: 0 !important; border-radius: 8px; color: #d4e5e7 !important; background: transparent !important; }
 .coordinator-sider-toggle:hover { color: #fff !important; background: rgba(255,255,255,.1) !important; }
-.coordinator-nav-heading { margin: 6px 28px 8px; color: rgba(224,241,242,.55); font-size: 11px; font-weight: 800; letter-spacing: .14em; }
+.coordinator-nav-heading { margin: 6px 28px 8px; color: var(--staff-sidebar-section-text, #b2d2d2); font-size: 11px; font-weight: 800; letter-spacing: .14em; }
 .coordinator-sider .ant-menu,
 .coordinator-mobile-drawer .ant-menu { padding: 0 12px; border-inline-end: 0 !important; background: transparent !important; }
 .coordinator-sider .ant-menu-item,
@@ -97,8 +97,8 @@
 .coordinator-modal .ant-modal-content { border-radius: 18px; }
 .coordinator-sider .ant-layout-sider-children { background: transparent; }
 .coordinator-brand { flex: 1 1 auto; width: auto; min-width: 0; min-height: 43px; padding: 0 8px; margin: 0; gap: 13px; font-size: 24px; font-weight: 850; }
-.coordinator-role-chip { margin: 0 8px 20px; color: #ffc24a; background: rgba(255,189,63,.15); border: 0; text-transform: none; font-size: 13px; letter-spacing: normal; }
-.coordinator-role-chip span { background: #ffbd3f; box-shadow: none; }
+.coordinator-role-chip { margin: 0 8px 20px; color: var(--staff-sidebar-role-color, #ffc24a); background: var(--staff-sidebar-role-background, rgba(255,189,63,.15)); border: 0; text-transform: none; font-size: 13px; letter-spacing: normal; }
+.coordinator-role-chip span { background: var(--staff-sidebar-role-color, #ffc24a); box-shadow: none; }
 .coordinator-brand-row.is-collapsed { gap: 2px; justify-content: center; }
 .coordinator-brand-row.is-collapsed .coordinator-brand { flex: 0 0 auto; padding: 0; }
 .coordinator-brand-row.is-collapsed .brand-mark { width: 34px; height: 34px; flex-basis: 34px; border-radius: 10px; font-size: 18px; }
@@ -160,6 +160,7 @@
 /* Button row */
 .coordinator-scope .trip-action-bar__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -175,8 +176,8 @@
 
 /* Primary button: teal brand */
 .coordinator-scope .trip-action-bar__row .ant-btn-primary {
-  background: #0f4d55;
-  border-color: #0f4d55;
+  background: #23483d;
+  border-color: #23483d;
   color: #ffffff;
 }
 .coordinator-scope .trip-action-bar__row .ant-btn-primary:not(:disabled):hover {
@@ -185,8 +186,8 @@
 }
 .coordinator-scope .trip-action-bar__row .ant-btn-primary:disabled,
 .coordinator-scope .trip-action-bar__row .ant-btn-primary.ant-btn-loading {
-  background: #0f4d55 !important;
-  border-color: #0f4d55 !important;
+  background: #23483d !important;
+  border-color: #23483d !important;
   color: #ffffff !important;
   opacity: 0.45;
   cursor: not-allowed;
@@ -194,8 +195,8 @@
 
 /* Submit button alias */
 .coordinator-scope .trip-action-submit {
-  background: #0f4d55;
-  border-color: #0f4d55;
+  background: #23483d;
+  border-color: #23483d;
 }
 
 @media (max-width: 640px) {

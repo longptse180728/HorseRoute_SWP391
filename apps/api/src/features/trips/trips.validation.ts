@@ -5,10 +5,14 @@ import { idSchema } from '../../shared/utils/validation.util';
 export { routePlanWriteSchema, routePreviewSchema } from './trip-route-plan';
 export { vietnamCalendarDate };
 export const tripIdSchema = idSchema.refine(id => id.length < 20 || (id.length === 20 && id <= '18446744073709551615'), 'ID vượt giới hạn BIGINT UNSIGNED.');
-export const tripQuerySchema = paginationSchema.refine(
+export const tripQuerySchema = paginationSchema.extend({
+  search: z.string().trim().max(150).optional(),
+  status: z.enum(['all', 'APPROVED', 'PREPARING', 'READY', 'IN_TRANSIT', 'DELIVERED', 'REJECTED', 'CANCELLED']).optional(),
+}).refine(
   ({ page, limit }) => Number.isSafeInteger(page) && Number.isSafeInteger((page - 1) * limit),
   { message: 'Trang vượt giới hạn phân trang.', path: ['page'] },
 );
+export type TripQuery = z.infer<typeof tripQuerySchema>;
 
 // schema.sql uses DATETIME(0): accept seconds or .000, never silently round a plan.
 const planTime = z.string().datetime({ offset: false }).refine(value => {

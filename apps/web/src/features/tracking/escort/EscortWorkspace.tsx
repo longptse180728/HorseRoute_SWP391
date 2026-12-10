@@ -66,7 +66,7 @@ export default function EscortWorkspace({ data, view, historyTripId, search, vie
         <section className="drv-card drv-empty">
           <Empty description={<>
             <strong>Bạn chưa có chuyến được phân công</strong>
-            <p>Chuyến sẽ xuất hiện khi kế hoạch được duyệt và điều phối viên phân công đủ tài xế, hộ tống (đơn tự chuyển sang sẵn sàng).</p>
+            <p>Chuyến sẽ xuất hiện khi bạn được phân công và quản lý chuyển chuyến cho tổ lái.</p>
           </>} />
           <div className="drv-empty-actions">
             <Button type="primary" icon={<ReloadOutlined />} className="drv-btn-start" onClick={() => void load()} loading={refreshing}>Tải lại</Button>

@@ -89,7 +89,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     const inputs = dialog.locator('input[type=file]');
     assert.equal(await inputs.count(), 3);
     for (let i = 0; i < 3; i++) await inputs.nth(i).setInputFiles({ name: `giay-${i}.png`, mimeType: 'image/png', buffer: PNG });
-    await dialog.getByRole('button', { name: 'Lưu vào hồ sơ' }).click();
+    await dialog.getByRole('button', { name: 'Lưu hồ sơ' }).click();
     await toast('Thao tác thành công').waitFor();
     await main.getByText('Silver Moon').first().waitFor();
     const [{ n }] = await db.query("SELECT COUNT(*) n FROM customer_profile_files WHERE kind='DOCUMENT'");
@@ -197,7 +197,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
       await page.locator('.ant-message-notice').first().waitFor({ state: 'detached' }).catch(() => {});
       await assert.doesNotReject(dialog.waitFor({ state: 'hidden' }));
     }
-    await page.getByText('(3/3 đã kiểm tra)').waitFor();
+    await page.getByText(/3\/3 đã kiểm tra · 3\/3 hợp lệ/).waitFor();
     await page.getByRole('button', { name: 'Duyệt hồ sơ', exact: true }).click();
     await confirmDialog('Xác nhận');
     await toast('Đã lưu kết luận').waitFor();
@@ -308,9 +308,9 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
   await phase('Quản lý duyệt kế hoạch; chưa đủ cọc thì phải nêu lý do (A5); đủ cọc thì chuyển chuyến cho tài xế', async () => {
     await login('manager@e2e.test');
     await page.goto(`${base}/dashboard?view=orders&order=${orderId}`);
-    await page.getByRole('button', { name: /Duyệt đơn$/ }).click();
+    await page.getByRole('button', { name: /Duyệt kế hoạch$/ }).click();
     await until('duyệt kế hoạch', async () => await planStatus() === 'APPROVED');
-    const start = page.getByRole('button', { name: /Bắt đầu vận chuyển$/ });
+    const start = page.getByRole('button', { name: /Chuyển chuyến cho tổ lái$/ });
     await start.waitFor();
     // Tạm nâng tiền cọc trên mức khách đã trả: bấm chuyển chuyến phải hỏi lý do, không gửi yêu cầu nào.
     await db.query("UPDATE order_quotes SET deposit=deposit+1000 WHERE order_id=? AND status='APPROVED'", [orderId]);
@@ -471,7 +471,8 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     await page.getByText('Tài Xế Mới E2E').first().waitFor();
     await login('admin@e2e.test');
     await page.getByRole('button', { name: 'Quản lý tài khoản' }).first().click();
-    await page.getByRole('button', { name: 'Khóa taixe.moi@e2e.test' }).click();
+    await page.getByRole('button', { name: 'Thao tác khác cho taixe.moi@e2e.test' }).click();
+    await page.getByRole('menuitem', { name: 'Khóa tài khoản' }).click();
     const lock = page.getByRole('dialog').filter({ hasText: 'Khóa tài khoản: taixe.moi@e2e.test' });
     await lock.getByLabel('Lý do').fill('Nghỉ việc');
     await lock.getByRole('button', { name: 'Khóa tài khoản', exact: true }).click();

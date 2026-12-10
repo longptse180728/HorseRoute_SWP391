@@ -1,4 +1,5 @@
 import { DateInput } from '../../components/DateInput';
+import ValidatedField from '../../components/ValidatedField';
 import { App, Button, Select } from 'antd';
 import { useState } from 'react';
 import { vietnamToday } from '@my-project/shared';
@@ -21,7 +22,7 @@ type Props = {
   international:boolean;countries:string[][];onRoute:(from:string,to:string)=>void;
   now?:Date;
 };
-const Field=({label,children}:{label:string;children:ReactNode})=><label className="bc-field"><span>{label}</span>{children}</label>;
+const Field=({label,children}:{label:string;children:ReactNode})=><ValidatedField className="bc-field" label={label}>{children}</ValidatedField>;
 export const contactAddress=(contact:BookingContact)=>[contact.address,contact.ward,contact.city].filter(Boolean).join(', ');
 
 type SenderProfile = {name:string;phone:string;address:string;city:string;ward:string;identityNumber:string;country:string};

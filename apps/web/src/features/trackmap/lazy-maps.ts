@@ -3,3 +3,4 @@ import { lazy } from 'react';
 export const LocationPickerMap = lazy(() => import('./LocationPickerMap'));
 export const DriverRouteMap = lazy(() => import('./DriverRouteMap'));
 export const CustomerRouteMap = lazy(() => import('./CustomerRouteMap'));
+export const RoutePlannerMap = lazy(() => import('./RoutePlannerMap'));
