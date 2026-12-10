@@ -41,7 +41,9 @@ export function publicJourneyEvents(timeline: PublicJourneyTimelineData, languag
   return timeline.events.flatMap((event, index) => {
     if (!Number.isFinite(Date.parse(event.at)) || (!timeline.international && event.kind === 'CUSTOMS_CLEARED') ||
       !Object.prototype.hasOwnProperty.call(titles[language], event.kind)) return [];
-    // No event-to-waypoint link in this contract; never guess checkpoint names from matching timestamps.
-    return [{ key: `event-${index}`, at: event.at, title: titles[language][event.kind], detail: null }];
+    const hasCustomText = typeof event.detail === 'string' && event.detail.trim().length > 0;
+    const title = language === 'vi' && hasCustomText && event.title.trim() ? event.title.trim() : titles[language][event.kind];
+    const detail = hasCustomText ? event.detail!.trim() : null;
+    return [{ key: `event-${index}`, at: event.at, title, detail }];
   }).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }

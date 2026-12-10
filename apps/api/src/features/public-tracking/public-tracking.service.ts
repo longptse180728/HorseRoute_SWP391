@@ -94,8 +94,6 @@ export class PublicTrackingService {
       if (!['VN-VN', 'VN-KH', 'KH-VN', 'VN-CN', 'CN-VN'].includes(pair)) return null;
       const origin = order.originCountry as keyof typeof countries;
       const destination = order.destinationCountry as keyof typeof countries;
-      const originLabel = provinceLabel(order.originCity, origin);
-      const destinationLabel = provinceLabel(order.destinationCity, destination);
       const international = origin !== destination;
       const tripId = order.tripId!;
       const overview = await reader.overview(order.id, tripId);
@@ -113,9 +111,41 @@ export class PublicTrackingService {
       const notReportedCount = horseCount - reportedCount;
       const latest = (values: (string | null)[]) => values.filter((value): value is string => value !== null).sort().slice(-1)[0] ?? null;
       const lastReportedAt = latest(eligibleReports.map(report => iso(report.loggedAt)));
-      const publicEvents = events.slice(0, 200).reverse().map((event, index) => ({
-        key: `event-${index}`, at: iso(event.at), title: titles[event.kind], kind: event.kind,
-      }));
+      const originLabel = provinceLabel(order.originCity, origin);
+      const destinationLabel = provinceLabel(order.destinationCity, destination);
+      const countryCodes = { VN: 'VN', CN: 'TQ', KH: 'CAM' } as const;
+      const originWithCode = `${originLabel} (${countryCodes[origin]})`;
+      const destinationWithCode = `${destinationLabel} (${countryCodes[destination]})`;
+      const publicEvents = events.slice(0, 200).reverse().map((event, index) => {
+        const wpLabel = typeof event.waypointLabel === 'string' ? event.waypointLabel.trim().slice(0, 140) : '';
+        let title = titles[event.kind];
+        let detail: string | null = null;
+        if (event.kind === 'WAYPOINT_CHECKIN') {
+          if (event.waypointKind === 'BORDER' && wpLabel) {
+            title = event.borderStage === 'CLEARED' ? `Đã qua cửa khẩu ${wpLabel}` : `Đã đến cửa khẩu ${wpLabel}`;
+            detail = 'Thủ tục qua cửa khẩu';
+          } else if (wpLabel && event.waypointKind !== 'ORIGIN' && event.waypointKind !== 'DESTINATION') {
+            title = `Xe đã đến điểm dừng ${wpLabel}`;
+            detail = 'Điểm nghỉ trên hành trình · xe sẽ tiếp tục sau khi nghỉ';
+          } else if (event.waypointKind === 'DESTINATION') {
+            title = `Xe đã đến điểm giao (${destinationWithCode})`;
+            detail = 'Đã tới khu vực giao ngựa';
+          }
+        } else if (event.kind === 'DEPARTED') {
+          title = 'Tài xế đã bắt đầu chuyến đi';
+          detail = `Xuất phát từ ${originWithCode}, đang trên đường đến ${destinationWithCode}`;
+        } else if (event.kind === 'ARRIVED_AT_STOP') {
+          title = `Xe đã đến điểm giao (${destinationWithCode})`;
+          detail = 'Đã tới khu vực giao ngựa';
+        } else if (event.kind === 'DELIVERED') {
+          title = 'Đã bàn giao ngựa thành công';
+          detail = 'Hoàn tất hành trình vận chuyển';
+        } else if (event.kind === 'CUSTOMS_CLEARED') {
+          title = 'Đã hoàn tất thông quan';
+          detail = 'Hồ sơ qua cửa khẩu đã được xác nhận';
+        }
+        return { key: `event-${index}`, at: iso(event.at), title, ...(detail ? { detail } : {}), kind: event.kind };
+      });
       const careSummary = { meals: 0, waterLiters: 0, rests: 0, restMinutes: 0 };
       const careItems: NonNullable<PublicTrackingSnapshot['care']>['items'] = [];
       for (const row of careRows) {

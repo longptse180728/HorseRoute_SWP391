@@ -11,7 +11,10 @@ export interface TrackingOrder {
 export interface ApprovalRow {
   actorId: string | null; occurredAt: StoredTime; oldValue: unknown; newValue: unknown;
 }
-export interface EventRow { kind: string; at: StoredTime }
+export interface EventRow {
+  kind: string; at: StoredTime;
+  waypointLabel?: string | null; waypointKind?: string | null; borderStage?: string | null;
+}
 export interface OverviewRow {
   horseCount: number; actualDepartureAt: StoredTime; actualArrivalAt: StoredTime;
   deliveredAt: StoredTime; lastMilestoneAt: StoredTime;
@@ -122,15 +125,15 @@ class Reader implements TrackingReader {
     return row;
   }
   events(orderId: string, tripId: string, international: boolean): Promise<EventRow[]> {
-    return this.db.query(`SELECT kind, at FROM (
-      SELECT m.milestone_type AS kind,m.occurred_at AS at,0 AS source,m.id AS sortId
+    return this.db.query(`SELECT kind, at, waypointLabel, waypointKind, borderStage FROM (
+      SELECT m.milestone_type AS kind,m.occurred_at AS at,NULL AS waypointLabel,NULL AS waypointKind,NULL AS borderStage,0 AS source,m.id AS sortId
       FROM leg_milestones m JOIN legs l ON l.id=m.leg_id JOIN trips t ON t.id=l.trip_id
       WHERE t.id=? AND t.order_id=? AND (?=1 OR m.milestone_type<>'CUSTOMS_CLEARED')
       UNION ALL
-      SELECT 'WAYPOINT_CHECKIN' AS kind,w.occurred_at AS at,1 AS source,w.id AS sortId
+      SELECT 'WAYPOINT_CHECKIN' AS kind,w.occurred_at AS at,p.label AS waypointLabel,p.kind AS waypointKind,p.borderStage AS borderStage,1 AS source,w.id AS sortId
       FROM leg_waypoint_checkins w JOIN legs l ON l.id=w.leg_id JOIN trips t ON t.id=l.trip_id
       JOIN JSON_TABLE(t.route_plan,'$.waypoints[*]' COLUMNS(
-        waypointId VARCHAR(64) PATH '$.id',kind VARCHAR(20) PATH '$.kind')) p ON p.waypointId=w.waypoint_id
+        waypointId VARCHAR(64) PATH '$.id',kind VARCHAR(20) PATH '$.kind',label VARCHAR(160) PATH '$.label',borderStage VARCHAR(20) PATH '$.borderStage')) p ON p.waypointId=w.waypoint_id
       WHERE t.id=? AND t.order_id=? AND t.plan_status='APPROVED' AND t.approved_at IS NOT NULL
         AND w.occurred_at>=t.approved_at AND p.kind IN ('ORIGIN','REST_STOP','BORDER','DESTINATION')
         AND (?=1 OR p.kind<>'BORDER')

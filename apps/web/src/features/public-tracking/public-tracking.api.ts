@@ -41,6 +41,7 @@ export function readSnapshot(value: unknown): PublicTrackingSnapshot {
   if (!['plannedDepartureAt', 'actualDepartureAt', 'plannedArrivalAt', 'actualArrivalAt', 'deliveredAt', 'lastTrackingUpdateAt']
     .every(key => date(value[key])) || typeof value.fetchedAt !== 'string' || !date(value.fetchedAt) || !date(value.welfare.lastReportedAt) ||
     !value.events.every(event => object(event) && typeof event.key === 'string' && typeof event.title === 'string' &&
+      (event.detail === undefined || event.detail === null || typeof event.detail === 'string') &&
       typeof event.at === 'string' && date(event.at) && ['DEPARTED', 'ARRIVED_AT_STOP', 'CUSTOMS_CLEARED', 'DELIVERED', 'WAYPOINT_CHECKIN'].includes(String(event.kind))) ||
     (value.delay !== null && (!object(value.delay) || value.delay.kind !== 'SCHEDULE_OVERDUE' || typeof value.delay.since !== 'string' || !date(value.delay.since))) ||
     (value.map !== null && (!object(value.map) || value.map.coverage !== 'PUBLIC_CHECKPOINTS_ONLY' ||
