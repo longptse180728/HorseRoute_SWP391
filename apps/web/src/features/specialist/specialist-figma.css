@@ -31,3 +31,90 @@
 .sp-sidebar nav button .hr-icon{flex:none;display:inline-grid;place-items:center;width:20px;height:20px}
 /* Nhãn menu luôn một dòng; "Tiếp nhận thẩm định" khi được chọn (chữ đậm) cần ~165px nên nới thanh bên trên màn hình rộng. */
 @media(min-width:851px){.sp-sidebar{width:288px;flex-basis:288px;padding-left:16px;padding-right:16px}.sp-sidebar nav button{gap:10px;padding-left:12px;padding-right:12px}.sp-sidebar nav button span:not(.hr-icon){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+
+/* Specialist assessment actions: keep action colors readable in every state. */
+.sp .sp-doc-actions .hr-btn,
+.sp .sp-conclusion-actions .hr-btn,
+.sp-modal .hr-action-group .hr-btn {
+  min-height: 46px;
+  border: 1.5px solid transparent;
+  border-radius: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  box-shadow: none;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+.sp .sp-doc-actions .hr-button--danger,
+.sp .sp-conclusion-actions .hr-button--danger {
+  background: #a33b34;
+  border-color: #a33b34;
+  color: #fff;
+}
+.sp .sp-doc-actions .hr-button--danger:not(:disabled):hover,
+.sp .sp-conclusion-actions .hr-button--danger:not(:disabled):hover {
+  background: #842d28;
+  border-color: #842d28;
+  color: #fff;
+  box-shadow: 0 3px 8px rgb(132 45 40 / 18%);
+}
+
+.sp .sp-doc-actions .hr-button--primary,
+.sp .sp-conclusion-actions .hr-button--primary,
+.sp .sp-conclusion-actions .sp-gold,
+.sp-modal .hr-action-group .hr-button--primary {
+  background: #164b3e;
+  border-color: #164b3e;
+  color: #fff;
+}
+.sp .sp-doc-actions .hr-button--primary:not(:disabled):hover,
+.sp .sp-conclusion-actions .hr-button--primary:not(:disabled):hover,
+.sp .sp-conclusion-actions .sp-gold:not(:disabled):hover,
+.sp-modal .hr-action-group .hr-button--primary:not(:disabled):hover {
+  background: #103a30;
+  border-color: #103a30;
+  color: #fff;
+  box-shadow: 0 3px 8px rgb(16 58 48 / 18%);
+}
+
+.sp .sp-doc-actions > .hr-button--secondary,
+.sp .sp-conclusion-actions .hr-button--secondary,
+.sp-modal .hr-action-group .hr-button--secondary {
+  background: #fff;
+  border-color: #cdbb9f;
+  color: #674a2b;
+}
+.sp .sp-doc-actions > .hr-button--secondary:not(:disabled):hover,
+.sp .sp-conclusion-actions .hr-button--secondary:not(:disabled):hover,
+.sp-modal .hr-action-group .hr-button--secondary:not(:disabled):hover {
+  background: #f6f0e7;
+  border-color: #a98458;
+  color: #55391e;
+  box-shadow: 0 2px 6px rgb(103 74 43 / 10%);
+}
+
+.sp .sp-doc-actions .hr-btn:focus-visible,
+.sp .sp-conclusion-actions .hr-btn:focus-visible,
+.sp-modal .hr-action-group .hr-btn:focus-visible {
+  outline: 3px solid #b58a55;
+  outline-offset: 3px;
+}
+.sp .sp-doc-actions .hr-btn:disabled,
+.sp .sp-conclusion-actions .hr-btn:disabled,
+.sp-modal .hr-action-group .hr-btn:disabled {
+  background: #e9eeea;
+  border-color: #d2dbd4;
+  color: #58665e;
+  opacity: 1;
+  box-shadow: none;
+}
+
+.sp .sp-doc-actions > .hr-btn { padding: 10px 16px; }
+.sp .sp-doc-actions > .hr-action-group .hr-btn { min-width: 122px; padding: 10px 14px; }
+.sp .sp-conclusion-actions .hr-btn { min-width: 154px; }
+.sp-modal .hr-action-group .hr-btn { min-width: 116px; }
+
+@media(max-width:560px) {
+  .sp .sp-doc-actions > .hr-action-group { width: 100%; }
+  .sp .sp-conclusion-actions .hr-btn { min-width: 0; }
+}
