@@ -274,9 +274,9 @@
 .coordinator-scope .assignment-checklist-item .assignment-resource-body { padding: 18px 0 8px; }
 .coordinator-scope .assignment-checklist-item .assignment-resource-body > strong { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .coordinator-scope .assignment-checklist-item .assignment-resource-body p { margin-top: 7px; font-size: 12px; line-height: 1.5; }
-.coordinator-scope .assignment-panel-action { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 18px; padding: 14px 16px; border: 1px solid #dbe7df; border-radius: 14px; background: #f5f8f3; }
+.coordinator-scope .assignment-panel-action { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin-top: 18px; padding: 14px 16px; border: 1px solid #dbe7df; border-radius: 14px; background: #f5f8f3; }
 .coordinator-scope .assignment-panel-action p { margin: 0; color: #546d71; font-size: 13px; line-height: 1.5; }
-.coordinator-scope .assignment-panel-action .assignment-open-button { flex: 0 0 auto; min-width: 260px; min-height: 48px; border-radius: 12px; font-weight: 700; }
+.coordinator-scope .assignment-panel-action .assignment-open-button { width: 100%; min-width: 0; min-height: 48px; border-radius: 12px; font-weight: 700; }
 .coordinator-scope .assignment-wizard .assignment-wizard-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 .coordinator-scope .assignment-wizard .assignment-wizard-steps button { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 12px; border: 1px solid #d8e3de; border-radius: 12px; background: #fff; color: #536660; text-align: left; cursor: pointer; transition: background-color .16s, border-color .16s, color .16s; }
 .coordinator-scope .assignment-wizard .assignment-wizard-steps button:not(:disabled):hover { border-color: #8abcb4; background: #f2f8f5; }
@@ -317,7 +317,7 @@
 @media (max-width: 640px) {
   .coordinator-scope .assignment-checklist-grid { grid-template-columns: 1fr; }
   .coordinator-scope .assignment-checklist-item:last-child { grid-column: auto; }
-  .coordinator-scope .assignment-panel-action { align-items: stretch; flex-direction: column; }
+  .coordinator-scope .assignment-panel-action { grid-template-columns: minmax(0, 1fr); }
   .coordinator-scope .assignment-panel-action .assignment-open-button { min-width: 0; width: 100%; }
   .coordinator-scope .assignment-wizard .assignment-wizard-steps { gap: 6px; }
   .coordinator-scope .assignment-wizard .assignment-wizard-steps button { justify-content: center; padding: 8px 4px; }
