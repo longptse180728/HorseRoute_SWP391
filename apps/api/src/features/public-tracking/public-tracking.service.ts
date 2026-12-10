@@ -38,6 +38,12 @@ export function approvalEligible(order: TrackingOrder | null, audits: ApprovalRo
 }
 
 const countries = { VN: 'Việt Nam', KH: 'Campuchia', CN: 'Trung Quốc' } as const;
+function provinceLabel(rawCity: unknown, country: keyof typeof countries): string {
+  if (typeof rawCity !== 'string') return countries[country];
+  const primary = rawCity.split('·')[0].trim().replace(/^(?:Tỉnh|Thành phố)\s+/i, '').trim();
+  if (!primary || primary.length > 80 || /[\r\n\t]/.test(primary)) return countries[country];
+  return primary;
+}
 const progress: Record<string, { step: number; label: string }> = {
   APPROVED: { step: 0, label: 'Đã duyệt' }, PREPARING: { step: 1, label: 'Đang chuẩn bị' },
   READY: { step: 2, label: 'Sẵn sàng' }, IN_TRANSIT: { step: 3, label: 'Đang vận chuyển' },
@@ -65,6 +71,8 @@ export class PublicTrackingService {
       if (!['VN-VN', 'VN-KH', 'KH-VN', 'VN-CN', 'CN-VN'].includes(pair)) return null;
       const origin = order.originCountry as keyof typeof countries;
       const destination = order.destinationCountry as keyof typeof countries;
+      const originLabel = provinceLabel(order.originCity, origin);
+      const destinationLabel = provinceLabel(order.destinationCity, destination);
       const international = origin !== destination;
       const tripId = order.tripId!;
       const overview = await reader.overview(order.id, tripId);
@@ -87,8 +95,8 @@ export class PublicTrackingService {
       const deliveredAt = iso(overview.deliveredAt);
       return snapshotSchema.parse({
         schemaVersion: 1, status: order.status, international,
-        origin: { country: origin, label: countries[origin] },
-        destination: { country: destination, label: countries[destination] }, horseCount,
+        origin: { country: origin, label: originLabel },
+        destination: { country: destination, label: destinationLabel }, horseCount,
         plannedDepartureAt: iso(order.plannedDepartureAt), actualDepartureAt: iso(overview.actualDepartureAt),
         plannedArrivalAt, actualArrivalAt: iso(overview.actualArrivalAt), deliveredAt,
         lastTrackingUpdateAt: latest([iso(overview.lastMilestoneAt), lastReportedAt, ...events.map(event => iso(event.at))]),

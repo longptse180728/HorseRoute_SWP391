@@ -4,7 +4,8 @@ import type { JourneyData } from './public-tracking-map';
 export type StoredTime = Date | string | null;
 export interface TrackingOrder {
   id: string; status: string; recipientPhone: unknown; bookingPhone: unknown;
-  originCountry: string; destinationCountry: string; reviewedBy: string | null; reviewedAt: StoredTime;
+  originCountry: string; destinationCountry: string; originCity?: unknown; destinationCity?: unknown;
+  reviewedBy: string | null; reviewedAt: StoredTime;
   tripId: string | null; plannedBy: string | null; plannedDepartureAt: StoredTime; plannedArrivalAt: StoredTime;
 }
 export interface ApprovalRow {
@@ -67,6 +68,8 @@ class Reader implements TrackingReader {
     const rows: TrackingOrder[] = await this.db.query(`SELECT CAST(o.id AS CHAR) AS id, o.status,
       o.recipient_phone AS recipientPhone, JSON_EXTRACT(o.booking_details,'$.recipient.phone') AS bookingPhone,
       o.origin_country AS originCountry, o.destination_country AS destinationCountry,
+      JSON_EXTRACT(o.booking_details,'$.sender.city') AS originCity,
+      JSON_EXTRACT(o.booking_details,'$.recipient.city') AS destinationCity,
       CAST(o.reviewed_by AS CHAR) AS reviewedBy, o.reviewed_at AS reviewedAt,
       CAST(t.id AS CHAR) AS tripId, CAST(t.planned_by AS CHAR) AS plannedBy,
       t.planned_departure_at AS plannedDepartureAt, t.planned_arrival_at AS plannedArrivalAt
@@ -74,9 +77,15 @@ class Reader implements TrackingReader {
     // MySQL JSON extraction can return a serialized JSON scalar, depending on the driver.
     const row = rows[0];
     if (!row) return null;
-    if (typeof row.bookingPhone === 'string' && row.bookingPhone.startsWith('"')) {
-      try { row.bookingPhone = JSON.parse(row.bookingPhone); } catch { row.bookingPhone = null; }
-    }
+    const unwrap = (value: unknown) => {
+      if (typeof value === 'string' && value.startsWith('"')) {
+        try { return JSON.parse(value); } catch { return null; }
+      }
+      return value;
+    };
+    row.bookingPhone = unwrap(row.bookingPhone);
+    row.originCity = unwrap(row.originCity);
+    row.destinationCity = unwrap(row.destinationCity);
     return row;
   }
   approvals(orderId: string): Promise<ApprovalRow[]> {
