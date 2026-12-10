@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { vietnamCalendarDate } from '@my-project/shared';
 import { paginationSchema } from '../../shared/utils/pagination.util';
 import { idSchema } from '../../shared/utils/validation.util';
 export { routePlanWriteSchema, routePreviewSchema } from './trip-route-plan';
+export { vietnamCalendarDate };
 export const tripIdSchema = idSchema.refine(id => id.length < 20 || (id.length === 20 && id <= '18446744073709551615'), 'ID vượt giới hạn BIGINT UNSIGNED.');
 export const tripQuerySchema = paginationSchema.refine(
   ({ page, limit }) => Number.isSafeInteger(page) && Number.isSafeInteger((page - 1) * limit),
@@ -14,14 +16,6 @@ const planTime = z.string().datetime({ offset: false }).refine(value => {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) && date.toISOString() === value.replace(/(?<!\.000)Z$/, '.000Z');
 }, 'Ngày giờ phải tồn tại, UTC có Z, chính xác đến giây (có thể dùng .000Z).');
-
-export function vietnamCalendarDate(value: string): string {
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(new Date(value));
-  const read = (type: Intl.DateTimeFormatPartTypes) => parts.find(part => part.type === type)?.value ?? '';
-  return `${read('year')}-${read('month')}-${read('day')}`;
-}
 
 export function isSameVietnamCalendarDate(first: string, second: string): boolean {
   return vietnamCalendarDate(first) === vietnamCalendarDate(second);

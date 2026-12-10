@@ -35,8 +35,8 @@ export default function TripOrderSidebar({ orderId }: { orderId: string }) {
     </div>
     <div className="order-sidebar-contacts">{contacts.map((contact) => <div key={contact.label}><small>{contact.label}</small><strong>{contact.name || 'Chưa cung cấp'}</strong>{contact.phone && <a href={`tel:${contact.phone}`}>{contact.phone}</a>}</div>)}</div>
     <dl className="trip-facts">
-      <div><dt>Ngày khởi hành yêu cầu</dt><dd>{order.desired_departure_date ? order.desired_departure_date.slice(0, 10).split('-').reverse().join('/') : 'Chưa cung cấp'}</dd></div>
-      <div><dt>Giờ đón</dt><dd>{booking?.pickupTime || 'Chưa cung cấp'}</dd></div>
+      <div><dt>Ngày đón mong muốn</dt><dd>{order.desired_departure_date ? order.desired_departure_date.slice(0, 10).split('-').reverse().join('/') : 'Chưa cung cấp'}</dd></div>
+      <div><dt>Khung giờ đón mong muốn (UTC+7)</dt><dd>{booking?.pickupTime || 'Chưa cung cấp'}</dd></div>
       <div><dt>Số ngựa</dt><dd>{order.horses.length}</dd></div>
       <div><dt>Giấy tờ đã duyệt</dt><dd>{order.documents.filter((item) => item.status === 'VALID').length}/{order.documents.length}</dd></div>
     </dl>

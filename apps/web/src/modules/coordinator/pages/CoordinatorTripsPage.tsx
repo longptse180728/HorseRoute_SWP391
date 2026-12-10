@@ -98,14 +98,14 @@ export default function CoordinatorTripsPage() {
               render: (v) => <strong>{v}</strong>,
             },
             {
-              title: "Ngày khởi hành yêu cầu",
+              title: "Ngày đón mong muốn",
               dataIndex: "desiredDepartureDate",
               render: (value: string | null) => value ? value.split('-').reverse().join('/') : 'Chưa cung cấp',
             },
             {
-              title: "Giờ đón yêu cầu",
+              title: "Khung giờ đón mong muốn",
               dataIndex: "requestedPickupTime",
-              render: (value: string | null) => value || 'Chưa cung cấp',
+              render: (value: string | null) => value ? `${value} (UTC+7)` : 'Chưa cung cấp',
             },
             {
               title: "Số ngựa", dataIndex: "horseCount", width: 100,

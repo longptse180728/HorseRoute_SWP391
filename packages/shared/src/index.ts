@@ -10,3 +10,4 @@ export * from './types/pricing.type';
 export * from './care-gallery';
 export * from './types/public-journey.type';
 export * from './types/public-tracking.type';
+export * from './pickup-schedule';

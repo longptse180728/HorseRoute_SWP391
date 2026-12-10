@@ -336,7 +336,15 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
 
   await phase('Tài xế xác nhận xuất phát, đơn chuyển sang đang vận chuyển', async () => {
     await login('driver@e2e.test');
+    // Chống khởi hành sớm trước khung giờ đón mong muốn (+10 ngày): phải bị chặn 409.
+    const earlyResp = page.waitForResponse(r => r.url().includes('/milestones') && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Bắt đầu chuyến đi' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click();
+    assert.equal((await earlyResp).status(), 409, 'chưa đến đầu khung giờ đón mong muốn thì không được xuất phát');
+    assert.equal((await milestones()).includes('DEPARTED'), false);
+    // Mô phỏng đã đến ngày đón mong muốn trên DB tạm để hoàn tất chặng giao ngựa (dialog đang mở sau lỗi 409 nên bấm Xác nhận lại).
+    const reachedDate = new Date(Date.now() - 86400e3).toISOString().slice(0, 10);
+    await db.query('UPDATE orders SET desired_departure_date=? WHERE id=?', [reachedDate, orderId]);
     await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click();
     await until('ghi mốc xuất phát', async () => (await milestones()).includes('DEPARTED'));
     assert.equal(await orderStatus(), 'IN_TRANSIT');

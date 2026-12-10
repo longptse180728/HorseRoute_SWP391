@@ -1,7 +1,7 @@
 import { tripFleetSchema, TripFleetInput } from './trip-fleet.schema';
 import { parse } from '../../shared/utils/validation.util';
 import { isSameVietnamCalendarDate, legacyTripPlanSchema, tripIdSchema, tripPlanSchema, submitTripPlanSchema, startTransportSchema, LegacyTripPlanInput, reviewTripPlanSchema, tripAssignmentsSchema, routePlanWriteSchema, routePreviewSchema } from './trips.validation';
-import { Role } from '@my-project/shared';
+import { Role, getEarliestAllowedPickupAt, normalizePickupTimeSlot } from '@my-project/shared';
 import { User } from '../users/users.model';
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '../../shared/core/error.response';
 import { PaginationDto } from '../../shared/utils/pagination.util';
@@ -37,8 +37,55 @@ function parseStoredRoutePlan(value: unknown) {
   if (!result.success) throw new ConflictException('Dữ liệu lộ trình đã lưu không đúng phiên bản được hỗ trợ.');
   return result.data;
 }
+function extractBookingPickupTime(bookingDetails: unknown): unknown {
+  if (bookingDetails === undefined || bookingDetails === null) return undefined;
+  let parsed: unknown = bookingDetails;
+  if (typeof bookingDetails === 'string') {
+    try { parsed = JSON.parse(bookingDetails); } catch { return undefined; }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
+  return (parsed as Record<string, unknown>).pickupTime;
+}
+
 export class TripsService {
-  constructor(private readonly repository: TripsRepository) {}
+  constructor(
+    private readonly repository: TripsRepository,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  private validatePlannedDeparture(
+    order: { desiredDepartureDate?: string | null; bookingDetails?: unknown },
+    plannedDepartureAt: string,
+    previousDepartureAt: Date | null | undefined,
+  ) {
+    const nextMs = Date.parse(plannedDepartureAt);
+    const serverNowMs = this.now().getTime();
+    const desiredDate = order.desiredDepartureDate?.trim() || null;
+    if (desiredDate) {
+      const rawPickup = extractBookingPickupTime(order.bookingDetails);
+      const hasNonEmptyPickup =
+        rawPickup !== undefined &&
+        rawPickup !== null &&
+        !(typeof rawPickup === 'string' && rawPickup.trim() === '');
+      if (hasNonEmptyPickup && !normalizePickupTimeSlot(rawPickup)) {
+        throw new ConflictException('Khung giờ đón mong muốn trên đơn không hợp lệ.');
+      }
+      const earliest = getEarliestAllowedPickupAt(desiredDate, hasNonEmptyPickup ? rawPickup : undefined);
+      if (earliest && nextMs < earliest.getTime()) {
+        throw new BadRequestException({
+          message: 'Không thể bố trí giờ đón sớm hơn thời điểm bắt đầu khung giờ đón mong muốn của khách hàng.',
+          fields: { plannedDepartureAt: 'Không thể bố trí giờ đón sớm hơn thời điểm bắt đầu khung giờ đón mong muốn của khách hàng.' },
+        });
+      }
+    }
+    const previousMs = previousDepartureAt ? new Date(previousDepartureAt).getTime() : null;
+    if ((previousMs === null || nextMs !== previousMs) && nextMs < serverNowMs) {
+      throw new BadRequestException({
+        message: 'Thời gian đón theo kế hoạch không được ở quá khứ.',
+        fields: { plannedDepartureAt: 'Thời gian đón theo kế hoạch không được ở quá khứ.' },
+      });
+    }
+  }
   async previewRoute(account: User, rawId: string, body: unknown) {
     if (account.role !== Role.COORDINATOR) throw new ForbiddenException('Chỉ điều phối viên phụ trách được tính tuyến.');
     const id = parse(tripIdSchema, rawId), input = parse(routePreviewSchema, body);
@@ -61,7 +108,7 @@ export class TripsService {
     const params = await this.autoplanParams();
     const catalog = (await this.repository.locations()).filter(l => ['REST_STOP', 'FUEL_STOP'].includes(l.locationType) && l.latitude !== null && l.longitude !== null)
       .map(l => ({ id: l.id, name: l.name, latitude: Number(l.latitude), longitude: Number(l.longitude) }));
-    const result = await buildAutoRoutePlan(id, input, { source, params, catalog });
+    const result = await buildAutoRoutePlan(id, input, { source, params, catalog, now: this.now() });
     const { legs: routeLegs, ...route } = result.route;
     return { ...result, route, routeLegs, params, attribution: 'OpenStreetMap' };
   }
@@ -98,17 +145,18 @@ export class TripsService {
     if (account.role !== Role.COORDINATOR) throw new ForbiddenException('Chỉ điều phối viên phụ trách được lưu kế hoạch.');
     const id = parse(tripIdSchema, rawId), input = parse(tripPlanSchema, body);
     return this.repository.transaction(async repo => {
-      const { existing, orderId, trip } = await this.lockEditablePlan(repo, account, id);
+      const { existing, order, orderId, trip } = await this.lockEditablePlan(repo, account, id);
       if (!('legs' in input)) {
         const routePlan = parseStoredRoutePlan(trip.routePlan);
         if (!routePlan?.selectedRoute) throw new ConflictException('Hãy tính, chọn và lưu tuyến đường trước khi lưu lịch.');
         if (Number(trip.routePlanRevision) !== input.routePlanRevision) {
           throw new ConflictException('Lộ trình đã thay đổi. Hãy tải lại và xác nhận lịch theo phiên bản mới.');
         }
+        this.validatePlannedDeparture(order, input.plannedDepartureAt, trip.plannedDepartureAt ?? null);
         if ((await repo.fleet(id)).length) {
           await this.validateSavedFleet(repo,id,orderId,input.plannedDepartureAt,input.plannedArrivalAt);
         }
-        const service = new TripsService(repo), before = await service.detail(account,id);
+        const service = new TripsService(repo, this.now), before = await service.detail(account,id);
         await repo.writeRepresentativeLeg(id,account.id,existing,input.plannedDepartureAt,input.plannedArrivalAt);
         await repo.updatePlanTimes(id,input.plannedDepartureAt,input.plannedArrivalAt);
         const after = await service.detail(account,id);
@@ -130,8 +178,9 @@ export class TripsService {
         }
       });
       await this.validateCatalog(repo, id, input);
+      this.validatePlannedDeparture(order, input.legs[0].plannedDepartureAt, trip.plannedDepartureAt ?? null);
       if ((await repo.fleet(id)).length) await this.validateSavedFleet(repo,id,orderId,input.legs[0].plannedDepartureAt,input.legs[input.legs.length-1].plannedArrivalAt);
-      const service = new TripsService(repo);
+      const service = new TripsService(repo, this.now);
       const before = await service.detail(account, id);
       let nextSeq = existing.length ? existing[existing.length - 1].seqNo + 1 : 1;
       if (nextSeq + input.legs.length - existing.length - 1 > 2147483647) throw new ConflictException('Số thứ tự chặng vượt giới hạn.');
@@ -310,8 +359,11 @@ export class TripsService {
       // B13: tương tự cọc, thiếu số tờ khai không chặn canStart nhưng giao diện phải hỏi lý do.
       const status = await repo.customsStatus(orderId);
       const customs = { required: status.international, customsCode: status.customsCode || null, satisfied: !status.international || !!status.customsCode };
+      const plannedMs = detail.plannedDepartureAt ? Date.parse(detail.plannedDepartureAt) : NaN;
+      const scheduleOverdue = Number.isFinite(plannedMs) && plannedMs < this.now().getTime();
       return { tripId: id, planStatus: detail.planStatus, orderStatus: detail.orderStatus,
-        valid: blockers.length === 0, canStart: blockers.length === 0 && detail.planStatus === 'APPROVED' && detail.orderStatus === 'PREPARING', blockers, deposit, customs };
+        valid: blockers.length === 0, canStart: blockers.length === 0 && detail.planStatus === 'APPROVED' && detail.orderStatus === 'PREPARING',
+        scheduleOverdue, blockers, deposit, customs };
     });
   }
   async releaseToDriver(account: User, rawId: string, body: unknown): Promise<TripDetail> {
@@ -348,7 +400,7 @@ export class TripsService {
       await repo.auditOrderReady(account.id, orderId, id, order.status);
       if (!depositSatisfied(money) && depositWaiverReason) await repo.auditDepositWaiver(account.id, orderId, id, money, depositWaiverReason);
       if (missingCustoms && customsWaiverReason) await repo.auditCustomsWaiver(account.id, orderId, id, customsWaiverReason);
-      await repo.notifyOrderReady(orderId, id);
+      await repo.notifyOrderReady(orderId, id, this.now());
       return service.detail(account, id);
     });
   }

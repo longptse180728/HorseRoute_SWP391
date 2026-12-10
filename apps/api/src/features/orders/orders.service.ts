@@ -4,7 +4,14 @@ import { OrdersRepository } from './orders.repository';
 import { BadRequestException, ConflictException, NotFoundException, ForbiddenException } from '../../shared/core/error.response';
 import { DataSource, EntityManager } from 'typeorm';
 import { nextOrderCode } from './order-code';
-import { Role } from '@my-project/shared';
+import {
+  Role,
+  classifyPickupSlot,
+  isValidCalendarDate,
+  normalizePickupTimeSlot,
+  vietnamToday,
+  type PickupTimeSlotValue,
+} from '@my-project/shared';
 import { User } from '../users/users.model';
 import { DraftOrderDto, OrderDto, OrderQueryDto, ReviewDto } from './orders.dto';
 import { parse } from '../../shared/utils/validation.util';
@@ -19,8 +26,46 @@ function fieldError(fields: Record<string,string>) { return new BadRequestExcept
 function dbCode(e: unknown) { const x=e as {code?:string;driverError?:{code?:string}}; return x.driverError?.code || x.code; }
 
 
+type SubmittedSchedule = {
+  desiredDepartureDate: string;
+  hasBooking: boolean;
+  pickupTime: PickupTimeSlotValue | null;
+};
+
+function parseSubmittedSchedule(raw: unknown): SubmittedSchedule | null {
+  if (raw === undefined || raw === null) return null;
+  let parsed: unknown = raw;
+  if (typeof raw === 'string') {
+    try { parsed = JSON.parse(raw); } catch { return null; }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  const record = parsed as Record<string, unknown>;
+  if (record.status !== 'PENDING') return null;
+  if (!isValidCalendarDate(record.desiredDepartureDate)) return null;
+  const hasBooking = record.booking !== undefined && record.booking !== null;
+  if (!hasBooking) {
+    return { desiredDepartureDate: record.desiredDepartureDate, hasBooking: false, pickupTime: null };
+  }
+  if (typeof record.booking !== 'object' || Array.isArray(record.booking)) return null;
+  const rawPickup = (record.booking as Record<string, unknown>).pickupTime;
+  const hasNonEmptyPickup =
+    rawPickup !== undefined &&
+    rawPickup !== null &&
+    !(typeof rawPickup === 'string' && rawPickup.trim() === '');
+  if (!hasNonEmptyPickup) {
+    return { desiredDepartureDate: record.desiredDepartureDate, hasBooking: true, pickupTime: null };
+  }
+  const normalized = normalizePickupTimeSlot(rawPickup);
+  if (!normalized) return null;
+  return { desiredDepartureDate: record.desiredDepartureDate, hasBooking: true, pickupTime: normalized };
+}
+
 export class OrdersService {
-  constructor(private readonly db: DataSource, private readonly repository = new OrdersRepository()) {}
+  constructor(
+    private readonly db: DataSource,
+    private readonly repository = new OrdersRepository(),
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   async customerWorkspace(user:User){
     if(user.role!==Role.CUSTOMER)throw new ForbiddenException('Chỉ khách hàng được xem dữ liệu này.');
@@ -144,7 +189,15 @@ export class OrdersService {
     const history=await this.repository.findHistory(this.db, [id]);
     const {draft_payload,client_request_id,...safe}=order;
     const [refund]=order.status==='CANCELLED'?await this.db.query('SELECT amount,paid_before paidBefore,reason,refunded_at refundedAt FROM order_refunds WHERE order_id=?',[id]):[];
-    return {...safe,refund:refund?{amount:Number(refund.amount),paidBefore:Number(refund.paidBefore),reason:refund.reason,refundedAt:refund.refundedAt}:null,desired_departure_date:dateOnly(order.desired_departure_date),horses,documents,customer,history,draft:editable.includes(order.status)?this.payload(order,horses):null};
+    let lastSubmittedSchedule: { desiredDepartureDate: string; pickupTime: PickupTimeSlotValue | null } | null = null;
+    if (order.status === 'NEED_INFO') {
+      const [latestSubmit] = await this.repository.findLatestSubmitAudit(this.db, [id]);
+      const parsed = parseSubmittedSchedule(latestSubmit?.new_value);
+      if (parsed) {
+        lastSubmittedSchedule = { desiredDepartureDate: parsed.desiredDepartureDate, pickupTime: parsed.pickupTime };
+      }
+    }
+    return {...safe,refund:refund?{amount:Number(refund.amount),paidBefore:Number(refund.paidBefore),reason:refund.reason,refundedAt:refund.refundedAt}:null,desired_departure_date:dateOnly(order.desired_departure_date),horses,documents,customer,history,draft:editable.includes(order.status)?this.payload(order,horses):null,lastSubmittedSchedule};
   }
 
   async reviewOptions(user: User,id: string) {
@@ -199,17 +252,72 @@ export class OrdersService {
     throw new ConflictException('Chưa cấp được mã đơn. Vui lòng thử lại.');
   }
 
-  private async validated(payload: DraftOrderDto): Promise<OrderDto> {
+  private async validated(
+    payload: DraftOrderDto,
+    context: { status: string; previousSubmission: SubmittedSchedule | null },
+  ): Promise<OrderDto> {
     const clean={...payload,horses:payload.horses.map(h=>({...h,birthDate:h.birthDate||undefined}))};
     const dto=parse(orderSchema,clean);
     const fields: Record<string,string>={};
-    if(dto.desiredDepartureDate<new Date().toISOString().slice(0,10))fields.desiredDepartureDate='Ngày khởi hành không được ở quá khứ (UTC).';
+    const serverNow = this.now();
+    const todayVn = vietnamToday(serverNow);
+
+    const rawPickup = dto.booking?.pickupTime;
+    const hasNonEmptyPickup =
+      rawPickup !== undefined &&
+      rawPickup !== null &&
+      !(typeof rawPickup === 'string' && rawPickup.trim() === '');
+    const normalizedPickup = hasNonEmptyPickup ? normalizePickupTimeSlot(rawPickup) : null;
+
+    if (hasNonEmptyPickup && !normalizedPickup) {
+      fields['booking.pickupTime'] = 'Khung giờ đón mong muốn không hợp lệ.';
+    }
+
+    const prev = context.status === 'NEED_INFO' ? context.previousSubmission : null;
+    const keptPreviousRegularSchedule = Boolean(
+      prev &&
+      prev.pickupTime !== null &&
+      dto.desiredDepartureDate === prev.desiredDepartureDate &&
+      dto.booking &&
+      normalizedPickup === prev.pickupTime,
+    );
+    const keptPreviousLegacySchedule = Boolean(
+      prev &&
+      prev.pickupTime === null &&
+      dto.desiredDepartureDate === prev.desiredDepartureDate &&
+      !hasNonEmptyPickup,
+    );
+
+    if (!keptPreviousRegularSchedule && !keptPreviousLegacySchedule) {
+      if (!isValidCalendarDate(dto.desiredDepartureDate) || dto.desiredDepartureDate < todayVn) {
+        fields.desiredDepartureDate = 'Ngày đón không được ở quá khứ (giờ Việt Nam, UTC+7).';
+      }
+      if (!fields['booking.pickupTime']) {
+        if (!dto.booking || !hasNonEmptyPickup) {
+          fields['booking.pickupTime'] = 'Vui lòng chọn khung giờ đón mong muốn hợp lệ.';
+        } else if (normalizedPickup) {
+          const slotStatus = classifyPickupSlot(dto.desiredDepartureDate, normalizedPickup, serverNow);
+          if (slotStatus === 'PAST_DATE' || slotStatus === 'INVALID_DATE') {
+            fields.desiredDepartureDate = 'Ngày đón không được ở quá khứ (giờ Việt Nam, UTC+7).';
+          } else if (slotStatus === 'EXPIRED') {
+            fields['booking.pickupTime'] = 'Khung giờ đón mong muốn đã kết thúc. Vui lòng chọn khung giờ khác.';
+          } else if (slotStatus === 'INVALID_SLOT') {
+            fields['booking.pickupTime'] = 'Khung giờ đón mong muốn không hợp lệ.';
+          }
+        }
+      }
+    }
+
+    if (dto.booking && normalizedPickup) {
+      dto.booking.pickupTime = normalizedPickup;
+    }
+
     const seen=new Set<string>();const ids=new Set<string>();
     dto.horses.forEach((h,i)=>{
       const passport=h.passportNo.toLocaleLowerCase();
       if(seen.has(passport))fields[`horses.${i}.passportNo`]='Định danh bị trùng trong đơn.';seen.add(passport);
       if(h.id&&ids.has(h.id))fields[`horses.${i}.name`]='Ngựa bị lặp trong đơn.';if(h.id)ids.add(h.id);
-      if(h.birthDate&&h.birthDate>new Date().toISOString().slice(0,10))fields[`horses.${i}.birthDate`]='Ngày sinh không được ở tương lai.';
+      if(h.birthDate&&h.birthDate>todayVn)fields[`horses.${i}.birthDate`]='Ngày sinh không được ở tương lai.';
       if(h.birthDate&&h.birthDate<'1000-01-01')fields[`horses.${i}.birthDate`]='Ngày sinh không hợp lệ.';
     });
     if(Object.keys(fields).length)throw fieldError(fields);
@@ -221,12 +329,18 @@ export class OrdersService {
       const order=await this.owned(m,user,id,true);
       if(!editable.includes(order.status))throw new ConflictException('Đơn không ở trạng thái được gửi.');
       const previous=await this.repository.findSubmittedHorses(m, [id]);
-      const dto=await this.validated(this.payload(order,previous));
+      let previousSubmission: SubmittedSchedule | null = null;
+      if (order.status === 'NEED_INFO') {
+        const [latestSubmit] = await this.repository.findLatestSubmitAudit(m, [id]);
+        previousSubmission = parseSubmittedSchedule(latestSubmit?.new_value);
+      }
+      const dto=await this.validated(this.payload(order,previous), { status: order.status, previousSubmission });
       if(dto.booking){
         if(!dto.booking.termsAccepted)throw fieldError({booking:'Bạn cần đồng ý điều khoản vận chuyển.'});
         for(const contact of [dto.booking.sender,dto.booking.recipient])if(!contact.name||!contact.phone||!contact.address)throw fieldError({booking:'Điền đủ tên, điện thoại và địa chỉ của người gửi, người nhận.'});
         const capacity=dto.booking.vehicleCapacity??{LIGHT:2,MEDIUM:6,HEAVY:9}[dto.booking.vehicleClass];
         if(dto.horses.length>capacity)throw fieldError({booking:'Số ngựa vượt sức chứa của hạng xe.'});
+        await m.query('UPDATE orders SET booking_details=? WHERE id=?',[JSON.stringify(dto.booking),id]);
       }
       const kept=new Set<string>();
       for(const [index,h] of dto.horses.entries()) {
@@ -270,8 +384,7 @@ export class OrdersService {
         if(!coordinator)throw fieldError({coordinatorId:'Điều phối viên không hoạt động.'});
         const horses:Row[]=await this.repository.findActiveHorses(m, [id]);
         if(!horses.length||horses.some(h=>h.order_status!=='NORMAL'))throw new ConflictException('Cần xử lý ngựa bị đánh dấu trước khi duyệt.');
-        // Reject obsolete schedules even when they were valid when submitted.
-        if(dateOnly(order.desired_departure_date)<new Date().toISOString().slice(0,10))throw new ConflictException('Ngày khởi hành đã qua. Hãy yêu cầu khách cập nhật.');
+        // Khung giờ/ngày đón là mong muốn của khách: không chặn duyệt đơn hợp lệ khi khung giờ đã kết thúc.
         const snapshot: Requirements = {version:2,horses:horses.map(h=>({horseId:String(h.id),documents:[],authorityIds:[]}))};
         const types=await requiredHorseDocuments(m);
         if(types.length!==3)throw new ConflictException('Chưa cấu hình đủ 3 giấy tờ ngựa bắt buộc.');

@@ -31,7 +31,7 @@ const name='wdp_flow1_test_'+require('crypto').randomBytes(8).toString('hex');
  await assert.rejects(()=>s.download(other,uploaded.id),e=>e.getStatus()===404);
  await assert.rejects(()=>s.upload(customer,p.id,'PHOTO','left',file),e=>e.getStatus()===400);
  const contact={name:'Sender',phone:'0900000000',address:'Farm',city:'Hanoi',country:'VN'};
- const booking={sender:contact,recipient:{...contact,name:'Receiver'},pickupTime:'08:00',vehicleClass:'LIGHT',distanceKm:50,durationDays:1,insurance:'NONE',feed:'STANDARD',extraStall:false,water:'EVERY_2_HOURS',waterRounds:0,border:'',documentLanguage:'',customsCode:'',importPermit:'',paymentMethod:'BANK',termsAccepted:true};
+ const booking={sender:contact,recipient:{...contact,name:'Receiver'},pickupTime:'08:00 – 10:00',vehicleClass:'LIGHT',distanceKm:50,durationDays:1,insurance:'NONE',feed:'STANDARD',extraStall:false,water:'EVERY_2_HOURS',waterRounds:0,border:'',documentLanguage:'',customsCode:'',importPermit:'',paymentMethod:'BANK',termsAccepted:true};
  const payload={originAddress:'Farm A',destinationAddress:'Farm B',originCountry:'VN',destinationCountry:'VN',desiredDepartureDate:new Date(Date.now()+86400000*30).toISOString().slice(0,10),horses:[{profileId:p.id,name:'Moon',passportNo:'FEI-TEST'}],booking};
  const a=await orders.save(customer,payload);await orders.submit(customer,a.id);assert.equal((await orders.detail(customer,a.id)).status,'PENDING');
  const b=await orders.save(customer,payload);
