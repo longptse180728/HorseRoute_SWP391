@@ -49,7 +49,7 @@ export default function PublicTrackingPage() {
         <PublicShipmentOverview snapshot={state.snapshot} orderCode={state.verifiedCode} language={language} />
         <div className="pt-grid"><div className="pt-stack">
           <section className="pt-card"><h2>{t('Bản đồ hành trình', 'Journey map')}</h2>
-            <PublicJourneyMap map={state.snapshot.map} language={language} colors={{ planned: '#b9cfc9', confirmed: '#0b3b42', casing: '#ffffff' }} /></section>
+            <PublicJourneyMap map={state.snapshot.map} language={language} running={state.snapshot.status === 'IN_TRANSIT'} /></section>
           <section className="pt-card"><PublicJourneyTimeline timeline={state.snapshot} language={language} /></section>
         </div><aside className="pt-stack">
           <PublicWelfareSummary welfare={state.snapshot.welfare} language={language} />

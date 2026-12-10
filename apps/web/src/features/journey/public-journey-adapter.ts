@@ -1,4 +1,5 @@
 import type { PublicJourneyMapData, PublicJourneyTimelineData } from '@my-project/shared';
+import { routeBearingAt } from '../trackmap/route-progress';
 import type { JourneyCoordinate, JourneyEvent, JourneyLanguage, JourneyMapModel, JourneySegment } from './journey.types';
 
 const isPoint = (point: unknown): point is JourneyCoordinate => Array.isArray(point) && point.length === 2 &&
@@ -20,11 +21,14 @@ export function publicMapModel(map: PublicJourneyMapData | null): JourneyMapMode
   const confirmed = segments(map.confirmedSegments, 'confirmed');
   const stops = map.waypoints.flatMap((point, index) => isPoint([point.lng, point.lat])
     ? [{ key: `point-${index}`, label: point.label, lng: point.lng!, lat: point.lat! }] : []);
-  const position = map.position && isPoint([map.position.lng, map.position.lat])
-    ? { lng: map.position.lng, lat: map.position.lat, label: map.position.label } : null;
+  const positionPoint = map.position && isPoint([map.position.lng, map.position.lat])
+    ? [map.position.lng, map.position.lat] as JourneyCoordinate : null;
+  const bearingDeg = positionPoint ? routeBearingAt(planned[0]?.coordinates ?? null, positionPoint) ?? undefined : undefined;
+  const position = map.position && positionPoint
+    ? { lng: positionPoint[0], lat: positionPoint[1], label: map.position.label, bearingDeg } : null;
   const boundsPoints: JourneyCoordinate[] = [...planned.flatMap(line => line.coordinates), ...confirmed.flatMap(line => line.coordinates),
     ...stops.map(stop => [stop.lng, stop.lat] as JourneyCoordinate), ...(position ? [[position.lng, position.lat] as JourneyCoordinate] : [])];
-  return { planned, confirmed, stops, position, positionStyle: 'checkpoint', stopStyle: 'checkpoints', boundsPoints, fitKey: JSON.stringify(boundsPoints) };
+  return { planned, confirmed, stops, position, positionStyle: 'vehicle', stopStyle: 'endpoints', boundsPoints, fitKey: JSON.stringify(boundsPoints) };
 }
 
 const titles = {

@@ -101,7 +101,7 @@ export class PublicTrackingService {
         plannedArrivalAt, actualArrivalAt: iso(overview.actualArrivalAt), deliveredAt,
         lastTrackingUpdateAt: latest([iso(overview.lastMilestoneAt), lastReportedAt, ...events.map(event => iso(event.at))]),
         fetchedAt: new Date(now).toISOString(),
-        map: projectPublicMap(journey, order.id, tripId, origin, destination, now),
+        map: projectPublicMap(journey, order.id, tripId, origin, destination, now, originLabel, destinationLabel),
         progress: progress[order.status], events: publicEvents, eventsTruncated: events.length > 200,
         welfare: { state: !reportedCount ? 'NOT_REPORTED' : attentionCount ? 'ATTENTION' :
           notReportedCount ? 'PARTIAL' : 'REPORTED_STABLE', reportedCount, notReportedCount, attentionCount, lastReportedAt },

@@ -67,7 +67,8 @@ test('public adapter preserves disconnected planned/confirmed features and publi
   assert.deepEqual(view.view.bounds, [[106.14, 11.077], [107.01, 12.01]]);
   assert.equal(view.base.scrollZoom, false); assert.equal(view.base.dragRotate, false);
   assert.doesNotMatch(JSON.stringify(view), /SECRET-CODE|0012|privateRoute|origin_address|safe-1|confirmed-1/);
-  assert.doesNotMatch(view.html, /crm-truck|Live GPS/);
+  assert.match(view.html, /crm-truck/);
+  assert.doesNotMatch(view.html, /Live GPS/);
 });
 
 test('no segment concatenation, fallback geometry or synthetic confirmation', () => {
