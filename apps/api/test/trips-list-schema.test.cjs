@@ -40,3 +40,14 @@ test('trip list accepts bounded search and known statuses only',()=>{
   assert.equal(tripQuerySchema.parse({page:'2',search:'  Hà Nội  ',status:'IN_TRANSIT'}).search,'Hà Nội');
   for(const query of [{search:'x'.repeat(151)},{status:'UNKNOWN'},{coordinatorId:'other'},{page:0}])assert.equal(tripQuerySchema.safeParse(query).success,false);
 });
+
+test('"Đang chuẩn bị" (PREPARING) also lists freshly approved orders waiting for the coordinator plan', async () => {
+  const calls=[];
+  const repository=new TripsRepository({query:async(sql,args)=>{calls.push({sql,args});return sql.startsWith('SELECT COUNT')?[{total:1}]:[{id:'1'}];}});
+  await repository.list({coordinatorId:'12'},20,0,{status:'PREPARING'});
+  for(const call of calls){
+    assert.match(call.sql,/AND o\.status IN \('APPROVED','PREPARING'\)/);
+    assert.match(call.sql,/t\.planned_by = \?/);
+    assert.ok(!call.args.includes('PREPARING'));
+  }
+});

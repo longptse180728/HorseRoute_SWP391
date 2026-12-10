@@ -114,7 +114,7 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
     </Modal>
     {contentTarget && createPortal(<div className="ois-proposed-route">
       <Spin spinning={detail.isPending || assignments.isPending}>
-        <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+        <Space direction="vertical" align="stretch" size={16} style={{ width: '100%' }}>
           {readiness.isFetching && <p>Đang kiểm tra điều kiện và xung đột lịch…</p>}
           {readiness.isError && <Alert type="error" title="Chưa kiểm tra được điều kiện kế hoạch" action={<Button onClick={() => void readiness.refetch()}>Thử lại</Button>} />}
           {visibleReadinessBlockers.map((b, i) => <Alert key={i} type="warning" showIcon title={b.message} />)}

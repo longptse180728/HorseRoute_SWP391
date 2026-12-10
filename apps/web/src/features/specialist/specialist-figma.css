@@ -118,3 +118,6 @@
   .sp .sp-doc-actions > .hr-action-group { width: 100%; }
   .sp .sp-conclusion-actions .hr-btn { min-width: 0; }
 }
+
+/* Nút chính và nút nguy hiểm của bộ giao diện mới (hộp thoại nằm trong trang chuyên viên): giữ chữ trắng, không bị .sp .hr-btn đổi thành chữ tối. */
+.sp .hr-button--primary:not(:disabled),.sp .hr-button--danger:not(:disabled){color:var(--hr-on-brand,#fff)}

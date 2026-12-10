@@ -354,7 +354,9 @@ export class TripsRepository {
   async list(scope: TripScope, limit: number, offset: number, filters: { search?: string; status?: string } = {}): Promise<{ rows: TripListRow[]; total: number }> {
     const where = scopeWhere(scope);
     // Scope remains mandatory for both the results and filtered count.
-    if (filters.status && filters.status !== 'all') { where.sql += ' AND o.status=?'; where.args.push(filters.status); }
+    // "Đang chuẩn bị" gồm cả đơn vừa duyệt (APPROVED) đang chờ điều phối lập kế hoạch, nếu không điều phối không thấy việc mới.
+    if (filters.status === 'PREPARING') where.sql += " AND o.status IN ('APPROVED','PREPARING')";
+    else if (filters.status && filters.status !== 'all') { where.sql += ' AND o.status=?'; where.args.push(filters.status); }
     if (filters.search) {
       const term = '%' + filters.search.replace(/[!%_]/g, value => '!' + value) + '%';
       where.sql += " AND (CONCAT_WS(' ',o.order_code,o.origin_address,o.destination_address) LIKE ? ESCAPE '!' OR EXISTS (SELECT 1 FROM users customer WHERE customer.id=o.customer_id AND customer.full_name LIKE ? ESCAPE '!'))";
