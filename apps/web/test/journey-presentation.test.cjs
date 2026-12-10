@@ -136,7 +136,7 @@ test('Customer renderer keeps original layer IDs, complete-leg colors, stop icon
   assert.deepEqual(view.layers.map(l => l.paint['line-color']), ['#0b3b42','#ffffff','#f7d98b','#f7d98b','#0b3b42','#d18e12','#d18e12']);
   assert.deepEqual(view.layers.slice(2,4).map(l => l.filter), [['==',['get','mode'],'ROAD'],['!=',['get','mode'],'ROAD']], 'road and estimated/air legs use different strokes');
   assert.match(view.html, /drm-stop is-start/); assert.match(view.html, /drm-stop is-end/); assert.match(view.html, /Điểm A · điểm gửi/);
-  assert.match(view.html, /drm-vehicle crm-truck is-estimated/);
+  assert.match(view.html, /drm-vehicle crm-truck is-running is-estimated/);
   assert.equal(view.base.scrollZoom, true); assert.deepEqual(view.view.bounds, [[106,10],[109,13]]);
   const moved = structuredClone(map); moved.position.lng = 110;
   assert.equal(customerAdapter.customerMapModel(moved).fitKey, model.fitKey, 'Customer marker change does not force viewport refit');
