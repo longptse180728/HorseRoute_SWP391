@@ -24,7 +24,7 @@ const maps = { name: 'map-provider-test-double', setup(build) {
         const c=globalThis.__journeyCapture;c.base=p;
         ref.current={getContainer:()=>({clientWidth:700,clientHeight:470}),jumpTo:p=>c.view={kind:'point',...p},
           fitBounds:(bounds,options)=>c.view={kind:'bounds',bounds,options}};
-        onLoad?.();return React.createElement('div',null,children);
+        onLoad?.({target:{getLayer:()=>undefined}});return React.createElement('div',null,children);
       });
     `,
   }));
@@ -119,19 +119,24 @@ test('React marker labels escape backend text, public keys never enter the provi
 });
 
 test('Customer renderer keeps original layer IDs, complete-leg colors, stop icons, truck and viewport policy', () => {
-  const map = { tripId: 'trip-private', legs: [
-    { id: 'leg-a', coordinates: [[106,10],[107,11]], status: 'COMPLETED' },
-    { id: 'leg-b', coordinates: [[107,11],[108,12]], status: 'AT_STOP' },
-    { id: 'leg-c', coordinates: [[108,12],[109,13]], status: 'MOVING' },
+  const map = { tripId: 'trip-private', orderStatus: 'IN_TRANSIT', legs: [
+    { id: 'leg-a', coordinates: [[106,10],[107,11]], status: 'COMPLETED', mode: 'ROAD' },
+    { id: 'leg-b', coordinates: [[107,11],[108,12]], status: 'AT_STOP', mode: 'AIR' },
+    { id: 'leg-c', coordinates: [[108,12],[109,13]], status: 'MOVING', mode: 'STRAIGHT' },
   ], stops: [{ locationId: 'a', name: 'Điểm A', lng: 106, lat: 10 }, { locationId: 'b', name: 'Điểm B', lng: 109, lat: 13 }],
-    position: { lng: 107, lat: 11, label: 'Mốc của khách' } };
+    position: { source: 'ESTIMATED', lng: 108.5, lat: 12.5, label: 'Mốc của khách' } };
   const view = draw(customerMap.default, { map }); const model = customerAdapter.customerMapModel(map);
   assert.deepEqual(view.sources.map(s => s.id), ['customer-route', 'customer-route-done']);
   assert.deepEqual(view.sources[0].data.features.map(f => f.properties.id), ['leg-a','leg-b','leg-c']);
-  assert.deepEqual(view.sources[1].data.features.map(f => f.properties.id), ['leg-a','leg-b']);
-  assert.deepEqual(view.layers.map(l => l.paint['line-color']), ['#ffffff','#b9cfc9','#0c3e47']);
-  assert.match(view.html, /crm-stop is-start/); assert.match(view.html, /crm-stop is-end/); assert.match(view.html, /drm-vehicle crm-truck/);
-  assert.equal(view.base.scrollZoom, false); assert.deepEqual(view.view.bounds, [[106,10],[109,13]]);
+  assert.deepEqual(view.sources[1].data.features.map(f => f.properties.id), ['leg-a','leg-b','leg-c']);
+  const progressed = view.sources[1].data.features[2].geometry.coordinates;
+  assert.deepEqual(progressed[0], [108,12]);
+  assert.ok(Math.abs(progressed[1][0] - 108.5) < 1e-8 && Math.abs(progressed[1][1] - 12.5) < 1e-8, 'active route is confirmed through the latest driver checkpoint');
+  assert.deepEqual(view.layers.map(l => l.paint['line-color']), ['#0b3b42','#ffffff','#f7d98b','#f7d98b','#0b3b42','#d18e12','#d18e12']);
+  assert.deepEqual(view.layers.slice(2,4).map(l => l.filter), [['==',['get','mode'],'ROAD'],['!=',['get','mode'],'ROAD']], 'road and estimated/air legs use different strokes');
+  assert.match(view.html, /drm-stop is-start/); assert.match(view.html, /drm-stop is-end/); assert.match(view.html, /Điểm A · điểm gửi/);
+  assert.match(view.html, /drm-vehicle crm-truck is-estimated/);
+  assert.equal(view.base.scrollZoom, true); assert.deepEqual(view.view.bounds, [[106,10],[109,13]]);
   const moved = structuredClone(map); moved.position.lng = 110;
   assert.equal(customerAdapter.customerMapModel(moved).fitKey, model.fitKey, 'Customer marker change does not force viewport refit');
 });

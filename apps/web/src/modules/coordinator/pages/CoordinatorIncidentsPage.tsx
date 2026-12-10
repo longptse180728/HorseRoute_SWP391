@@ -77,7 +77,7 @@ export default function CoordinatorIncidentsPage() {
           <Segmented<Scope>
             value={scope} onChange={setScope} block
             options={[
-              { value: 'open', label: <span>Đang mở <b className={'coord-inc-count'+(lists.open.length?' is-open':'')}>{lists.open.length}</b></span> },
+              { value: 'open', label: <span>Đang mở <b className={'coord-inc-count' + (lists.open.length ? ' is-open' : '')}>{lists.open.length}</b></span> },
               { value: 'closed', label: <span>Đã xử lý <b className="coord-inc-count">{lists.closed.length}</b></span> },
             ]}
           />
@@ -86,38 +86,38 @@ export default function CoordinatorIncidentsPage() {
         {error && <Alert type="error" showIcon title={error} />}
         {loading ? <div className="coord-inc-loading"><Spin /></div>
           : !shown.length ? <Empty description={scope === 'open' ? 'Không có sự cố đang mở' : 'Chưa có sự cố đã xử lý'} />
-          : (
-            <ol>
-              {shown.map(item => {
-                const sev = severityOf(item);
-                const wait = item.status === 'ACKNOWLEDGED' ? waitText(item) : null;
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button" onClick={() => select(item.id)} aria-current={item.id === selectedId ? 'true' : undefined}
-                      className={'coord-inc-card is-' + item.status.toLowerCase() + (item.id === selectedId ? ' is-selected' : '')}
-                      style={{ '--sev': sev.color, '--sev-soft': sev.soft, '--sev-text': sev.text } as React.CSSProperties}
-                    >
-                      <time>{whenText(item.reportedAt)}</time>
-                      <span className="coord-inc-dot" aria-label={sev.label} />
-                      <span className="coord-inc-card-main">
-                        <span className="coord-inc-card-top">
-                          <strong>{incidentTitle(item)}</strong>
-                          {item.status === 'NEW' && <span className="coord-inc-new">MỚI</span>}
+            : (
+              <ol>
+                {shown.map(item => {
+                  const sev = severityOf(item);
+                  const wait = item.status === 'ACKNOWLEDGED' ? waitText(item) : null;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button" onClick={() => select(item.id)} aria-current={item.id === selectedId ? 'true' : undefined}
+                        className={'coord-inc-card is-' + item.status.toLowerCase() + (item.id === selectedId ? ' is-selected' : '')}
+                        style={{ '--sev': sev.color, '--sev-soft': sev.soft, '--sev-text': sev.text } as React.CSSProperties}
+                      >
+                        <time>{whenText(item.reportedAt)}</time>
+                        <span className="coord-inc-dot" aria-label={sev.label} />
+                        <span className="coord-inc-card-main">
+                          <span className="coord-inc-card-top">
+                            <strong>{incidentTitle(item)}</strong>
+                            {item.status === 'NEW' && <span className="coord-inc-new">MỚI</span>}
+                          </span>
+                          <span className="coord-inc-card-meta">{item.orderCode} · {item.reportedByName}{item.reporterRole ? ` (${REPORTER_ROLE[item.reporterRole]})` : ''}</span>
+                          <span className="coord-inc-card-state">
+                            <span className="coord-inc-sev">{sev.label}</span>
+                            {item.status === 'ACKNOWLEDGED' && <span className="coord-inc-status is-acknowledged">{STATUS_TEXT.ACKNOWLEDGED}{wait ? ` · ${wait}` : ''}</span>}
+                            {item.status === 'CLOSED' && item.closedAt && <span className="coord-inc-status is-closed">Đã xử lý {whenText(item.closedAt)}</span>}
+                          </span>
                         </span>
-                        <span className="coord-inc-card-meta">{item.orderCode} · {item.reportedByName}{item.reporterRole ? ` (${REPORTER_ROLE[item.reporterRole]})` : ''}</span>
-                        <span className="coord-inc-card-state">
-                          <span className="coord-inc-sev">{sev.label}</span>
-                          {item.status === 'ACKNOWLEDGED' && <span className="coord-inc-status is-acknowledged">{STATUS_TEXT.ACKNOWLEDGED}{wait ? ` · ${wait}` : ''}</span>}
-                          {item.status === 'CLOSED' && item.closedAt && <span className="coord-inc-status is-closed">Đã xử lý {whenText(item.closedAt)}</span>}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
       </section>
 
       <section className="coord-inc-detail" aria-label="Chi tiết sự cố">

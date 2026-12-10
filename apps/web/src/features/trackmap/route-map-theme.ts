@@ -9,9 +9,9 @@ const FALLBACK = {
   land: '#e2efe8', water: '#c9e3ec', park: '#d3e9d9', road: '#ffffff', roadMajor: '#fbf8ec', roadCase: '#cddbd4',
   label: '#546d71', labelFaint: '#8fa3a6',
   // Tuyến: vàng của Figma; đoạn đã đi vàng đậm; phần còn lại vàng nhạt; viền trắng + quầng teal mờ để nổi trên nền
-  route: '#f4b942', routeDone: '#d18e12', routeRest: '#f7d98b', routeHalo: '#0b3b42',
+  route: '#815d3b', routeDone: '#d18e12', routeRest: '#f7d98b', routeHalo: '#0b3b42',
   // Marker theo Figma: điểm dừng trắng viền teal; điểm gửi vàng; điểm nhận xanh lá; xe nền navy
-  stop: '#14606a', start: '#f4b942', end: '#16a34a', vehicle: '#0b3b42',
+  stop: '#193e32', start: '#815d3b', end: '#16a34a', vehicle: '#23483d',
 };
 
 const VARS: Record<keyof typeof FALLBACK, string> = {
