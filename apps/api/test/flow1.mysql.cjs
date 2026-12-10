@@ -35,7 +35,8 @@ async function main(){
   await assert.rejects(()=>service.reviewOptions(manager,id),e=>e.getStatus()===404);
  });
  const future=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
- let payload={originAddress:'Trại ngựa',originCountry:'VN',destinationAddress:'Singapore',destinationCountry:'SG',desiredDepartureDate:future,specialRequirements:'Chăm sóc riêng',horses:[{name:'Ngựa Một',passportNo:'TEST-ONE',breed:'Arabian',birthDate:'2020-01-01'}]};
+ const booking={sender:{name:'Người gửi',phone:'0901234567',address:'Trại ngựa',city:'Hà Nội',ward:'Ba Đình',identityNumber:'012345678901',country:'VN'},recipient:{name:'Người nhận',phone:'0907654321',address:'Singapore',city:'Singapore',ward:'',identityNumber:'S1234567A',country:'SG'},pickupTime:'08:00 – 10:00',vehicleClass:'LIGHT',vehicleCapacity:2,distanceKm:100,durationDays:2,insurance:'NONE',feed:'STANDARD',extraStall:false,water:'EVERY_2_HOURS',waterRounds:2,border:'',documentLanguage:'',customsCode:'',importPermit:'',paymentMethod:'BANK',termsAccepted:true};
+ let payload={originAddress:'Trại ngựa',originCountry:'VN',destinationAddress:'Singapore',destinationCountry:'SG',desiredDepartureDate:future,specialRequirements:'Chăm sóc riêng',booking,horses:[{name:'Ngựa Một',passportNo:'TEST-ONE',breed:'Arabian',birthDate:'2020-01-01'}]};
  await service.save(customer,payload,id);
  await check('concurrent submit commits once and notifies once',async()=>{const results=await Promise.allSettled([service.submit(customer,id),service.submit(customer,id)]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);const [n]=await db.query("SELECT COUNT(*) n FROM notifications WHERE event_type='ORDER_SUBMITTED'");assert.equal(Number(n.n),1);});
  const horseId=(await service.detail(customer,id)).horses[0].id;

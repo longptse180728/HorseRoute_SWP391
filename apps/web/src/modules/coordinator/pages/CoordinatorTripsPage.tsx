@@ -31,14 +31,17 @@ export default function CoordinatorTripsPage() {
         <Input.Search key={search} aria-label="Tìm chuyến theo mã, khách hàng hoặc tuyến" placeholder="Mã chuyến, khách hàng hoặc tuyến" defaultValue={search} maxLength={150} allowClear enterButton="Tìm" onSearch={value => filter({ search: value.trim() })} onChange={e => { if (!e.target.value && search) filter({ search: '' }); }} />
         {(search || status !== 'all') && <Button onClick={() => setParams({ status: 'all' })}>Xóa bộ lọc</Button>}
       </div></div>
-      <Table<TripListItem> rowKey="id" loading={query.isPending} dataSource={query.data?.items ?? []} scroll={{ x: 1050 }} locale={{ emptyText: query.isError ? 'Chưa tải được dữ liệu.' : 'Không có chuyến phù hợp. Hãy đổi trạng thái hoặc từ khóa.' }}
+
+      <Table<TripListItem> rowKey="id" loading={query.isPending} dataSource={query.data?.items ?? []} scroll={{ x: 1150 }} locale={{ emptyText: query.isError ? 'Chưa tải được dữ liệu.' : 'Không có chuyến phù hợp. Hãy đổi trạng thái hoặc từ khóa.' }}
         columns={[
           { title: 'Chuyến vận chuyển', dataIndex: 'orderCode', width: 200, render: (_, trip) => <><Button type="link" onClick={() => navigate(`/coordinator/trips/${trip.tripId}`)}>{trip.orderCode}</Button><div>{trip.customerName || 'Chưa có tên khách'}</div></> },
           { title: 'Tuyến', key: 'route', ellipsis: true, render: (_, trip) => <span title={`${trip.originAddress ?? ''} → ${trip.destinationAddress ?? ''}`}>{trip.originAddress || 'Chưa có điểm đón'} → {trip.destinationAddress || 'Chưa có điểm giao'}</span> },
-          { title: 'Ngày đi yêu cầu', dataIndex: 'desiredDepartureDate', width: 150, render: (v: string | null) => v ? v.split('-').reverse().join('/') : 'Chưa cung cấp' },
+          { title: 'Ngày đón mong muốn', dataIndex: 'desiredDepartureDate', width: 150, render: (v: string | null) => v ? v.split('-').reverse().join('/') : 'Chưa cung cấp' },
+          { title: 'Khung giờ đón mong muốn', dataIndex: 'requestedPickupTime', width: 180, render: (v: string | null) => v ? v + ' (UTC+7)' : 'Chưa cung cấp' },
           { title: 'Ngựa', dataIndex: 'horseCount', width: 75 },
           { title: 'Kế hoạch', dataIndex: 'planStatus', width: 170, render: (v: string) => <Tag color={v === 'APPROVED' ? 'green' : v === 'PENDING_APPROVAL' ? 'gold' : 'default'}>{planLabels[v] || v}</Tag> },
           { title: 'Trạng thái đơn', dataIndex: 'orderStatus', width: 160, render: (v: string) => <Tag>{orderLabels[v] || v}</Tag> },
+
         ]}
         pagination={{ current: page, pageSize: 20, total: query.data?.total ?? 0, showSizeChanger: false, onChange: p => { const next = new URLSearchParams(params); next.set('page', String(p)); setParams(next); }, showTotal: total => `${total} chuyến phù hợp` }}
       />

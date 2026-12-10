@@ -1,5 +1,6 @@
 import {
   CARE_ACTIVITY_LABEL, CareActivityType, CrewRole, Role, HorseReportStatus, HORSE_CONDITION_META, HORSE_REPORT_PHOTO_REQUIRED_STATUSES, HORSE_REPORT_MAX_PHOTOS, PHOTO_REQUIRED,
+  getEarliestAllowedPickupAt, normalizePickupTimeSlot,
   type HorseConditionStatus, type IHorseReport, type IDeliveryClearance,
 } from '@my-project/shared';
 import { User } from '../users/users.model';
@@ -261,7 +262,12 @@ export class TrackingService {
   private retentionTimer?: NodeJS.Timeout;
   private retentionRun?: Promise<number>;
 
-  constructor(private readonly repository: TrackingRepository, routes?: RoutesProvider, private readonly realtime: TrackingRealtime = socketService) {
+  constructor(
+    private readonly repository: TrackingRepository,
+    routes?: RoutesProvider,
+    private readonly realtime: TrackingRealtime = socketService,
+    private readonly now: () => Date = () => new Date(),
+  ) {
     this.routes = routes ?? new RoutesProvider(repository);
   }
 
@@ -493,6 +499,33 @@ export class TrackingService {
             if (blockers.length) {
               // Error bodies no longer carry `blockers` (removed with manual READY); every reason is in the message.
               throw new ConflictException('Chuyến chưa đủ điều kiện xuất phát: ' + blockers.map(b => b.message).join(' '));
+            }
+            if (leg.desiredDepartureDate) {
+              let rawPickup: unknown;
+              if (leg.bookingDetails !== undefined && leg.bookingDetails !== null) {
+                let parsed: unknown = leg.bookingDetails;
+                if (typeof leg.bookingDetails === 'string') {
+                  try { parsed = JSON.parse(leg.bookingDetails); } catch { parsed = null; }
+                }
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                  rawPickup = (parsed as Record<string, unknown>).pickupTime;
+                }
+              }
+              const hasNonEmptyPickup =
+                rawPickup !== undefined &&
+                rawPickup !== null &&
+                !(typeof rawPickup === 'string' && rawPickup.trim() === '');
+              if (hasNonEmptyPickup && !normalizePickupTimeSlot(rawPickup)) {
+                throw new ConflictException('Khung giờ đón mong muốn trên đơn không hợp lệ, không thể xác minh thời điểm xuất phát.');
+              }
+              const earliest = getEarliestAllowedPickupAt(leg.desiredDepartureDate, hasNonEmptyPickup ? rawPickup : undefined);
+              if (earliest) {
+                const serverNowMs = this.now().getTime();
+                const occurredMs = Date.parse(input.occurredAt);
+                if (serverNowMs < earliest.getTime() || occurredMs < earliest.getTime()) {
+                  throw new ConflictException('Chưa đến thời điểm bắt đầu khung giờ đón mong muốn của khách hàng. Không được khởi hành sớm hơn khung giờ mong muốn.');
+                }
+              }
             }
             nextOrderStatus = OrderStatus.IN_TRANSIT;
             await repo.updateOrderStatus(leg.orderId, OrderStatus.IN_TRANSIT, String(account.id));

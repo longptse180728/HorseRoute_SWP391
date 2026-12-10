@@ -74,13 +74,17 @@ export class TripsRepository {
     const [row] = await this.db.query('SELECT CAST(order_id AS CHAR) AS orderId FROM trips WHERE id=?', [id]);
     return row?.orderId;
   }
-  async lockOrder(id: string): Promise<{ status: string } | undefined> {
-    const [row] = await this.db.query('SELECT status FROM orders WHERE id=? FOR UPDATE', [id]);
+  async lockOrder(id: string): Promise<{ status: string; desiredDepartureDate?: string | null; bookingDetails?: unknown } | undefined> {
+    const [row] = await this.db.query(
+      "SELECT status, DATE_FORMAT(desired_departure_date, '%Y-%m-%d') AS desiredDepartureDate, booking_details AS bookingDetails FROM orders WHERE id=? FOR UPDATE",
+      [id],
+    );
     return row;
   }
-  async lockTrip(id: string): Promise<{ orderId: string; plannedBy: string; planStatus: string; routePlan: unknown; routePlanRevision: number } | undefined> {
+  async lockTrip(id: string): Promise<{ orderId: string; plannedBy: string; planStatus: string; routePlan: unknown; routePlanRevision: number; plannedDepartureAt?: Date | null } | undefined> {
     const [row] = await this.db.query(`SELECT CAST(order_id AS CHAR) AS orderId, CAST(planned_by AS CHAR) AS plannedBy,
-      plan_status AS planStatus, route_plan AS routePlan, route_plan_revision AS routePlanRevision FROM trips WHERE id=? FOR UPDATE`, [id]);
+      plan_status AS planStatus, route_plan AS routePlan, route_plan_revision AS routePlanRevision,
+      planned_departure_at AS plannedDepartureAt FROM trips WHERE id=? FOR UPDATE`, [id]);
     return row;
   }
   lockLegs(id: string): Promise<{ id: string; seqNo: number; fromLocationId: string | null; toLocationId: string | null; vehicleId: string | null; status: string; actualDepartureAt: Date | null; actualArrivalAt: Date | null }[]> {
@@ -300,11 +304,30 @@ export class TripsRepository {
       VALUES (?,'ORDER',?,'MARK_READY',?,?)`, [actor, orderId,
       JSON.stringify({ status: oldStatus }), JSON.stringify({ status: 'READY', tripId })]);
   }
-  async notifyOrderReady(orderId: string, tripId: string) {
+  async notifyOrderReady(orderId: string, tripId: string, now: Date = new Date()) {
+    const [tripRow] = await this.db.query('SELECT planned_departure_at AS plannedDepartureAt FROM trips WHERE id=?', [tripId]);
+    const plannedAt = tripRow?.plannedDepartureAt ? new Date(tripRow.plannedDepartureAt) : null;
+    const validPlanned = Boolean(plannedAt && Number.isFinite(plannedAt.getTime()));
+    const isOverdue = Boolean(validPlanned && plannedAt!.getTime() < now.getTime());
+    const label = await this.tripLabel(tripId);
+    let content: string;
+    if (validPlanned && isOverdue) {
+      content = `${label}: Đơn hàng đã sẵn sàng vận chuyển. Do lịch đón dự kiến đã qua, chúng tôi sẽ phối hợp với bạn để đón ngựa trong thời gian sớm nhất có thể.`;
+    } else if (validPlanned) {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      }).formatToParts(plannedAt!);
+      const read = (type: Intl.DateTimeFormatPartTypes) => parts.find(p => p.type === type)?.value ?? '';
+      const formattedOfficialPickup = `${read('hour')}:${read('minute')} ${read('day')}/${read('month')}/${read('year')} (giờ Việt Nam, UTC+7)`;
+      content = `${label}: Quản lý đã xác nhận sẵn sàng vận chuyển. Lịch đón chính thức: ${formattedOfficialPickup}.`;
+    } else {
+      content = `${label}: Quản lý đã chuyển chuyến cho tổ lái, sẵn sàng vận chuyển.`;
+    }
     await this.db.query(`INSERT INTO notifications(recipient_id,event_type,content,related_type,related_id,channel)
       SELECT id,'ORDER_READY',?,'ORDER',?,'IN_APP' FROM users WHERE id IN
       (SELECT customer_id FROM orders WHERE id=? UNION SELECT planned_by FROM trips WHERE id=? UNION SELECT user_id FROM trip_assignments WHERE trip_id=?)`,
-    [`${await this.tripLabel(tripId)}: Quản lý đã chuyển chuyến cho tổ lái, sẵn sàng vận chuyển.`, orderId, orderId, tripId, tripId]);
+    [content, orderId, orderId, tripId, tripId]);
   }
   async notifyCrew(tripId: string, userId: string, role: string | null) {
     const label = await this.tripLabel(tripId);

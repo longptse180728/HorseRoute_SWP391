@@ -14,6 +14,7 @@ const files = [
   'trip-phase.cjs',
   'journey-presentation.test.cjs',
   'public-tracking.test.cjs',
+  'pickup-schedule.test.cjs',
 ];
 const failed = [];
 for (const file of files) {

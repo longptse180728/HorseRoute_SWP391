@@ -2,6 +2,8 @@ import { DateInput } from '../../components/DateInput';
 import ValidatedField from '../../components/ValidatedField';
 import { App, Button, Select } from 'antd';
 import { useState } from 'react';
+import { vietnamToday } from '@my-project/shared';
+import { PICKUP_TIMEZONE_NOTE } from '../orders/pickup-schedule.ui';
 import { api } from '../../lib/axios';
 import { SwapOutlined, CalendarOutlined, EnvironmentOutlined, HomeOutlined, UserOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
@@ -18,13 +20,14 @@ type Props = {
   onContact:(key:'sender'|'recipient',patch:Partial<BookingContact>)=>void;
   account:{fullName:string;phone?:string|null;address?:string|null};
   international:boolean;countries:string[][];onRoute:(from:string,to:string)=>void;
+  now?:Date;
 };
 const Field=({label,children}:{label:string;children:ReactNode})=><ValidatedField className="bc-field" label={label}>{children}</ValidatedField>;
 export const contactAddress=(contact:BookingContact)=>[contact.address,contact.ward,contact.city].filter(Boolean).join(', ');
 
 type SenderProfile = {name:string;phone:string;address:string;city:string;ward:string;identityNumber:string;country:string};
 
-export default function BookingContacts({date,onDate,sender,recipient,onContact,account,international,countries,onRoute}:Props){
+export default function BookingContacts({date,onDate,sender,recipient,onContact,account,international,countries,onRoute,now}:Props){
   const {message}=App.useApp();
   const [filling,setFilling]=useState(false);
   /** "Tôi là người gửi": điền thông tin người gửi đã lưu (tài khoản + đơn gần nhất khách là người gửi). Tỉnh, phường chỉ điền khi cùng nước với chuyến đang đặt. */
@@ -41,7 +44,7 @@ export default function BookingContacts({date,onDate,sender,recipient,onContact,
       onContact('sender',{name:account.fullName,phone:account.phone||'',address:account.address||''});
     }finally{setFilling(false);}
   }
-  const earliest=new Date().toISOString().slice(0,10);
+  const earliest=vietnamToday(now);
   const countryLabel=(code:string)=><span className="bc-country-label"><CountryFlag country={code}/>{countries.find(c=>c[0]===code)?.[1]||code}</span>;
   const countryControl=(key:'sender'|'recipient')=>{
     const contact=key==='sender'?sender:recipient;
@@ -51,7 +54,7 @@ export default function BookingContacts({date,onDate,sender,recipient,onContact,
   return <div className="booking-contacts">
     <section className="bc-section"><header><h3><CalendarOutlined/> Hành trình & ngày đi</h3></header>
       {international&&<div className="bc-country-route">{countryControl('sender')}<Button className="bc-swap" aria-label="Đảo chiều hành trình" icon={<SwapOutlined/>} onClick={()=>onRoute(recipient.country,sender.country)}/>{countryControl('recipient')}</div>}
-      <div className="bc-date"><Field label="Ngày khởi hành *"><DateInput type="date" required min={earliest} value={date} onChange={e=>onDate(e.target.value)}/></Field><small>Sớm nhất {earliest.split('-').reverse().join('/')}</small></div>
+      <div className="bc-date"><Field label="Ngày đón mong muốn *"><DateInput type="date" required min={earliest} value={date} onChange={e=>onDate(e.target.value)}/></Field><small>Sớm nhất {earliest.split('-').reverse().join('/')} · {PICKUP_TIMEZONE_NOTE}</small></div>
     </section>
     {(['sender','recipient'] as const).map(key=>{
       const contact=key==='sender'?sender:recipient;

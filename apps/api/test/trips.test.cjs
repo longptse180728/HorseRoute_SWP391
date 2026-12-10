@@ -53,7 +53,7 @@ test('Saving requires DRAFT Trip and APPROVED or PREPARING Order', async () => {
       const repo = { transaction: work=>work(repo), orderId:async()=> '8',lockOrder:async()=>({status:orderStatus}),lockTrip:async()=>row,
         lockLegs:async()=>[],hasHistory:async()=>false,lockLocation:async()=>true,lockAvailableVehicle:async()=>true,vehicleOverlaps:async()=>false,assignments:async()=>[],
         fleet:async()=>[],find:async()=>row,legs:async()=>[],writeLeg:async()=>{writes++;},updatePlanTimes:async()=>{},audit:async()=>{} };
-      const promise = new TripsService(repo).savePlan({id:'4',role:'COORDINATOR'},'9',{legs:[{...planLeg,vehicleId:undefined}]});
+      const promise = new TripsService(repo, () => new Date('2026-10-19T00:00:00Z')).savePlan({id:'4',role:'COORDINATOR'},'9',{legs:[{...planLeg,vehicleId:undefined}]});
       if(planStatus==='DRAFT' && ['APPROVED','PREPARING'].includes(orderStatus)) { assert.equal((await promise).planStatus,planStatus);assert.equal(writes,1); }
       else { await assert.rejects(promise,e=>e.getStatus()===409);assert.equal(writes,0); }
     }

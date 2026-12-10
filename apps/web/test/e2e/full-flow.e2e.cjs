@@ -89,7 +89,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     const inputs = dialog.locator('input[type=file]');
     assert.equal(await inputs.count(), 3);
     for (let i = 0; i < 3; i++) await inputs.nth(i).setInputFiles({ name: `giay-${i}.png`, mimeType: 'image/png', buffer: PNG });
-    await dialog.getByRole('button', { name: 'Lưu vào hồ sơ' }).click();
+    await dialog.getByRole('button', { name: 'Lưu hồ sơ' }).click();
     await toast('Thao tác thành công').waitFor();
     await main.getByText('Silver Moon').first().waitFor();
     const [{ n }] = await db.query("SELECT COUNT(*) n FROM customer_profile_files WHERE kind='DOCUMENT'");
@@ -197,7 +197,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
       await page.locator('.ant-message-notice').first().waitFor({ state: 'detached' }).catch(() => {});
       await assert.doesNotReject(dialog.waitFor({ state: 'hidden' }));
     }
-    await page.getByText('(3/3 đã kiểm tra)').waitFor();
+    await page.getByText(/3\/3 đã kiểm tra · 3\/3 hợp lệ/).waitFor();
     await page.getByRole('button', { name: 'Duyệt hồ sơ', exact: true }).click();
     await confirmDialog('Xác nhận');
     await toast('Đã lưu kết luận').waitFor();
@@ -308,9 +308,9 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
   await phase('Quản lý duyệt kế hoạch; chưa đủ cọc thì phải nêu lý do (A5); đủ cọc thì chuyển chuyến cho tài xế', async () => {
     await login('manager@e2e.test');
     await page.goto(`${base}/dashboard?view=orders&order=${orderId}`);
-    await page.getByRole('button', { name: /Duyệt đơn$/ }).click();
+    await page.getByRole('button', { name: /Duyệt kế hoạch$/ }).click();
     await until('duyệt kế hoạch', async () => await planStatus() === 'APPROVED');
-    const start = page.getByRole('button', { name: /Bắt đầu vận chuyển$/ });
+    const start = page.getByRole('button', { name: /Chuyển chuyến cho tổ lái$/ });
     await start.waitFor();
     // Tạm nâng tiền cọc trên mức khách đã trả: bấm chuyển chuyến phải hỏi lý do, không gửi yêu cầu nào.
     await db.query("UPDATE order_quotes SET deposit=deposit+1000 WHERE order_id=? AND status='APPROVED'", [orderId]);
@@ -336,7 +336,15 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
 
   await phase('Tài xế xác nhận xuất phát, đơn chuyển sang đang vận chuyển', async () => {
     await login('driver@e2e.test');
+    // Chống khởi hành sớm trước khung giờ đón mong muốn (+10 ngày): phải bị chặn 409.
+    const earlyResp = page.waitForResponse(r => r.url().includes('/milestones') && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Bắt đầu chuyến đi' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click();
+    assert.equal((await earlyResp).status(), 409, 'chưa đến đầu khung giờ đón mong muốn thì không được xuất phát');
+    assert.equal((await milestones()).includes('DEPARTED'), false);
+    // Mô phỏng đã đến ngày đón mong muốn trên DB tạm để hoàn tất chặng giao ngựa (dialog đang mở sau lỗi 409 nên bấm Xác nhận lại).
+    const reachedDate = new Date(Date.now() - 86400e3).toISOString().slice(0, 10);
+    await db.query('UPDATE orders SET desired_departure_date=? WHERE id=?', [reachedDate, orderId]);
     await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click();
     await until('ghi mốc xuất phát', async () => (await milestones()).includes('DEPARTED'));
     assert.equal(await orderStatus(), 'IN_TRANSIT');
@@ -345,18 +353,23 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
 
   await phase('Tài xế check-in lần lượt các điểm nghỉ tự đặt, rồi tới điểm giao; khách còn nợ nên chưa giao được', async () => {
     const checkins = async () => Number((await db.query('SELECT COUNT(*) n FROM leg_waypoint_checkins w JOIN legs l ON l.id=w.leg_id JOIN trips t ON t.id=l.trip_id WHERE t.order_id=?', [orderId]))[0].n);
-    for (let i = 0; i < 12 && !(await page.getByRole('button', { name: 'Check-in chặng' }).isVisible()); i++) {
+    for (let i = 0; i < 12; i++) {
+      const btn = page.locator('.drv-btn-checkin');
+      await btn.waitFor();
+      const aria = await btn.getAttribute('aria-label');
+      if (!aria || !aria.startsWith('Check-in tại ')) break;
       const before = await checkins();
-      await page.getByRole('button', { name: /^Check-in: / }).click();
+      await btn.click();
       await page.getByRole('dialog').locator('.drv-dialog-ok').click();
       await until('check-in điểm nghỉ', async () => await checkins() === before + 1);
+      await until('cập nhật nút check-in kế tiếp', async () => (await btn.getAttribute('aria-label')) !== aria);
     }
     assert.ok(await checkins() >= 1, 'đã check-in ít nhất một điểm nghỉ');
-    await page.getByRole('button', { name: 'Check-in chặng' }).click();
+    await page.getByRole('button', { name: 'Check-in', exact: true }).click();
     await page.getByRole('dialog').getByText(/Đã đến Trại ngựa Hòa Xuân/).waitFor();
     await page.getByRole('dialog').locator('.drv-dialog-ok').click();
     await until('ghi mốc tới nơi', async () => (await milestones()).includes('ARRIVED_AT_STOP'));
-    await page.getByRole('button', { name: 'Chờ khách thanh toán' }).waitFor();
+    await page.getByRole('button', { name: 'Chờ thanh toán' }).waitFor();
     assert.equal(await orderStatus(), 'IN_TRANSIT');
   });
 
@@ -446,22 +459,23 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
   await phase('Admin tạo tài khoản tài xế trên web; tài xế đăng nhập được; Admin khóa thì không vào được nữa', async () => {
     await login('admin@e2e.test');
     await page.getByRole('button', { name: 'Quản lý tài khoản' }).first().click();
-    await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    const form = page.getByRole('dialog').filter({ hasText: 'Tạo tài khoản nhân sự' });
-    await form.getByLabel('Email').fill('taixe.moi@e2e.test');
-    await form.getByLabel('Họ tên').fill('Tài Xế Mới E2E');
-    await form.getByLabel('Mật khẩu ban đầu').fill(PASSWORD);
-    await form.getByRole('button', { name: 'Tạo', exact: true }).click();
+    await page.getByRole('button', { name: /\+ Thêm tài khoản nhân sự/ }).click();
+    const form = page.getByRole('dialog').filter({ hasText: 'Tạo tài khoản nhân sự mới' });
+    await form.getByLabel('Email đăng nhập').fill('taixe.moi@e2e.test');
+    await form.getByLabel('Họ và tên').fill('Tài Xế Mới E2E');
+    await form.getByLabel(/Mật khẩu ban đầu/).fill(PASSWORD);
+    await form.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click();
     await until('tạo tài xế', async () => (await db.query("SELECT u.id FROM users u JOIN crew_profiles c ON c.user_id=u.id AND c.crew_type='DRIVER' WHERE u.email='taixe.moi@e2e.test' AND u.role='DRIVER_ESCORT'")).length === 1);
     await page.getByText('Tài Xế Mới E2E').waitFor();
     await login('taixe.moi@e2e.test');
     await page.getByText('Tài Xế Mới E2E').first().waitFor();
     await login('admin@e2e.test');
     await page.getByRole('button', { name: 'Quản lý tài khoản' }).first().click();
-    await page.getByRole('button', { name: 'Khóa taixe.moi@e2e.test' }).click();
-    const lock = page.getByRole('dialog').filter({ hasText: 'Khóa taixe.moi@e2e.test' });
+    await page.getByRole('button', { name: 'Thao tác khác cho taixe.moi@e2e.test' }).click();
+    await page.getByRole('menuitem', { name: 'Khóa tài khoản' }).click();
+    const lock = page.getByRole('dialog').filter({ hasText: 'Khóa tài khoản: taixe.moi@e2e.test' });
     await lock.getByLabel('Lý do').fill('Nghỉ việc');
-    await lock.getByRole('button', { name: 'Khóa', exact: true }).click();
+    await lock.getByRole('button', { name: 'Khóa tài khoản', exact: true }).click();
     await until('khóa tài xế', async () => (await db.query("SELECT account_status s FROM users WHERE email='taixe.moi@e2e.test'"))[0].s === 'LOCKED');
     await page.goto(base + '/brand/horse-transport-logo.png');
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });

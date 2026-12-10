@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Alert, App, Button, Card, Input, Modal, Space, Spin } from 'antd';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,9 +7,10 @@ import { isAxiosError } from 'axios';
 import { getTripAssignments, getTripDetail, reviewTripPlan } from '../../modules/trips/api/trips.api';
 import { RouteMap } from '../../modules/coordinator/maps/RouteMap';
 import { errorMessage } from '../tracking/tracking.api';
+import { MANAGER_SCHEDULE_OVERDUE_WARNING } from '../orders/pickup-schedule.ui';
 import './manager-trip-plan.css';
 
-type Readiness = { valid: boolean; canStart: boolean; blockers: { code: string; message: string }[]; deposit?: { required: number | null; paid: number; satisfied: boolean };
+type Readiness = { valid: boolean; canStart: boolean; scheduleOverdue?: boolean; blockers: { code: string; message: string }[]; deposit?: { required: number | null; paid: number; satisfied: boolean };
   customs?: { required: boolean; customsCode: string | null; satisfied: boolean } };
 /** Lý do ngoại lệ khi chuyển chuyến: thiếu cọc (A5), chuyến quốc tế chưa có số tờ khai hải quan (B13). */
 type Waivers = { deposit?: string; customs?: string };
@@ -35,7 +36,19 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
   const assignments = useQuery({ queryKey: ['manager-trip-crew', tripId], queryFn: ({ signal }) => getTripAssignments(tripId, signal), enabled: !!contentTarget });
   const readiness = useQuery({ queryKey: ['manager-trip-readiness', tripId],
     queryFn: async ({ signal }) => (await api.get<Readiness>(`/trips/${tripId}/readiness`, { signal })).data,
+    refetchOnWindowFocus: true,
     enabled: !!trip && trip.orderStatus === 'PREPARING' && ['PENDING_APPROVAL', 'APPROVED'].includes(trip.planStatus) });
+  // One-shot refresh right after plannedDepartureAt passes so scheduleOverdue appears without high-frequency polling.
+  useEffect(() => {
+    if (!trip || trip.orderStatus !== 'PREPARING' || !['PENDING_APPROVAL', 'APPROVED'].includes(trip.planStatus)) return;
+    if (!trip.plannedDepartureAt || readiness.data?.scheduleOverdue) return;
+    const targetMs = Date.parse(trip.plannedDepartureAt);
+    if (!Number.isFinite(targetMs)) return;
+    const delay = targetMs - Date.now() + 1000;
+    if (delay <= 0 || delay > 24 * 60 * 60 * 1000) return;
+    const timer = window.setTimeout(() => { void readiness.refetch(); }, delay);
+    return () => window.clearTimeout(timer);
+  }, [trip?.orderStatus, trip?.planStatus, trip?.plannedDepartureAt, readiness.data?.scheduleOverdue, readiness.refetch]);
   const visibleReadinessBlockers = readiness.data?.blockers.filter(blocker => !hiddenReadinessMessages.has(blocker.message)) ?? [];
   async function act(action: 'APPROVED' | 'RETURNED' | 'START', reasons: Waivers = {}) {
     if (busy) return;
@@ -111,6 +124,7 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
           {readiness.isFetching && <p>Đang kiểm tra điều kiện và xung đột lịch…</p>}
           {readiness.isError && <Alert type="error" title="Chưa kiểm tra được điều kiện kế hoạch" action={<Button onClick={() => void readiness.refetch()}>Thử lại</Button>} />}
           {visibleReadinessBlockers.map((b, i) => <Alert key={i} type="warning" showIcon title={b.message} />)}
+          {readiness.data?.scheduleOverdue && <Alert className="mgr-plan-overdue-alert" type="warning" showIcon title="Lịch đón theo kế hoạch đã qua" description={MANAGER_SCHEDULE_OVERDUE_WARNING} />}
           {readiness.data?.customs && !readiness.data.customs.satisfied && <Alert type="warning" showIcon title="Chưa có số tờ khai hải quan" description={`${CUSTOMS_TEXT} Chỉ chuyển chuyến cho tài xế khi có lý do ngoại lệ; lý do được lưu vào nhật ký.`} />}
           {readiness.data?.customs?.customsCode && <Alert type="info" showIcon title={`Số tờ khai hải quan: ${readiness.data.customs.customsCode}`} />}
           {readiness.data?.deposit && !readiness.data.deposit.satisfied && <Alert type="warning" showIcon title="Khách chưa đủ tiền cọc" description={`${depositText(readiness.data.deposit)} Chỉ chuyển chuyến cho tài xế khi có lý do ngoại lệ; lý do được lưu vào nhật ký.`} />}
