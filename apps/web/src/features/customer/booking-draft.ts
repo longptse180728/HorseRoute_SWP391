@@ -7,7 +7,8 @@ const schema = z.object({
     sender:contact,recipient:contact,pickupTime:z.string(),vehicleClass:z.enum(['LIGHT','MEDIUM','HEAVY']),
     vehicleCapacity:z.number().finite().optional(),distanceKm:z.number().finite(),durationDays:z.number().finite(),
     insurance:z.enum(['NONE','THOROUGHBRED','ARABIAN','QUARTER_HORSE','WARMBLOOD','APPALOOSA','OTHER']),feed:z.enum(['STANDARD','PREMIUM','SPORT']),extraStall:z.boolean(),water:z.enum(['EVERY_2_HOURS','EVERY_HOUR']),waterRounds:z.number().finite(),
-    border:z.string(),documentLanguage:z.string(),customsCode:z.string(),importPermit:z.string(),paymentMethod:z.enum(['BANK','WALLET','CARD']),termsAccepted:z.boolean(),
+    // F-14: khách không còn nhập cửa khẩu, số tờ khai, giấy phép; bản nháp cũ có thể vẫn còn các trường này.
+    border:z.string().optional(),documentLanguage:z.string(),customsCode:z.string().optional(),importPermit:z.string().optional(),paymentMethod:z.enum(['BANK','WALLET','CARD']),termsAccepted:z.boolean(),
   }).passthrough()}).passthrough(),
 });
 export const bookingDraftKey = (accountId:string) => `horseroute:booking:${accountId}`;

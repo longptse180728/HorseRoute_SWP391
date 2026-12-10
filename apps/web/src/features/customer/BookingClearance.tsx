@@ -1,6 +1,6 @@
 import { Alert, Button } from 'antd';
 import { FileDoneOutlined, UploadOutlined } from '@ant-design/icons';
-import { requiredClearance, type ClearanceKind } from '@my-project/shared';
+import { companyClearance, requiredClearance, type ClearanceKind } from '@my-project/shared';
 import './booking-clearance.css';
 
 export type ClearanceFiles = Partial<Record<ClearanceKind, File>>;
@@ -16,6 +16,8 @@ export default function BookingClearance({ origin, destination, files, onChange,
   onChange: (files: ClearanceFiles) => void; onReject: (message: string) => void;
 }) {
   const items = requiredClearance(origin, destination);
+  // F-15: giấy nhóm B theo đúng chiều đi (xuất khẩu hay nhập khẩu về Việt Nam).
+  const company = companyClearance(origin, destination);
   const pick = (kind: ClearanceKind, file: File | undefined) => {
     if (!file) return;
     if (file.size > MAX || !/\.(pdf|jpe?g|png)$/i.test(file.name)) { onReject('Chọn file PDF, JPG hoặc PNG, tối đa 5 MB.'); return; }
@@ -34,6 +36,6 @@ export default function BookingClearance({ origin, destination, files, onChange,
         <Button icon={<UploadOutlined />} onClick={() => document.getElementById(id)?.click()} aria-label={(file ? 'Đổi file ' : 'Tải lên ') + item.label}>{file ? 'Đổi file' : 'Tải lên'}</Button>
       </li>;
     })}</ol>
-    <Alert type="info" showIcon title="Công ty sẽ làm giúp bạn: giấy chứng nhận kiểm dịch xuất khẩu (Mẫu 13a), tờ khai hải quan và giấy chứng nhận xuất xứ." />
+    {company.length > 0 && <Alert type="info" showIcon title={'Công ty sẽ làm giúp bạn sau khi đơn được duyệt: ' + company.map(c => c.label.charAt(0).toLowerCase() + c.label.slice(1)).join(', ') + '.'} />}
   </div>;
 }
