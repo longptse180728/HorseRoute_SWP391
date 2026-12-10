@@ -8,6 +8,9 @@
 .coordinator-scope .osm-planner .osm-toolbar, .coordinator-scope .osm-planner .waypoint-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .coordinator-scope .osm-planner .osm-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .coordinator-scope .osm-planner .osm-toolbar .hr-btn { min-height: 44px; height: auto; border-radius: 10px; font-weight: 700; white-space: normal; }
+.coordinator-scope .osm-planner .osm-toolbar .route-save-button { border-color: #815d3b; background: #815d3b; color: #fff; }
+.coordinator-scope .osm-planner .osm-toolbar .route-save-button:not(:disabled):hover { border-color: #684729; background: #684729; color: #fff; box-shadow: 0 3px 9px rgb(104 71 41 / 18%); }
+.coordinator-scope .osm-planner .osm-toolbar .route-save-button:disabled { border-color: #d7ded8; background: #e8ece8; color: #66736c; opacity: 1; }
 .coordinator-scope .osm-planner .waypoint-list { display: grid; gap: 12px; padding: 0; }
 .coordinator-scope .osm-planner .waypoint-editor { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: #fbfdfd; overflow: hidden; }
 .coordinator-scope .osm-planner .waypoint-editor::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: #b88a31; }

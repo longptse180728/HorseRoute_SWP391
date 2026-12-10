@@ -264,6 +264,76 @@
 @media (max-width: 900px) {
   .coordinator-scope .crew-picker .resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* One complete assignment flow: vehicle, driver and escort are confirmed together. */
+.coordinator-scope .assignment-checklist-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.coordinator-scope .assignment-checklist-item { min-height: 190px; padding: 18px; border-color: #d7e4df; background: #fbfcfa; }
+.coordinator-scope .assignment-checklist-item .assignment-resource-heading { gap: 10px; }
+.coordinator-scope .assignment-checklist-item .assignment-resource-icon { width: 42px; height: 42px; border-radius: 12px; font-size: 21px; }
+.coordinator-scope .assignment-checklist-item .assignment-resource-heading h4 { font-size: 16px; }
+.coordinator-scope .assignment-checklist-item .assignment-resource-body { padding: 18px 0 8px; }
+.coordinator-scope .assignment-checklist-item .assignment-resource-body > strong { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.coordinator-scope .assignment-checklist-item .assignment-resource-body p { margin-top: 7px; font-size: 12px; line-height: 1.5; }
+.coordinator-scope .assignment-panel-action { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 18px; padding: 14px 16px; border: 1px solid #dbe7df; border-radius: 14px; background: #f5f8f3; }
+.coordinator-scope .assignment-panel-action p { margin: 0; color: #546d71; font-size: 13px; line-height: 1.5; }
+.coordinator-scope .assignment-panel-action .assignment-open-button { flex: 0 0 auto; min-width: 260px; min-height: 48px; border-radius: 12px; font-weight: 700; }
+.coordinator-scope .assignment-wizard .assignment-wizard-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.coordinator-scope .assignment-wizard .assignment-wizard-steps button { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 12px; border: 1px solid #d8e3de; border-radius: 12px; background: #fff; color: #536660; text-align: left; cursor: pointer; transition: background-color .16s, border-color .16s, color .16s; }
+.coordinator-scope .assignment-wizard .assignment-wizard-steps button:not(:disabled):hover { border-color: #8abcb4; background: #f2f8f5; }
+.coordinator-scope .assignment-wizard .assignment-wizard-steps button.is-active { border-color: #155761; background: #eaf6f4; color: #12494f; box-shadow: 0 0 0 1px #1557611c; }
+.coordinator-scope .assignment-wizard .assignment-wizard-steps button:disabled { opacity: .52; cursor: not-allowed; }
+.coordinator-scope .assignment-wizard-step-number { display: grid; flex: 0 0 30px; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #edf1ed; color: #5d7068; font-size: 13px; font-weight: 800; }
+.coordinator-scope .assignment-wizard-step-number .hr-icon { display: inline-grid; }
+.coordinator-scope .assignment-wizard-steps button.is-ready .assignment-wizard-step-number { background: #dcefe4; color: #176347; }
+.coordinator-scope .assignment-wizard-steps button.is-active .assignment-wizard-step-number { background: #155761; color: #fff; }
+.coordinator-scope .assignment-wizard-steps button > span:nth-child(2) { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.coordinator-scope .assignment-wizard-steps button small { color: #71817a; font-size: 10px; }
+.coordinator-scope .assignment-wizard-steps button strong { color: inherit; font-size: 14px; }
+.coordinator-scope .assignment-wizard-steps button em { margin-left: auto; color: #65766e; font-size: 11px; font-style: normal; white-space: nowrap; }
+.coordinator-scope .assignment-wizard .ap-hint { min-height: 24px; margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
+.coordinator-scope .assignment-wizard .hr-modal-footer { border-top: 1px solid #dce5df; }
+.coordinator-scope .assignment-wizard-footer { display: grid; gap: 12px; padding-block: 12px; }
+.coordinator-scope .assignment-wizard-progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.coordinator-scope .assignment-wizard-progress > div { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 0 8px; min-width: 0; padding: 9px 12px; border: 1px solid #d8e3dc; border-radius: 10px; background: #f5f7f4; }
+.coordinator-scope .assignment-wizard-progress > div.is-ready { border-color: #b9d9c8; background: #edf6f0; }
+.coordinator-scope .assignment-wizard-progress > div > span { display: grid; grid-row: span 2; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: #e4e9e5; color: #596a61; font-size: 12px; font-weight: 800; }
+.coordinator-scope .assignment-wizard-progress > div.is-ready > span { background: #d0eadb; color: #176347; }
+.coordinator-scope .assignment-wizard-progress strong { color: #263c34; font-size: 12px; }
+.coordinator-scope .assignment-wizard-progress small { color: #65766e; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.coordinator-scope .assignment-wizard-validation { margin: 0; color: #8b3c31; font-size: 12px; font-weight: 600; line-height: 1.45; }
+.coordinator-scope .assignment-wizard-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.coordinator-scope .assignment-wizard-actions .hr-btn { min-width: 132px; min-height: 46px; border-radius: 11px; }
+.coordinator-scope .assignment-wizard-actions .hr-button--primary { background: #164b3e; border-color: #164b3e; color: #fff; }
+.coordinator-scope .assignment-wizard-actions .hr-button--primary:not(:disabled):hover { background: #103a30; border-color: #103a30; color: #fff; }
+.coordinator-scope .assignment-wizard-actions .hr-button--secondary { background: #fff; border-color: #cdd9d1; color: #344c42; }
+.coordinator-scope .assignment-wizard-actions .hr-button--secondary:not(:disabled):hover { background: #edf3ef; border-color: #9aafa3; color: #203d31; }
+
+@media (max-width: 900px) {
+  .coordinator-scope .assignment-checklist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .coordinator-scope .assignment-checklist-item:last-child { grid-column: 1 / -1; }
+  .coordinator-scope .assignment-wizard .assignment-wizard-steps button { flex-wrap: wrap; }
+  .coordinator-scope .assignment-wizard-steps button em { display: none; }
+}
+@media (max-width: 640px) {
+  .coordinator-scope .assignment-checklist-grid { grid-template-columns: 1fr; }
+  .coordinator-scope .assignment-checklist-item:last-child { grid-column: auto; }
+  .coordinator-scope .assignment-panel-action { align-items: stretch; flex-direction: column; }
+  .coordinator-scope .assignment-panel-action .assignment-open-button { min-width: 0; width: 100%; }
+  .coordinator-scope .assignment-wizard .assignment-wizard-steps { gap: 6px; }
+  .coordinator-scope .assignment-wizard .assignment-wizard-steps button { justify-content: center; padding: 8px 4px; }
+  .coordinator-scope .assignment-wizard-steps button > span:nth-child(2) { flex: 0 0 auto; }
+  .coordinator-scope .assignment-wizard-steps button small { display: none; }
+  .coordinator-scope .assignment-wizard-steps button strong { font-size: 12px; }
+  .coordinator-scope .assignment-wizard-progress { gap: 6px; }
+  .coordinator-scope .assignment-wizard-progress > div { grid-template-columns: 22px minmax(0, 1fr); gap: 0 5px; padding: 7px 5px; }
+  .coordinator-scope .assignment-wizard-progress > div > span { width: 20px; height: 20px; font-size: 10px; }
+  .coordinator-scope .assignment-wizard-progress strong { font-size: 10px; }
+  .coordinator-scope .assignment-wizard-progress small { font-size: 9px; }
+  .coordinator-scope .assignment-wizard-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .coordinator-scope .assignment-wizard-actions .hr-btn { min-width: 0; }
+  .coordinator-scope .assignment-wizard-actions .hr-btn:first-child { grid-column: 1 / -1; }
+  .coordinator-scope .assignment-wizard-actions .hr-btn:nth-child(2):last-child { grid-column: 1 / -1; }
+}
 @media (max-width: 640px) {
   .coordinator-scope .assignment-picker.hr-modal { top: 0; margin: 0; padding: 0; width: 100% !important; max-width: 100%; height: 100dvh; }
   .coordinator-scope .assignment-picker .hr-modal-container, .coordinator-scope .assignment-picker .hr-modal-content { height: 100%; border-radius: 0; display: flex; flex-direction: column; padding: 16px; }

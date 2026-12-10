@@ -233,7 +233,7 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
       <span>3</span>
       <div><strong>Tính, chọn và lưu tuyến</strong><small>Chọn một phương án phù hợp trước khi lưu lộ trình.</small></div>
     </div>
-    <div className="osm-toolbar"><Button type="primary" disabled={locked || !allLocated} loading={routing} onClick={() => void findRoutes()}>Tìm tuyến đường</Button>{!readOnly && <Button icon={<SaveIcon />} disabled={locked || !dirty || !allLocated} loading={saving} onClick={() => void save()}>Lưu lộ trình</Button>}</div>
+    <div className="osm-toolbar"><Button type="primary" disabled={locked || !allLocated} loading={routing} onClick={() => void findRoutes()}>Tìm tuyến đường</Button>{!readOnly && <Button type="primary" className="route-save-button" icon={<SaveIcon />} disabled={locked || !dirty || !allLocated} loading={saving} onClick={() => void save()}>Lưu lộ trình</Button>}</div>
     <div className="osm-route-options">{candidates.map((route, index) => <label key={route.verificationToken} className={selectedId === route.verificationToken ? 'is-selected' : ''}>
       <input type="radio" disabled={locked} name={`route-${tripId}`} checked={selectedId === route.verificationToken} onChange={() => {
         if (cannotEdit()) return;

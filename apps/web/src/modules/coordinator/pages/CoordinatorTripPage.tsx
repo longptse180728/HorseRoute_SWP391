@@ -40,6 +40,7 @@ import { tripLoadError } from "./trip-error";
 import { isValidTripId } from "../../trips/utils/trip-detail.utils";
 import TripOrderSidebar from "./TripOrderSidebar";
 type FleetDraft = TripAssignmentsInput["vehicles"];
+type AssignmentStep = "VEHICLE" | "DRIVER" | "ESCORT";
 export default function CoordinatorTripPage() {
   const { tripId = "" } = useParams();
   return isValidTripId(tripId) ? (
@@ -104,6 +105,24 @@ function validateFleetDraft(
     validateFleetCrew(fleet)
   );
 }
+
+function validateCrewRoleSelection(
+  role: "DRIVER" | "ESCORT",
+  vehicleCount: number,
+  people: SelectedCrew,
+): string {
+  if (!vehicleCount) return "Hãy chọn phương tiện trước.";
+  if (new Set(people.map((person) => person.userId)).size !== people.length)
+    return "Mỗi người chỉ được phân công một lần.";
+  const count = people.filter((person) => person.role === role).length;
+  const label = role === "DRIVER" ? "tài xế" : "hộ tống";
+  if (count < vehicleCount)
+    return `Chọn ít nhất ${vehicleCount} ${label} cho ${vehicleCount} xe.`;
+  if (count > vehicleCount * 2)
+    return `Tối đa ${vehicleCount * 2} ${label} cho ${vehicleCount} xe.`;
+  return "";
+}
+
 function TripWorkspace({ id }: { id: string }) {
   const detail = useTripDetailQuery(id),
     options = useTripPlanOptionsQuery(id),
@@ -122,8 +141,8 @@ function TripWorkspace({ id }: { id: string }) {
     [routeChanged, setRouteChanged] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const [vehicleOpen, setVehicleOpen] = useState(false),
-    [crewOpen, setCrewOpen] = useState(false),
+  const [assignmentOpen, setAssignmentOpen] = useState(false),
+    [assignmentStep, setAssignmentStep] = useState<AssignmentStep>("VEHICLE"),
     [search, setSearch] = useState("");
   const [pendingFleet, setPendingFleet] = useState<FleetDraft>([]);
   const [selectedCrew, setSelectedCrew] = useState<SelectedCrew>([]);
@@ -338,14 +357,21 @@ function TripWorkspace({ id }: { id: string }) {
   );
   const pendingRoster = pendingCrew;
   const allPendingCrew = pendingCrew;
+  const requiredHorseCount = options.data?.requiredHorseCount ?? 0;
+  const currentVehicleError = validateVehicleSelection(
+    fleet,
+    requiredHorseCount,
+    vehicles,
+  );
   const assignedVehicleCount = fleet.length;
   const allocatedHorseCount = fleet.reduce(
     (total, vehicle) => total + vehicle.horseCount,
     0,
   );
-  const requiredHorseCount = options.data?.requiredHorseCount ?? 0;
   const vehiclesComplete =
-    assignedVehicleCount > 0 && allocatedHorseCount === requiredHorseCount;
+    assignedVehicleCount > 0 &&
+    allocatedHorseCount === requiredHorseCount &&
+    !currentVehicleError;
   const assignedVehicleNames = fleet.map((vehicle) =>
     vehicleName(vehicle.vehicleId),
   );
@@ -357,6 +383,60 @@ function TripWorkspace({ id }: { id: string }) {
   const driverNames = rosterNames("DRIVER");
   const escortNames = rosterNames("ESCORT");
   const crewComplete = !crewQuota(fleet.length,selectedCrew);
+  const driverComplete = !validateCrewRoleSelection("DRIVER", fleet.length, selectedCrew);
+  const escortComplete = !validateCrewRoleSelection("ESCORT", fleet.length, selectedCrew);
+  const currentCrewError = crewQuota(fleet.length, selectedCrew);
+  const assignmentError = currentVehicleError || currentCrewError
+    ? currentVehicleError || currentCrewError
+    : validateFleetCrew(
+        allocateCrew(
+          fleet,
+          selectedCrew,
+          (crew.assignments.data?.vehicles ?? []).map((vehicle) => ({
+            ...vehicle,
+            horseCount: vehicle.horseCount ?? 0,
+          })),
+        ),
+      );
+  const assignmentComplete = !assignmentError;
+  const pendingVehicleError = validateVehicleSelection(
+    pendingFleet,
+    requiredHorseCount,
+    vehicles,
+  );
+  const pendingDriverError = validateCrewRoleSelection(
+    "DRIVER",
+    pendingFleet.length,
+    pendingCrew,
+  );
+  const pendingEscortError = validateCrewRoleSelection(
+    "ESCORT",
+    pendingFleet.length,
+    pendingCrew,
+  );
+  const pendingCrewError = crewQuota(pendingFleet.length, pendingCrew);
+  const pendingFleetPreview = !pendingVehicleError && !pendingCrewError
+    ? allocateCrew(
+        pendingFleet,
+        pendingCrew,
+        fleet.map((vehicle) => ({
+          ...vehicle,
+          crew: vehicle.crew.map((person) => ({ ...person })),
+        })),
+      )
+    : null;
+  const pendingAssignmentError = pendingVehicleError || pendingCrewError ||
+    (pendingFleetPreview ? validateFleetCrew(pendingFleetPreview) : "");
+  const canAdvanceAssignmentStep = assignmentStep === "VEHICLE"
+    ? !pendingVehicleError
+    : assignmentStep === "DRIVER"
+      ? !pendingDriverError
+      : false;
+  const assignmentSteps: { key: AssignmentStep; label: string }[] = [
+    { key: "VEHICLE", label: "Phương tiện" },
+    { key: "DRIVER", label: "Tài xế" },
+    { key: "ESCORT", label: "Hộ tống" },
+  ];
   const schedule = legs[0];
   const scheduleDatesMatch = Boolean(
     schedule?.plannedDepartureAt &&
@@ -417,6 +497,45 @@ function TripWorkspace({ id }: { id: string }) {
           : []),
   ];
   const submitBlocked = readinessIssues.length > 0;
+
+  function openAssignmentPicker() {
+    setPendingFleet(
+      fleet.map((vehicle) => ({
+        ...vehicle,
+        crew: vehicle.crew.map((person) => ({ ...person })),
+      })),
+    );
+    setPendingCrew(selectedCrew.map((person) => ({ ...person })));
+    setAssignmentStep("VEHICLE");
+    setActiveCrewRole("DRIVER");
+    setSearch("");
+    setVehiclePage(1);
+    setCrewPages({ DRIVER: 1, ESCORT: 1 });
+    setVehiclePageSize(12);
+    setCrewPageSize(12);
+    setVehicleStatus("ALL");
+    setVehicleType("ALL");
+    setVehicleCapacity(null);
+    setCrewStatus("ALL");
+    setAssignmentOpen(true);
+  }
+
+  function goToAssignmentStep(step: AssignmentStep) {
+    if (step === "DRIVER" && pendingVehicleError) return;
+    if (step === "ESCORT" && (pendingVehicleError || pendingDriverError)) return;
+    setAssignmentStep(step);
+    if (step === "DRIVER" || step === "ESCORT") setActiveCrewRole(step);
+    setSearch("");
+  }
+
+  function finishAssignment() {
+    if (!editable || !pendingFleetPreview || pendingAssignmentError) return;
+    setFleet(pendingFleetPreview);
+    setSelectedCrew(pendingCrew.map((person) => ({ ...person })));
+    setAssignmentChanged(true);
+    setAssignmentOpen(false);
+    setError("");
+  }
 
   return (
     <div className="trip-detail-page trip-detail-professional">
@@ -526,145 +645,64 @@ function TripWorkspace({ id }: { id: string }) {
                 </Typography.Text>
               </div>
             </div>
-            <div className="assignment-panel-grid">
-              <section className="assignment-resource">
+            <div className="assignment-panel-grid assignment-checklist-grid">
+              <section className="assignment-resource assignment-checklist-item">
                 <div className="assignment-resource-heading">
-                  <span className="assignment-resource-icon">
-                    <CarIcon />
-                  </span>
+                  <span className="assignment-resource-icon"><CarIcon /></span>
                   <h4>Phương tiện</h4>
-                  <Tag
-                    className={
-                      vehiclesComplete
-                        ? "assignment-status is-ready"
-                        : "assignment-status is-pending"
-                    }
-                  >
-                    {vehiclesComplete
-                      ? "Đã chọn"
-                      : assignedVehicleCount
-                        ? "Chưa chọn đủ"
-                        : "Chưa chọn"}
+                  <Tag className={vehiclesComplete ? "assignment-status is-ready" : "assignment-status is-pending"}>
+                    {vehiclesComplete ? "Đã chọn đủ" : "Cần chọn"}
                   </Tag>
                 </div>
-                <div className="assignment-resource-body assignment-vehicle-summary">
-                  <strong
-                    className={vehiclesComplete ? "" : "assignment-placeholder"}
-                  >
-                    {assignedVehicleNames.length
-                      ? assignedVehicleNames.join(", ")
-                      : "Chưa chọn phương tiện"}
+                <div className="assignment-resource-body">
+                  <strong className={vehiclesComplete ? "" : "assignment-placeholder"}>
+                    {assignedVehicleNames.join(", ") || "Chưa chọn xe"}
                   </strong>
-                  <p>
-                    {vehiclesComplete
-                      ? `${assignedVehicleCount} xe · ${allocatedHorseCount}/${requiredHorseCount} ngựa đã được bố trí.`
-                      : "Chọn phương tiện đang rảnh để bố trí cho chuyến đi."}
-                  </p>
+                  <p>{vehiclesComplete ? `${allocatedHorseCount}/${requiredHorseCount} ngựa đã được bố trí.` : `Chọn xe để chở đủ ${requiredHorseCount} ngựa.`}</p>
                 </div>
-                <Button
-                  type={vehiclesComplete ? "default" : "primary"}
-                  className={
-                    vehiclesComplete ? "assignment-update-button" : undefined
-                  }
-                  block
-                  disabled={
-                    !editable ||
-                    busy ||
-                    options.isPending ||
-                    options.isError ||
-                    !requiredHorseCount
-                  }
-                  onClick={() => {
-                    setSearch("");
-                    setVehiclePage(1);
-                    setVehiclePageSize(12);
-                    setVehicleStatus("ALL");
-                    setVehicleType("ALL");
-                    setVehicleCapacity(null);
-                    setPendingFleet(
-                      fleet.map((vehicle) => ({
-                        ...vehicle,
-                        crew: vehicle.crew.map((person) => ({ ...person })),
-                      })),
-                    );
-                    setVehicleOpen(true);
-                  }}
-                >
-                  {vehiclesComplete
-                    ? "Cập nhật phương tiện"
-                    : "Chọn phương tiện"}
-                </Button>
               </section>
-              <section className="assignment-resource">
+              <section className="assignment-resource assignment-checklist-item">
                 <div className="assignment-resource-heading">
-                  <span className="assignment-resource-icon">
-                    <TeamIcon />
-                  </span>
-                  <h4>Nhân sự</h4>
-                  <Tag
-                    className={
-                      crewComplete
-                        ? "assignment-status is-ready"
-                        : "assignment-status is-pending"
-                    }
-                  >
-                    {crewComplete ? "Đã chọn đủ" : "Chưa chọn đủ"}
+                  <span className="assignment-resource-icon"><TeamIcon /></span>
+                  <h4>Tài xế</h4>
+                  <Tag className={driverComplete ? "assignment-status is-ready" : "assignment-status is-pending"}>
+                    {driverComplete ? "Đã chọn đủ" : "Cần chọn"}
                   </Tag>
                 </div>
-                <div className="assignment-resource-body assignment-personnel-list">
-                  <div>
-                    <span>Tài xế</span>
-                    <strong
-                      className={
-                        driverNames.length ? "" : "assignment-placeholder"
-                      }
-                    >
-                      {driverNames.join(", ") || "Chưa chọn tài xế"}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Hộ tống</span>
-                    <strong
-                      className={
-                        escortNames.length ? "" : "assignment-placeholder"
-                      }
-                    >
-                      {escortNames.join(", ") || "Chưa chọn hộ tống"}
-                    </strong>
-                  </div>
+                <div className="assignment-resource-body">
+                  <strong className={driverComplete ? "" : "assignment-placeholder"}>
+                    {driverNames.join(", ") || "Chưa chọn tài xế"}
+                  </strong>
+                  <p>{fleet.length ? `${driverNames.length}/${fleet.length} tài xế tối thiểu.` : "Chọn phương tiện trước để biết số tài xế cần có."}</p>
                 </div>
-                <Button
-                  type={crewComplete ? "default" : "primary"}
-                  className={
-                    crewComplete ? "assignment-update-button" : undefined
-                  }
-                  block
-                  disabled={
-                    !crewEditable ||
-                    busy ||
-                    resourcesLoading ||
-                    crew.assignments.isError ||
-                    crew.options.isError
-                  }
-                  onClick={() => {
-                    setSearch("");
-                    setCrewPages({ DRIVER: 1, ESCORT: 1 });
-                    setActiveCrewRole("DRIVER");
-                    setCrewStatus("ALL");
-                    setCrewPageSize(12);
-                    setPendingFleet(
-                      fleet.map((vehicle) => ({
-                        ...vehicle,
-                        crew: vehicle.crew.map((person) => ({ ...person })),
-                      })),
-                    );
-                    setPendingCrew(selectedCrew.map(p=>({...p})));
-                    setCrewOpen(true);
-                  }}
-                >
-                  {crewComplete ? "Cập nhật nhân sự" : "Chọn nhân sự"}
-                </Button>
               </section>
+              <section className="assignment-resource assignment-checklist-item">
+                <div className="assignment-resource-heading">
+                  <span className="assignment-resource-icon"><UserIcon /></span>
+                  <h4>Hộ tống</h4>
+                  <Tag className={escortComplete ? "assignment-status is-ready" : "assignment-status is-pending"}>
+                    {escortComplete ? "Đã chọn đủ" : "Cần chọn"}
+                  </Tag>
+                </div>
+                <div className="assignment-resource-body">
+                  <strong className={escortComplete ? "" : "assignment-placeholder"}>
+                    {escortNames.join(", ") || "Chưa chọn hộ tống"}
+                  </strong>
+                  <p>{fleet.length ? `${escortNames.length}/${fleet.length} hộ tống tối thiểu.` : "Chọn phương tiện trước để biết số hộ tống cần có."}</p>
+                </div>
+              </section>
+            </div>
+            <div className="assignment-panel-action">
+              <p>{assignmentComplete ? "Đã đủ xe, tài xế và hộ tống cho chuyến đi." : "Hoàn tất cả ba mục trong cùng một bước phân công để tiếp tục."}</p>
+              <Button
+                type="primary"
+                className="assignment-open-button"
+                block
+                disabled={!crewEditable || busy || resourcesLoading || options.isError || crew.assignments.isError || crew.options.isError || !requiredHorseCount}
+                onClick={openAssignmentPicker}
+              >
+                {assignmentComplete ? "Cập nhật phân công" : "Phân công xe & nhân sự"}
+              </Button>
             </div>
           </Card>
           <Card className="departure-panel">
@@ -899,55 +937,84 @@ function TripWorkspace({ id }: { id: string }) {
         </div>
       </div>}
       <Modal
-        open={vehicleOpen}
+        open={assignmentOpen}
         rootClassName="coordinator-scope"
-        className="assignment-picker vehicle-picker"
+        className="assignment-picker vehicle-picker crew-picker assignment-wizard"
         width={1200}
-        title={`Chọn phương tiện · ${filteredVehicles.length} kết quả`}
-        onCancel={() => setVehicleOpen(false)}
+        title="Phân công xe & nhân sự"
+        onCancel={() => setAssignmentOpen(false)}
+        closable={false}
+        keyboard={false}
+        maskClosable={false}
         footer={
-          <div className="vehicle-picker-footer">
-            <div className="vehicle-picker-summary">
-              <span>Phương tiện đang chọn</span>
-              <strong>
-                {pendingFleet.length
-                  ? `${pendingFleet.length} xe · ${pendingFleet.reduce((total, vehicle) => total + vehicle.horseCount, 0)}/${requiredHorseCount} ngựa`
-                  : "Chưa chọn phương tiện"}
-              </strong>
+          <div className="assignment-wizard-footer">
+            <div className="assignment-wizard-progress" aria-live="polite">
+              <div className={!pendingVehicleError ? "is-ready" : "is-pending"}>
+                <span>1</span><strong>Xe</strong>
+                <small>{pendingFleet.length ? `${pendingFleet.length} xe · ${pendingFleet.reduce((total, vehicle) => total + vehicle.horseCount, 0)}/${requiredHorseCount} ngựa` : "Chưa chọn"}</small>
+              </div>
+              <div className={!pendingDriverError ? "is-ready" : "is-pending"}>
+                <span>2</span><strong>Tài xế</strong>
+                <small>{pendingCrew.filter((person) => person.role === "DRIVER").length}/{pendingFleet.length} tối thiểu</small>
+              </div>
+              <div className={!pendingEscortError ? "is-ready" : "is-pending"}>
+                <span>3</span><strong>Hộ tống</strong>
+                <small>{pendingCrew.filter((person) => person.role === "ESCORT").length}/{pendingFleet.length} tối thiểu</small>
+              </div>
             </div>
-            <div className="vehicle-picker-actions hr-action-group">
-              <Button
-                danger
-                type="primary"
-                onClick={() => setVehicleOpen(false)}
-              >
-                Hủy
-              </Button>
-              <Button
-                type="primary"
-                disabled={
-                  !editable || (pendingFleet.length > 0 && !!validateVehicleSelection(
-                    pendingFleet,
-                    requiredHorseCount,
-                    vehicles,
-                  ))
-                }
-                onClick={() => {
-                  setFleet(pendingFleet);
-                  setAssignmentChanged(true);
-                  setVehicleOpen(false);
-                }}
-              >
-                Xác nhận chọn
-              </Button>
+            {pendingAssignmentError && (
+              <p className="assignment-wizard-validation" role="status">
+                {assignmentStep === "VEHICLE" ? pendingVehicleError : assignmentStep === "DRIVER" ? pendingDriverError : pendingAssignmentError}
+              </p>
+            )}
+            <div className="assignment-wizard-actions">
+              <Button variant="secondary" onClick={() => setAssignmentOpen(false)}>Hủy thay đổi</Button>
+              {assignmentStep !== "VEHICLE" && (
+                <Button variant="secondary" onClick={() => goToAssignmentStep(assignmentStep === "ESCORT" ? "DRIVER" : "VEHICLE")}>
+                  Quay lại
+                </Button>
+              )}
+              {assignmentStep === "ESCORT" ? (
+                <Button type="primary" disabled={!editable || resourcesLoading || !!pendingAssignmentError} onClick={finishAssignment}>
+                  Hoàn tất phân công
+                </Button>
+              ) : (
+                <Button type="primary" disabled={!editable || resourcesLoading || !canAdvanceAssignmentStep} onClick={() => goToAssignmentStep(assignmentStep === "VEHICLE" ? "DRIVER" : "ESCORT")}>
+                  Tiếp tục
+                </Button>
+              )}
             </div>
           </div>
         }
       >
+        <nav className="assignment-wizard-steps" aria-label="Các bước phân công">
+          {assignmentSteps.map((step, index) => {
+            const isReady = step.key === "VEHICLE" ? !pendingVehicleError : step.key === "DRIVER" ? !pendingDriverError : !pendingEscortError;
+            const unavailable = step.key === "DRIVER" ? !!pendingVehicleError : step.key === "ESCORT" ? !!pendingVehicleError || !!pendingDriverError : false;
+            return (
+              <button
+                key={step.key}
+                type="button"
+                aria-current={assignmentStep === step.key ? "step" : undefined}
+                disabled={unavailable}
+                className={`${assignmentStep === step.key ? "is-active" : ""} ${isReady ? "is-ready" : ""}`}
+                onClick={() => goToAssignmentStep(step.key)}
+              >
+                <span className="assignment-wizard-step-number">{isReady ? <CheckIcon /> : index + 1}</span>
+                <span><small>Bước {index + 1}</small><strong>{step.label}</strong></span>
+                <em>{isReady ? "Đã đủ" : assignmentStep === step.key ? "Đang chọn" : "Cần chọn"}</em>
+              </button>
+            );
+          })}
+        </nav>
         <p className="ap-hint">
-          Chọn một hoặc nhiều xe chạy xuyên suốt chuyến và phân bổ đủ{" "}
-          {requiredHorseCount} ngựa.
+          {assignmentStep === "VEHICLE"
+            ? `Chọn xe và phân bổ đúng ${requiredHorseCount} ngựa. Bạn cần hoàn tất đủ xe, tài xế và hộ tống trước khi xác nhận.`
+            : assignmentStep === "DRIVER"
+              ? `Chọn từ ${pendingFleet.length} đến ${pendingFleet.length * 2} tài xế cho ${pendingFleet.length} xe.`
+              : `Chọn từ ${pendingFleet.length} đến ${pendingFleet.length * 2} nhân sự hộ tống cho ${pendingFleet.length} xe.`}
         </p>
+        {assignmentStep === "VEHICLE" && <>
         <div className="vehicle-picker-filters">
           <label className="vehicle-filter-search">
             <span>Biển số</span>
@@ -1140,42 +1207,8 @@ function TripWorkspace({ id }: { id: string }) {
             }}
           />
         </div>
-      </Modal>
-      <Modal
-        open={crewOpen}
-        rootClassName="coordinator-scope"
-        className="assignment-picker crew-picker"
-        width={1200}
-        title="Chọn nhân sự"
-        onCancel={() => setCrewOpen(false)}
-        footer={
-          <div className="crew-picker-footer">
-            <strong>
-              Đã chọn {allPendingCrew.length} nhân sự cho {pendingFleet.length}{" "}
-              xe
-            </strong>
-            <div className="crew-picker-actions hr-action-group">
-              <Button danger type="primary" onClick={() => setCrewOpen(false)}>
-                Hủy
-              </Button>
-              <Button
-                type="primary"
-                disabled={!crewEditable}
-                onClick={() => {
-                  setSelectedCrew(pendingCrew);
-                  setAssignmentChanged(true);
-                  setCrewOpen(false);
-                }}
-              >
-                Xác nhận chọn
-              </Button>
-            </div>
-          </div>
-        }
-      >
-        <p className="ap-hint">
-          Chọn nhân sự chung cho chuyến. Khi lưu, mỗi xe được bố trí 1–2 tài xế và 1–2 hộ tống.
-        </p>
+        </>}
+        {(assignmentStep === "DRIVER" || assignmentStep === "ESCORT") && <>
         <div className="crew-picker-summary" aria-live="polite">
           <div>
             <span>Tài xế đã chọn</span>
@@ -1195,23 +1228,6 @@ function TripWorkspace({ id }: { id: string }) {
                 .join(", ") || "Chưa chọn hộ tống"}
             </strong>
           </div>
-        </div>
-        <div className="crew-picker-tabs" role="tablist">
-          {(["DRIVER", "ESCORT"] as const).map((role) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeCrewRole === role}
-              className={activeCrewRole === role ? "is-active" : ""}
-              key={role}
-              onClick={() => {
-                setActiveCrewRole(role);
-                setSearch("");
-              }}
-            >
-              {role === "DRIVER" ? "Tài xế" : "Hộ tống"}
-            </button>
-          ))}
         </div>
         <div className="crew-picker-filters">
           <label>
@@ -1327,6 +1343,7 @@ function TripWorkspace({ id }: { id: string }) {
             }}
           />
         </div>
+        </>}
       </Modal>
     </div>
   );
