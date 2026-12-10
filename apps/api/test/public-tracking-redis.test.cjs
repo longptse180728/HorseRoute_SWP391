@@ -72,7 +72,7 @@ test('isolated real Redis: atomic reservations, concurrency, replays, windows, q
 
     await t.test('success polling lane, failed-IP lane, total-IP limit and failure windows', async () => {
       await clear();
-      for (let i = 0; i < 2; i++) await limiter.settle(await limiter.admit('ip', 'CODE'), true);
+      for (let i = 0; i < 10; i++) await limiter.settle(await limiter.admit('ip', 'CODE'), true);
       await assert.rejects(limiter.settle(await limiter.admit('ip', 'CODE'), true), TrackingThrottle);
       for (const [key, value] of Object.entries(await state())) if ('icp'.includes(key[0])) assert.equal(value.n, 0);
       await clear();
