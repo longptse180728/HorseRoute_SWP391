@@ -5,7 +5,7 @@ import { BadRequestException, ServiceUnavailableException } from '../../shared/c
 import { MAP_REQUEST_HEADERS, geocodingUrl } from '../../shared/config/map-services';
 import { RouteDistanceService, nativeName } from '../customer/route-distance';
 import { nominatimPlace, nominatimSearch, photonHealth } from '../../shared/config/nominatim';
-import { BORDER_CORRIDORS, BorderCorridor, corridorsTo, findCorridor } from './border-gates';
+import { BORDER_CORRIDORS, BorderCorridor, corridorsBetween, findCorridor } from './border-gates';
 import { rawRoute, routeWithLegs, searchAddresses } from './trip-map-provider';
 import { MAX_ROUTE_WAYPOINTS, RouteWaypoint, routeWaypointsSchema } from './trip-route-plan';
 import {
@@ -203,7 +203,7 @@ export async function buildAutoRoutePlan(tripId: string, input: AutoRoutePlanInp
     const end: RouteWaypoint = { id: `wp-${randomUUID()}`, kind: 'DESTINATION', label: (source.destinationAddress || 'Điểm nhận').slice(0, 255), latitude: destination.latitude, longitude: destination.longitude, note: '' };
     const gates: RouteWaypoint[] = [];
     if (fromCountry !== toCountry) {
-      const ranked = rankCorridors(fromCountry === 'VN' ? corridorsTo(toCountry) : [], [origin.longitude, origin.latitude], [destination.longitude, destination.latitude], booking.border);
+      const ranked = rankCorridors(corridorsBetween(fromCountry, toCountry), [origin.longitude, origin.latitude], [destination.longitude, destination.latitude], booking.border);
       if (!ranked.length) throw new BadRequestException(`Chưa có hành lang cửa khẩu cho tuyến ${fromCountry} → ${toCountry}.`);
       const picked = input.corridorCode ? ranked.find(r => r.corridor.code === input.corridorCode) : ranked[0];
       if (!picked) throw new BadRequestException(findCorridor(input.corridorCode!) ? 'Hành lang cửa khẩu không đi tới nước nhận của đơn.' : 'Không có hành lang cửa khẩu này.');

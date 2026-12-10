@@ -61,3 +61,12 @@ export const BORDER_CORRIDORS: BorderCorridor[] = [
 
 export const corridorsTo = (country: string) => BORDER_CORRIDORS.filter(corridor => corridor.destinationCountry === country);
 export const findCorridor = (code: string) => BORDER_CORRIDORS.find(corridor => corridor.code === code);
+/** Đi từ CN/KH về Việt Nam: dùng cùng hành lang nhưng đảo chiều, xuất phát phía nước ngoài và vào phía Việt Nam. */
+export function corridorsBetween(fromCountry: string, toCountry: string): BorderCorridor[] {
+  if (fromCountry === 'VN') return corridorsTo(toCountry);
+  if (toCountry !== 'VN') return [];
+  return corridorsTo(fromCountry).map(corridor => ({
+    ...corridor,
+    gates: [...corridor.gates].reverse().map(gate => ({ ...gate, exit: gate.entry, entry: gate.exit })),
+  }));
+}

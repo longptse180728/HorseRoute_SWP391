@@ -101,19 +101,24 @@ async function osrm(waypoints: PointLike[], alternatives: boolean, fetchImpl: ty
   if (offRoad >= 0) throw new BadRequestException(`Điểm "${waypoints[offRoad]?.label ?? offRoad + 1}" nằm quá xa đường bộ. Hãy kiểm tra lại vị trí.`);
   return parsed.data;
 }
+export function fitRouteCoordinates(raw: [number, number][]): [number, number][] {
+  let coordinates = raw;
+  for (let toleranceM = 8; coordinates.length > MAX_ROUTE_COORDINATES && toleranceM <= 1024; toleranceM *= 2) coordinates = simplifyLine(raw, toleranceM);
+  return coordinates;
+}
 async function routeCandidates(tripId: string, waypoints: RouteWaypoint[], alternatives: boolean, fetchImpl: typeof fetch) {
   const data = await osrm(waypoints, alternatives, fetchImpl);
   const inputKey = routeInputKey(waypoints);
   return data.routes.map(candidate => {
     const raw = candidate.geometry.coordinates;
-    // Douglas–Peucker, maximum 8 m in the existing local metric. Never truncate.
-    const coordinates = raw.length > MAX_ROUTE_COORDINATES ? simplifyLine(raw, 8) : raw;
+    // Douglas–Peucker, bắt đầu 8 m; tuyến dài (VD Tây Ninh → Thiên Tân) thì tăng dần sai số tới 1 km cho vừa giới hạn. Không cắt tuyến.
+    const coordinates = fitRouteCoordinates(raw);
     const checked = storedRouteSchema.safeParse({
       geometry: { type: 'LineString', coordinates }, distanceM: candidate.distance, durationS: candidate.duration,
       provider: 'osrm', calculatedAt: new Date().toISOString(), inputKey,
     });
     if (!checked.success) {
-      throw new ServiceUnavailableException('Tuyến vẫn vượt giới hạn 5.000 tọa độ sau giản lược 8 m. Hãy thử phương án khác.');
+      throw new ServiceUnavailableException('Tuyến vẫn vượt giới hạn 5.000 tọa độ sau giản lược 1 km. Hãy thử phương án khác.');
     }
     const route = checked.data;
     const legs = (candidate.legs ?? [{ distance: candidate.distance, duration: candidate.duration }]).map(leg => ({ distanceM: leg.distance, durationS: leg.duration }));
