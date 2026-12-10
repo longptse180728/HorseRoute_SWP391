@@ -52,7 +52,7 @@ export default function PublicTrackingPage() {
             <PublicJourneyMap map={state.snapshot.map} language={language} running={state.snapshot.status === 'IN_TRANSIT'} /></section>
           <section className="pt-card"><PublicJourneyTimeline timeline={state.snapshot} language={language} /></section>
         </div><aside className="pt-stack">
-          <PublicWelfareSummary welfare={state.snapshot.welfare} language={language} />
+          <PublicWelfareSummary welfare={state.snapshot.welfare} care={state.snapshot.care} language={language} />
         </aside></div>
       </>}
       {!state.snapshot && !state.busy && state.phase !== 'idle' && state.phase !== 'unavailable' && <button type="button" className="btn line" onClick={refresh} disabled={state.retryAt !== null}>{t('Thử lại', 'Retry')}</button>}

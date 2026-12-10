@@ -69,6 +69,26 @@ export const snapshotSchema = z.object({
   welfare: z.object({ state: z.enum(['NOT_REPORTED', 'REPORTED_STABLE', 'ATTENTION', 'PARTIAL']),
     reportedCount: z.number().int().nonnegative(), notReportedCount: z.number().int().nonnegative(),
     attentionCount: z.number().int().nonnegative(), lastReportedAt: time }).strict(),
+  care: z.object({
+    summary: z.object({
+      meals: z.number().int().nonnegative(),
+      waterLiters: z.number().nonnegative(),
+      rests: z.number().int().nonnegative(),
+      restMinutes: z.number().int().nonnegative(),
+    }).strict(),
+    items: z.array(z.object({
+      key, activityType: z.enum(['FEED', 'WATER', 'REST']),
+      horseName: z.string().max(100).nullable(),
+      detail: z.string().max(300).nullable(),
+      performedAt: z.string().datetime(),
+    }).strict()).max(100),
+    photos: z.array(z.object({
+      key, url: z.string().regex(/^\/public\/tracking\/photos\/[A-Za-z0-9._-]+$/).max(400),
+      activityType: z.enum(['FEED', 'WATER', 'REST']),
+      horseName: z.string().max(100).nullable(),
+      performedAt: z.string().datetime(),
+    }).strict()).max(30).optional(),
+  }).strict().optional(),
   delay: z.object({ kind: z.literal('SCHEDULE_OVERDUE'), since: z.string().datetime() }).strict().nullable(),
   refresh: z.object({ enabled: z.boolean(), intervalSeconds: z.literal(60) }).strict(),
 }).strict();

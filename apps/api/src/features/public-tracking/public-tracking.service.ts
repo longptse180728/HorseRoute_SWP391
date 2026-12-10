@@ -1,7 +1,30 @@
-import { timingSafeEqual } from 'crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { loadFile } from '../documents/file-storage';
 import type { ApprovalRow, PublicTrackingStore, StoredTime, TrackingOrder } from './public-tracking.repository';
 import { officialRecipientPhone, snapshotSchema, type LookupInput, type PublicTrackingSnapshot } from './public-tracking.validation';
 import { projectPublicMap } from './public-tracking-map';
+
+const PHOTO_TTL_MS = 15 * 60 * 1000;
+const fallbackPhotoSecret = randomBytes(32).toString('hex');
+function photoSecret(): string { return process.env.JWT_SECRET || fallbackPhotoSecret; }
+function signPhotoToken(attachmentId: string, orderId: string, tripId: string, now: number): string {
+  const payload = Buffer.from(JSON.stringify({ a: attachmentId, o: orderId, t: tripId, e: now + PHOTO_TTL_MS })).toString('base64url');
+  const sig = createHmac('sha256', photoSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+function verifyPhotoToken(token: string, now: number): { a: string; o: string; t: string } | null {
+  const parts = token.split('.');
+  if (parts.length !== 2 || !parts[0] || !parts[1] || token.length > 350) return null;
+  const expected = createHmac('sha256', photoSecret()).update(parts[0]).digest();
+  const actual = Buffer.from(parts[1], 'base64url');
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')) as Record<string, unknown>;
+    if (typeof data.a !== 'string' || typeof data.o !== 'string' || typeof data.t !== 'string' || typeof data.e !== 'number') return null;
+    if (data.e < now) return null;
+    return { a: data.a, o: data.o, t: data.t };
+  } catch { return null; }
+}
 
 export function iso(value: StoredTime): string | null {
   if (value === null || value === undefined) return null;
@@ -78,6 +101,8 @@ export class PublicTrackingService {
       const overview = await reader.overview(order.id, tripId);
       const events = await reader.events(order.id, tripId, international);
       const reports = await reader.welfare(order.id, tripId);
+      const careRows = reader.care ? await reader.care(order.id, tripId) : [];
+      const carePhotoRows = reader.carePhotos ? await reader.carePhotos(order.id, tripId) : [];
       const journey = await reader.journey(order.id, tripId);
       const eligibleReports = reports.filter(report =>
         ['STABLE', 'OFF_FEED', 'STRESSED', 'CLIMATE_CHANGE'].includes(report.conditionStatus ?? '') && iso(report.loggedAt));
@@ -91,6 +116,42 @@ export class PublicTrackingService {
       const publicEvents = events.slice(0, 200).reverse().map((event, index) => ({
         key: `event-${index}`, at: iso(event.at), title: titles[event.kind], kind: event.kind,
       }));
+      const careSummary = { meals: 0, waterLiters: 0, rests: 0, restMinutes: 0 };
+      const careItems: NonNullable<PublicTrackingSnapshot['care']>['items'] = [];
+      for (const row of careRows) {
+        const at = iso(row.performedAt);
+        if (!at || !['FEED', 'WATER', 'REST'].includes(row.activityType)) continue;
+        const type = row.activityType as 'FEED' | 'WATER' | 'REST';
+        const liters = row.amountLiters !== null && row.amountLiters !== undefined ? Number(row.amountLiters) : null;
+        const mins = row.durationMinutes !== null && row.durationMinutes !== undefined ? Math.round(Number(row.durationMinutes)) : null;
+        if (type === 'FEED') careSummary.meals += 1;
+        else if (type === 'WATER' && liters !== null && Number.isFinite(liters) && liters >= 0) careSummary.waterLiters = Math.round((careSummary.waterLiters + liters) * 100) / 100;
+        else if (type === 'REST') { careSummary.rests += 1; if (mins !== null && Number.isFinite(mins) && mins >= 0) careSummary.restMinutes += mins; }
+        const parts: string[] = [];
+        if (type === 'FEED' && row.feedDescription?.trim()) parts.push(row.feedDescription.trim());
+        if (type === 'WATER' && liters !== null && Number.isFinite(liters)) parts.push(`${liters} L`);
+        if (type === 'REST' && mins !== null && Number.isFinite(mins)) parts.push(`${mins} phút`);
+        if (row.note?.trim()) parts.push(row.note.trim());
+        careItems.push({
+          key: `care-${careItems.length}`, activityType: type,
+          horseName: row.horseName?.trim().slice(0, 100) || null,
+          detail: parts.length ? parts.join(' · ').slice(0, 300) : null,
+          performedAt: at,
+        });
+      }
+      const carePhotos: NonNullable<NonNullable<PublicTrackingSnapshot['care']>['photos']> = [];
+      for (const row of carePhotoRows) {
+        const at = iso(row.performedAt);
+        if (!at || !['FEED', 'WATER', 'REST'].includes(row.activityType)) continue;
+        carePhotos.push({
+          key: `photo-${carePhotos.length}`,
+          url: `/public/tracking/photos/${signPhotoToken(row.attachmentId, order.id, tripId, now)}`,
+          activityType: row.activityType as 'FEED' | 'WATER' | 'REST',
+          horseName: row.horseName?.trim().slice(0, 100) || null,
+          performedAt: at,
+        });
+      }
+      const latestCareAt = latest(careItems.map(item => item.performedAt));
       const plannedArrivalAt = iso(order.plannedArrivalAt);
       const deliveredAt = iso(overview.deliveredAt);
       return snapshotSchema.parse({
@@ -99,16 +160,30 @@ export class PublicTrackingService {
         destination: { country: destination, label: destinationLabel }, horseCount,
         plannedDepartureAt: iso(order.plannedDepartureAt), actualDepartureAt: iso(overview.actualDepartureAt),
         plannedArrivalAt, actualArrivalAt: iso(overview.actualArrivalAt), deliveredAt,
-        lastTrackingUpdateAt: latest([iso(overview.lastMilestoneAt), lastReportedAt, ...events.map(event => iso(event.at))]),
+        lastTrackingUpdateAt: latest([iso(overview.lastMilestoneAt), lastReportedAt, latestCareAt, ...events.map(event => iso(event.at))]),
         fetchedAt: new Date(now).toISOString(),
         map: projectPublicMap(journey, order.id, tripId, origin, destination, now, originLabel, destinationLabel),
         progress: progress[order.status], events: publicEvents, eventsTruncated: events.length > 200,
         welfare: { state: !reportedCount ? 'NOT_REPORTED' : attentionCount ? 'ATTENTION' :
           notReportedCount ? 'PARTIAL' : 'REPORTED_STABLE', reportedCount, notReportedCount, attentionCount, lastReportedAt },
+        ...(careItems.length || carePhotos.length ? { care: { summary: careSummary, items: careItems, ...(carePhotos.length ? { photos: carePhotos } : {}) } } : {}),
         delay: order.status === 'IN_TRANSIT' && !deliveredAt && plannedArrivalAt && Date.parse(plannedArrivalAt) < now
           ? { kind: 'SCHEDULE_OVERDUE', since: plannedArrivalAt } : null,
         refresh: { enabled: order.status === 'IN_TRANSIT', intervalSeconds: 60 },
       });
+    });
+  }
+  photo(token: string): Promise<{ buffer: Buffer; mimeType: 'image/jpeg' | 'image/png' } | null> {
+    const verified = verifyPhotoToken(token, this.now());
+    if (!verified) return Promise.resolve(null);
+    return this.repository.read(async reader => {
+      if (!reader.carePhotoFile) return null;
+      const row = await reader.carePhotoFile(verified.a, verified.o, verified.t);
+      if (!row || !['JPG', 'PNG'].includes(row.fileType)) return null;
+      try {
+        const buffer = await loadFile(row.storagePath);
+        return { buffer, mimeType: row.fileType === 'PNG' ? 'image/png' : 'image/jpeg' };
+      } catch { return null; }
     });
   }
 }

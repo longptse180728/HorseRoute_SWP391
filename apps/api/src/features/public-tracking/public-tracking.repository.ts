@@ -17,12 +17,26 @@ export interface OverviewRow {
   deliveredAt: StoredTime; lastMilestoneAt: StoredTime;
 }
 export interface WelfareRow { conditionStatus: string | null; loggedAt: StoredTime }
+export interface CareRow {
+  activityType: string; horseName: string | null; feedDescription: string | null;
+  amountLiters: number | string | null; durationMinutes: number | string | null;
+  note: string | null; performedAt: StoredTime;
+}
+export interface CarePhotoRow {
+  attachmentId: string; activityType: string; horseName: string | null; performedAt: StoredTime;
+}
+export interface StoredPhotoRow {
+  storagePath: string; fileType: string;
+}
 export interface TrackingReader {
   order(code: string): Promise<TrackingOrder | null>;
   approvals(orderId: string): Promise<ApprovalRow[]>;
   overview(orderId: string, tripId: string): Promise<OverviewRow>;
   events(orderId: string, tripId: string, international: boolean): Promise<EventRow[]>;
   welfare(orderId: string, tripId: string): Promise<WelfareRow[]>;
+  care?(orderId: string, tripId: string): Promise<CareRow[]>;
+  carePhotos?(orderId: string, tripId: string): Promise<CarePhotoRow[]>;
+  carePhotoFile?(attachmentId: string, orderId: string, tripId: string): Promise<StoredPhotoRow | null>;
   journey(orderId: string, tripId: string): Promise<JourneyData | null>;
 }
 export interface PublicTrackingStore {
@@ -136,5 +150,37 @@ class Reader implements TrackingReader {
               AND c.report_status='SENT' AND c.send_to_customer=1)
       ) latest ON latest.horse_id=h.id AND latest.rn=1
       WHERE h.order_id=? AND h.order_status='NORMAL'`, [tripId, orderId, orderId]);
+  }
+  care(orderId: string, tripId: string): Promise<CareRow[]> {
+    return this.db.query(`SELECT a.activity_type AS activityType, h.name AS horseName,
+      a.feed_description AS feedDescription, a.amount_liters AS amountLiters,
+      a.duration_minutes AS durationMinutes, a.note AS note, a.performed_at AS performedAt
+      FROM horse_care_activities a
+      JOIN trips t ON t.id=a.trip_id
+      LEFT JOIN horses h ON h.id=a.horse_id AND h.order_id=t.order_id
+      WHERE t.id=? AND t.order_id=?
+        AND NOT EXISTS (SELECT 1 FROM horse_care_activities c WHERE c.corrects_activity_id=a.id)
+      ORDER BY a.performed_at DESC, a.id DESC LIMIT 100`, [tripId, orderId]);
+  }
+  carePhotos(orderId: string, tripId: string): Promise<CarePhotoRow[]> {
+    return this.db.query(`SELECT CAST(a.id AS CHAR) AS attachmentId, c.activity_type AS activityType,
+      h.name AS horseName, c.performed_at AS performedAt
+      FROM attachments a
+      JOIN horse_care_activities c ON c.id=a.care_activity_id
+      JOIN trips t ON t.id=c.trip_id
+      LEFT JOIN horses h ON h.id=c.horse_id AND h.order_id=t.order_id
+      WHERE t.id=? AND t.order_id=? AND a.file_type IN ('JPG','PNG')
+        AND NOT EXISTS (SELECT 1 FROM horse_care_activities corr WHERE corr.corrects_activity_id=c.id)
+      ORDER BY c.performed_at DESC, a.id DESC LIMIT 30`, [tripId, orderId]);
+  }
+  async carePhotoFile(attachmentId: string, orderId: string, tripId: string): Promise<StoredPhotoRow | null> {
+    const [row]: StoredPhotoRow[] = await this.db.query(`SELECT a.storage_path AS storagePath, a.file_type AS fileType
+      FROM attachments a
+      JOIN horse_care_activities c ON c.id=a.care_activity_id
+      JOIN trips t ON t.id=c.trip_id
+      WHERE a.id=? AND t.id=? AND t.order_id=? AND a.file_type IN ('JPG','PNG')
+        AND NOT EXISTS (SELECT 1 FROM horse_care_activities corr WHERE corr.corrects_activity_id=c.id)
+      LIMIT 1`, [attachmentId, tripId, orderId]);
+    return row ?? null;
   }
 }

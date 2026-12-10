@@ -57,6 +57,7 @@ export function readSnapshot(value: unknown): PublicTrackingSnapshot {
     progress: { step: data.progress.step, label: data.progress.label }, events: data.events, eventsTruncated: data.eventsTruncated,
     welfare: { state: data.welfare.state, reportedCount: data.welfare.reportedCount, notReportedCount: data.welfare.notReportedCount,
       attentionCount: data.welfare.attentionCount, lastReportedAt: data.welfare.lastReportedAt },
+    ...(object(value.care) && object(value.care.summary) && Array.isArray(value.care.items) ? { care: data.care } : {}),
     delay: data.delay && { kind: 'SCHEDULE_OVERDUE', since: data.delay.since }, refresh: { enabled: data.refresh.enabled, intervalSeconds: 60 } };
 }
 export function createPublicTrackingClient(baseUrl = apiBaseUrl || '/api/v1', transport: typeof fetch = fetch) {

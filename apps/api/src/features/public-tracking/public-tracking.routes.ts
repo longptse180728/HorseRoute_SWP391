@@ -5,7 +5,7 @@ import { TrackingThrottle, type TrackingLimiter } from './public-tracking-limite
 import { lookupSchema, snapshotSchema } from './public-tracking.validation';
 
 export interface PublicTracking {
-  service: Pick<PublicTrackingService, 'lookup'>;
+  service: Pick<PublicTrackingService, 'lookup'> & Partial<Pick<PublicTrackingService, 'photo'>>;
   limiter: TrackingLimiter;
 }
 const unavailable = { code: 'TRACKING_UNAVAILABLE', message: 'Không tìm thấy vận đơn hoặc thông tin tra cứu không chính xác.' };
@@ -66,6 +66,19 @@ export function publicTrackingRoutes(tracking?: PublicTracking) {
       res.status(400).json({ code: 'INVALID_TRACKING_REQUEST', message: 'Thông tin tra cứu không hợp lệ.' });
     } catch (error) { failure(res, error); }
   };
+  router.get('/photos/:token', async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    try {
+      if (!tracking?.service.photo) { res.status(404).end(); return; }
+      const file = await tracking.service.photo(String(req.params.token ?? ''));
+      if (!file) { res.status(404).end(); return; }
+      res.setHeader('Content-Type', file.mimeType);
+      res.send(file.buffer);
+    } catch { if (!res.headersSent) res.status(404).end(); }
+  });
   router.use(parserError);
   return router;
 }
