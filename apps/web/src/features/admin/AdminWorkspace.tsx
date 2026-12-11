@@ -13,9 +13,8 @@ import { Button, Empty, Popover, Segmented, Spin, Tooltip } from '../../componen
 import StaffSidebar from '../../components/layout/StaffSidebar';
 import { useFeedback } from '../../components/useFeedback';
 import { api } from '../../lib/axios';
-import type { DashboardProps } from '../auth/pages/components/DashboardLayout';
+import type { WorkspaceProps } from '../auth/pages/workspace.types';
 import type { Notice } from '../notifications/NotificationsPanel';
-import NotificationCountBadge from '../notifications/NotificationCountBadge';
 import { timeAgo } from '../notifications/time-ago';
 import { accountsApi, type AdminOverviewStats } from './accounts.api';
 import AdminOverview from './AdminOverview';
@@ -34,7 +33,7 @@ const nav = [
   { id: 'profile' as AdminView, label: 'Hồ sơ & Bảo mật', icon: <SafetyCertificateIcon /> },
 ];
 
-export default function AdminWorkspace({ account, logout }: DashboardProps) {
+export default function AdminWorkspace({ account, logout }: WorkspaceProps) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { message, modal } = useFeedback();
@@ -320,28 +319,27 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
               open={noticesOpen}
               onOpenChange={setNoticesOpen}
             >
-              <NotificationCountBadge count={unreadCount}>
-                <button
-                  type="button"
-                  aria-label={`Thông báo${unreadCount ? `, ${unreadCount} chưa đọc` : ''}`}
-                  title="Thông báo hệ thống"
-                  style={{
-                    height: 42,
-                    width: 42,
-                    borderRadius: 10,
-                    border: '1px solid var(--line)',
-                    background: 'white',
-                    color: 'var(--ink)',
-                    display: 'grid',
-                    placeItems: 'center',
-                    position: 'relative',
-                    cursor: 'pointer',
-                    fontSize: 16,
-                  }}
-                >
-                  <BellIcon />
-                </button>
-              </NotificationCountBadge>
+              <button
+                type="button"
+                aria-label={`Thông báo${unreadCount ? `, ${unreadCount} chưa đọc` : ''}`}
+                title="Thông báo hệ thống"
+                style={{
+                  height: 42,
+                  width: 42,
+                  borderRadius: 10,
+                  border: '1px solid var(--line)',
+                  background: 'white',
+                  color: 'var(--ink)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  position: 'relative',
+                  cursor: 'pointer',
+                  fontSize: 16,
+                }}
+              >
+                <BellIcon />
+                {unreadCount > 0 && <span className="adm-notification-count" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+              </button>
             </Popover>
 
             {/* Date pill matching user screenshot */}

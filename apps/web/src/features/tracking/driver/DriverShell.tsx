@@ -103,7 +103,7 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
       {confirmLogout && <LogoutDialog hasChanges={false} onCancel={() => setConfirmLogout(false)} onConfirm={() => { setConfirmLogout(false); logout(); }} />}
       <a className="drs-skip" href="#drs-main">Đến nội dung chính</a>
 
-      <aside className="drs-sidebar">
+      <aside className="staff-sidebar-frame drs-sidebar">
         <StaffSidebar
           account={account}
           roleLabel={roleLabel}

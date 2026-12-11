@@ -19,36 +19,7 @@
 .coordinator-scope button, .coordinator-scope a { -webkit-tap-highlight-color: transparent; }
 .coordinator-scope .full-width { width: 100%; }
 
-.coordinator-scope .app-shell { min-height: 100vh; background: var(--bg); }
-.coordinator-scope .app-sider {
-  position: sticky !important;
-  top: 0;
-  height: 100vh;
-  padding: 26px 18px 18px;
-  background: linear-gradient(180deg, #193e32, #23483d) !important;
-  overflow: hidden;
-}
-.coordinator-scope .brand { display: flex; align-items: center; gap: 13px; color: #fff; font-size: 24px; font-weight: 850; padding: 0 8px; margin-bottom: 26px; white-space: nowrap; }
-.coordinator-scope .brand-collapsed { justify-content: center; padding: 0; }
-.coordinator-scope .brand-mark { width: 43px; height: 43px; flex: 0 0 43px; border-radius: 13px; display: grid; place-items: center; background: var(--staff-sidebar-mark-background, #815d3b); color: var(--navy); font-size: 22px; font-weight: 900; }
-.coordinator-scope .role-chip { display: inline-flex; align-items: center; gap: 9px; padding: 9px 14px; margin: 0 8px 20px; border-radius: 11px; background: rgba(255, 189, 63, .15); color: #ffc24a; font-size: 13px; font-weight: 800; }
-.coordinator-scope .role-chip span { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
-.coordinator-scope .sider-toggle { height: 42px; color: #d6e7e9 !important; background: rgba(255,255,255,.07) !important; border-color: rgba(255,255,255,.14) !important; margin-bottom: 18px; }
-.coordinator-scope .nav-heading { color: #a9c8cc; font-size: 12px; font-weight: 800; letter-spacing: .08em; margin: 0 12px 12px; }
-.coordinator-scope .app-sider .hr-menu, .coordinator-scope .mobile-drawer .hr-menu { border-inline-end: 0 !important; background: transparent !important; }
-.coordinator-scope .app-sider .hr-menu-item, .coordinator-scope .mobile-drawer .hr-menu-item { height: 50px; line-height: 50px; margin-block: 7px; font-size: 16px; font-weight: 650; }
-.coordinator-scope .app-sider .hr-menu-inline-collapsed > .hr-menu-item { padding-inline: calc(50% - 10px) !important; }
-.coordinator-scope .menu-label-badge { display: flex; align-items: center; justify-content: space-between; width: 100%; }
-.coordinator-scope .sider-user { position: absolute; inset: auto 18px 18px; }
-.coordinator-scope .user-panel { display: flex; align-items: center; gap: 11px; padding: 12px; border-radius: 15px; color: #fff; background: rgba(255,255,255,.08); }
-.coordinator-scope .user-panel .hr-btn { color: #b8d3d6; margin-left: auto; }
-.coordinator-scope .user-avatar, .coordinator-scope .profile-avatar { background: var(--amber) !important; color: var(--navy) !important; font-weight: 900; }
-.coordinator-scope .user-copy { display: flex; min-width: 0; flex-direction: column; font-size: 13px; }
-.coordinator-scope .user-copy strong { white-space: nowrap; }
-.coordinator-scope .user-copy span { color: #b8d3d6; }
-.coordinator-scope .sider-user > .hr-avatar { display: block; margin: 0 auto; }
-.coordinator-scope .mobile-drawer .hr-drawer-content { background: var(--navy); }
-.coordinator-scope .mobile-user { margin-top: 28px; }
+.coordinator-scope .profile-avatar { background: var(--amber) !important; color: var(--navy) !important; font-weight: 900; }
 
 .coordinator-scope .top-header { height: auto !important; min-height: 104px; padding: 26px 40px 18px !important; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; background: var(--bg) !important; line-height: normal !important; }
 .coordinator-scope .header-title-wrap { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }

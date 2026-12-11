@@ -1,3 +1,3 @@
-import type { DashboardProps } from '../components/DashboardLayout';
+import type { WorkspaceProps } from '../workspace.types';
 import CustomerWorkspace from '../../../customer/CustomerWorkspace';
-export default function CustomerDashboard(props:DashboardProps){return <CustomerWorkspace {...props}/>;}
+export default function CustomerDashboard(props:WorkspaceProps){return <CustomerWorkspace {...props}/>;}
