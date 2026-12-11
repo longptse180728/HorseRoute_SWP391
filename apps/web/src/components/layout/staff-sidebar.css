@@ -1,0 +1,221 @@
+.staff-sidebar {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 28px 18px 18px;
+  overflow: hidden;
+  color: #fff;
+  background: var(--staff-sidebar-background, #193e32);
+  font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+}
+
+.staff-sidebar * { box-sizing: border-box; }
+.staff-sidebar-top { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.staff-sidebar-brand {
+  display: flex;
+  min-width: 0;
+  min-height: 43px;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.staff-sidebar-brand:hover { background: rgb(255 255 255 / 6%); }
+.staff-sidebar-mark {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 13px;
+  background: var(--staff-sidebar-mark-background, #815d3b);
+}
+.staff-sidebar-wordmark { overflow: hidden; font-size: 22px; font-weight: 800; letter-spacing: -.35px; text-overflow: ellipsis; white-space: nowrap; }
+.staff-sidebar-toggle { display: flex; flex: 0 0 auto; align-items: center; }
+.staff-sidebar-role {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 9px;
+  align-self: flex-start;
+  margin: 8px 0 15px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--staff-sidebar-role-color, #ffc24a);
+  background: var(--staff-sidebar-role-background, rgb(255 189 63 / 15%));
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.staff-sidebar-role > span { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: currentColor; }
+.staff-sidebar-section {
+  margin: 2px 8px 4px;
+  color: var(--staff-sidebar-section-text, #b2d2d2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+.staff-sidebar-nav {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.staff-sidebar .staff-sidebar-nav button {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--staff-sidebar-text, #d4e5e7);
+  background: transparent;
+  cursor: pointer;
+  font: 500 14px/1.35 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+  text-align: left;
+  transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+}
+.staff-sidebar .staff-sidebar-nav button:hover { color: #fff; background: rgb(255 255 255 / 8%); }
+.staff-sidebar .staff-sidebar-nav button:focus-visible,
+.staff-sidebar .staff-sidebar-brand:focus-visible,
+.staff-sidebar .staff-sidebar-logout:focus-visible { outline: 2px solid #f0c76b; outline-offset: 2px; }
+.staff-sidebar .staff-sidebar-nav button.is-active {
+  color: var(--staff-sidebar-selected-text, #23483d);
+  background: var(--staff-sidebar-selected-background, #e9e3d9);
+  font-weight: 700;
+}
+.staff-sidebar .staff-sidebar-nav button.is-active:hover { background: #f2ece2; }
+.staff-sidebar-icon { display: inline-grid; width: 21px; height: 21px; flex: 0 0 21px; place-items: center; font-size: 18px; }
+.staff-sidebar-icon > * { max-width: 100%; }
+.staff-sidebar-label { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staff-sidebar-count {
+  display: inline-flex;
+  min-width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: #fff;
+  background: #c84a48;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.staff-sidebar-account { flex: 0 0 auto; margin-top: auto; padding-top: 8px; }
+.staff-sidebar .staff-sidebar-account .account-profile {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 9px;
+  border-radius: 13px;
+  color: #fff;
+  background: rgb(255 255 255 / 8%);
+}
+.staff-sidebar .staff-sidebar-account .account-profile-trigger { min-width: 0; }
+.staff-sidebar .staff-sidebar-account .account-profile-name small { color: #b8d0c9; }
+.staff-sidebar .staff-sidebar-logout {
+  display: grid;
+  width: 34px;
+  height: 36px;
+  flex: 0 0 34px;
+  place-items: center;
+  padding: 5px;
+  border: 0;
+  border-radius: 8px;
+  color: #e5efec;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.staff-sidebar .staff-sidebar-logout:hover { color: #fff; background: rgb(255 255 255 / 10%); }
+.staff-sidebar.is-collapsed { align-items: center; padding-inline: 10px; }
+.staff-sidebar.is-collapsed .staff-sidebar-top { width: 100%; flex-direction: column; gap: 8px; }
+.staff-sidebar.is-collapsed .staff-sidebar-brand { flex: 0 0 auto; justify-content: center; padding: 0; }
+.staff-sidebar.is-collapsed .staff-sidebar-mark { width: 38px; height: 38px; flex-basis: 38px; }
+.staff-sidebar.is-collapsed .staff-sidebar-nav { width: 100%; }
+.staff-sidebar.is-collapsed .staff-sidebar-nav button { justify-content: center; padding-inline: 0; }
+.staff-sidebar.is-collapsed .staff-sidebar-icon { width: 22px; flex-basis: 22px; }
+.staff-sidebar.is-collapsed .staff-sidebar-account { width: 100%; }
+.staff-sidebar.is-collapsed .staff-sidebar-account .account-profile { justify-content: center; padding: 6px; }
+.staff-sidebar.is-collapsed .staff-sidebar-account .account-profile-actions { display: none; }
+
+.staff-sidebar-frame {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  width: 264px;
+  height: 100dvh;
+  flex: 0 0 264px;
+  overflow: hidden;
+  color: #fff;
+  background: var(--staff-sidebar-background, #193e32);
+}
+.staff-sidebar-frame > .staff-sidebar { height: 100%; }
+.drs-sidebar > .staff-sidebar { min-height: 100dvh; }
+
+@media (max-width: 900px) {
+  .mgr > .staff-sidebar-frame,
+  .adm > .staff-sidebar-frame { position: relative; width: 100%; height: auto; flex: 0 0 auto; }
+  .mgr > .staff-sidebar-frame > .staff-sidebar,
+  .adm > .staff-sidebar-frame > .staff-sidebar { height: auto; padding: 14px 18px 12px; }
+  .mgr > .staff-sidebar-frame .staff-sidebar-role,
+  .adm > .staff-sidebar-frame .staff-sidebar-role { margin: 0 0 8px; }
+  .mgr > .staff-sidebar-frame .staff-sidebar-section,
+  .adm > .staff-sidebar-frame .staff-sidebar-section { display: none; }
+  .mgr > .staff-sidebar-frame .staff-sidebar-nav,
+  .adm > .staff-sidebar-frame .staff-sidebar-nav { display: flex; flex: 0 0 auto; gap: 6px; overflow-x: auto; }
+  .mgr > .staff-sidebar-frame .staff-sidebar-nav button,
+  .adm > .staff-sidebar-frame .staff-sidebar-nav button { width: auto; min-height: 42px; flex: 0 0 auto; white-space: nowrap; }
+  .mgr > .staff-sidebar-frame .staff-sidebar-account,
+  .adm > .staff-sidebar-frame .staff-sidebar-account { margin-top: 8px; padding-top: 0; }
+  .mgr > .staff-sidebar-frame .staff-sidebar-account .account-profile,
+  .adm > .staff-sidebar-frame .staff-sidebar-account .account-profile { max-width: 360px; }
+  .sp > .staff-sidebar-frame,
+  .drs-sidebar { position: relative; width: 100%; height: auto; flex: 0 0 auto; }
+  .sp > .staff-sidebar-frame > .staff-sidebar,
+  .drs-sidebar > .staff-sidebar { height: auto; min-height: 0; padding: 14px 18px 12px; }
+  .sp > .staff-sidebar-frame .staff-sidebar-role,
+  .drs-sidebar .staff-sidebar-role { margin: 0 0 8px; }
+  .sp > .staff-sidebar-frame .staff-sidebar-section,
+  .drs-sidebar .staff-sidebar-section { display: none; }
+  .sp > .staff-sidebar-frame .staff-sidebar-nav,
+  .drs-sidebar .staff-sidebar-nav { display: flex; flex: 0 0 auto; gap: 6px; overflow-x: auto; }
+  .sp > .staff-sidebar-frame .staff-sidebar-nav button,
+  .drs-sidebar .staff-sidebar-nav button { width: auto; min-height: 42px; flex: 0 0 auto; white-space: nowrap; }
+  .sp > .staff-sidebar-frame .staff-sidebar-account,
+  .drs-sidebar .staff-sidebar-account { margin-top: 8px; padding-top: 0; }
+  .sp > .staff-sidebar-frame .staff-sidebar-account .account-profile,
+  .drs-sidebar .staff-sidebar-account .account-profile { max-width: 360px; }
+}
+
+@media (max-width: 900px) {
+  .sp { display: block; }
+}
+
+@media (max-width: 900px) {
+  .drs { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-sidebar .staff-sidebar-nav button { transition: none; }
+}

@@ -1,19 +1,16 @@
-import BrandLogo from '../../../components/BrandLogo';
-import AccountProfile from '../../../components/AccountProfile';
 import {
   BellIcon,
   CalendarIcon,
   CarIcon,
   InboxIcon,
-  LogoutIcon,
   MenuFoldIcon,
   MenuIcon,
   MenuUnfoldIcon,
   UserIcon,
   WarningIcon,
 } from '../../../components/ui/icons';
-import { Avatar, Badge, Button, Drawer, Grid, Layout, Menu, Modal, Tooltip, Typography } from '../../../components/ui';
-import type { MenuProps } from '../../../components/ui';
+import { Badge, Button, Drawer, Grid, Layout, Modal, Tooltip, Typography } from '../../../components/ui';
+import StaffSidebar, { type StaffSidebarItem } from '../../../components/layout/StaffSidebar';
 import { useEffect, useMemo, useState } from 'react';
 import { Outlet, useBlocker, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/hooks/useAuth';
@@ -32,11 +29,11 @@ function IncidentsMenuLabel() {
   return <span className="coord-menu-label">Xử lý sự cố<Badge count={openCount} size="small" color="#dc2626" /></span>;
 }
 
-const menuItems: MenuProps['items'] = [
-  { key: coordinatorPaths.trips, icon: <CarIcon />, label: 'Chuyến vận chuyển' },
-  { key: coordinatorPaths.fleet, icon: <InboxIcon />, label: 'Phương tiện' },
-  { key: coordinatorPaths.incidents, icon: <WarningIcon />, label: <IncidentsMenuLabel /> },
-  { key: coordinatorPaths.notifications, icon: <BellIcon />, label: 'Thông báo' },
+const sidebarItems: StaffSidebarItem[] = [
+  { id: coordinatorPaths.trips, icon: <CarIcon />, label: 'Chuyến vận chuyển' },
+  { id: coordinatorPaths.fleet, icon: <InboxIcon />, label: 'Phương tiện' },
+  { id: coordinatorPaths.incidents, icon: <WarningIcon />, label: <IncidentsMenuLabel />, ariaLabel: 'Xử lý sự cố' },
+  { id: coordinatorPaths.notifications, icon: <BellIcon />, label: 'Thông báo' },
 ];
 
 const pageTitles: Record<string, { title: string; subtitle?: string }> = {
@@ -46,15 +43,6 @@ const pageTitles: Record<string, { title: string; subtitle?: string }> = {
   [coordinatorPaths.notifications]: { title: 'Trung tâm thông báo', subtitle: 'Cập nhật kế hoạch, phương tiện và công việc điều phối' },
   [coordinatorPaths.account]: { title: 'Tài khoản điều phối', subtitle: 'Thông tin tài khoản đang đăng nhập' },
 };
-
-function Brand({ collapsed = false, onClick }: { collapsed?: boolean; onClick: () => void }) {
-  return (
-    <button type="button" className={`coordinator-brand${collapsed ? ' is-collapsed' : ''}`} onClick={onClick} aria-label="Về danh sách chuyến">
-      <span className="brand-mark"><BrandLogo size={32}/></span>
-      {!collapsed && <span>HorseRoute</span>}
-    </button>
-  );
-}
 
 function formatCurrentDate() {
   const formatted = new Intl.DateTimeFormat('vi-VN', {
@@ -77,7 +65,7 @@ export default function CoordinatorLayout() {
   const isDesktop = Boolean(screens.lg);
 
   const selectedKey = useMemo(() => {
-    return menuItems?.find(item => item && 'key' in item && location.pathname.startsWith(String(item.key)))?.key?.toString()
+    return sidebarItems.find(item => location.pathname.startsWith(item.id))?.id
       ?? coordinatorPaths.trips;
   }, [location.pathname]);
 
@@ -89,16 +77,17 @@ export default function CoordinatorLayout() {
     navigate(path);
     setDrawerOpen(false);
   };
-  const handleMenuClick: MenuProps['onClick'] = ({ key }) => go(key);
-  const initial = account?.fullName.trim().slice(0, 1).toUpperCase() || 'C';
-
-  const userPanel = (compact = false) => account ? <AccountProfile account={account} roleName="Điều phối viên" compact={compact}><Button type="text" icon={<LogoutIcon />} aria-label="Đăng xuất" onClick={() => setLogoutOpen(true)} /></AccountProfile> : null;
-
   const sidebarContent = (compact = false) => (
-    <>
-      <div className={`coordinator-brand-row${compact ? ' is-collapsed' : ''}`}>
-        <Brand collapsed={compact} onClick={() => go(coordinatorPaths.trips)} />
-        {isDesktop && (
+    <StaffSidebar
+      account={account}
+      roleLabel="Điều phối viên"
+      activeItem={selectedKey}
+      items={sidebarItems}
+      onHome={() => go(coordinatorPaths.trips)}
+      onSelect={go}
+      onLogout={() => setLogoutOpen(true)}
+      collapsed={compact}
+      toggle={isDesktop && (
           <Tooltip title={compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'} placement="right">
             <Button
               type="text"
@@ -109,12 +98,7 @@ export default function CoordinatorLayout() {
             />
           </Tooltip>
         )}
-      </div>
-      {!compact && <div className="coordinator-role-chip"><span />Điều phối viên</div>}
-      {!compact && <div className="coordinator-nav-heading">ĐIỀU PHỐI</div>}
-      <Menu theme="dark" mode="inline" selectedKeys={[selectedKey]} items={menuItems} onClick={handleMenuClick} inlineCollapsed={compact} />
-      <div className="coordinator-sider-user">{userPanel(compact)}</div>
-    </>
+    />
   );
 
   return (
@@ -123,13 +107,13 @@ export default function CoordinatorLayout() {
         <IncidentCenterProvider accountId={String(account?.id ?? '')}>
         <Layout className="coordinator-shell">
           {isDesktop && (
-            <Sider width={296} collapsedWidth={88} collapsed={collapsed} trigger={null} className="coordinator-sider">
+            <Sider width={264} collapsedWidth={76} collapsed={collapsed} trigger={null} className="coordinator-sider">
               {sidebarContent(collapsed)}
             </Sider>
           )}
           <Drawer
             placement="left" width={296} open={!isDesktop && drawerOpen} onClose={() => setDrawerOpen(false)}
-            rootClassName="coordinator-scope coordinator-mobile-drawer" styles={{ body: { padding: 18 }, header: { display: 'none' } }}
+            rootClassName="coordinator-scope coordinator-mobile-drawer" styles={{ body: { padding: 0 }, header: { display: 'none' } }}
           >
             {sidebarContent(false)}
           </Drawer>

@@ -1,4 +1,3 @@
-import AccountProfile from '../../components/AccountProfile';
 import NotificationsPanel,{type Notice} from '../notifications/NotificationsPanel';
 import NotificationCountBadge from '../notifications/NotificationCountBadge';
 import {useFeedback} from '../../components/useFeedback';
@@ -7,20 +6,20 @@ import DeliveryExceptionPanel from '../tracking/DeliveryExceptionPanel';
 import QuoteItemsTable from './QuoteItemsTable';
 import './manager-quotes-reference.css';
 import ManagerIntake from './ManagerIntake';
-import BrandLogo from '../../components/BrandLogo';
+import StaffSidebar from '../../components/layout/StaffSidebar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Checkbox, Dropdown, Empty, Input, InputNumber, Modal, Pagination, Select, Spin, Tag } from '../../components/ui';
-import { BellIcon, FileDoneIcon, DollarIcon, BarChartIcon, LogoutIcon, SettingIcon, SearchIcon } from '../../components/ui/icons';
+import { BellIcon, FileDoneIcon, DollarIcon, BarChartIcon, SettingIcon, SearchIcon } from '../../components/ui/icons';
 import { calculateEstimate, type EstimateInput, type PricingConfig } from '@my-project/shared';
-import type { DashboardProps } from '../auth/pages/components/DashboardLayout';
+import type { WorkspaceProps } from '../auth/pages/workspace.types';
 import { api } from '../../lib/axios';
 import { useOrderSocket } from '../../lib/socket';
 import { statuses, type OrderDetail, type OrderSummary, type ReviewOptions } from '../orders/types';
 import PricingWorkspace from '../pricing/PricingWorkspace';
 import './manager.css';
 import './manager-figma.css';
-import { onNoticeChange } from '../notifications/notice-meta';
+import { onNoticeChange, publishNoticeChange } from '../notifications/notice-meta';
 const money=(n:number|string)=>Number(n||0).toLocaleString('vi-VN')+' đ';
 const compactMoney=(value:number|string)=>{const n=Number(value||0);return n>=1e9?(n/1e9).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tỷ đ':n>=1e6?(n/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' tr đ':money(n);};
 const date=(v:string|null|undefined)=>v?new Date(v).toLocaleDateString('vi-VN'):'—';
@@ -28,7 +27,7 @@ const initialInput:EstimateInput={distanceKm:50,vehicleClass:'LIGHT',horseCount:
 const nav=[{id:'orders',label:'Tiếp nhận đơn',icon:<FileDoneIcon/>},{id:'quotes',label:'Duyệt giá vận chuyển',icon:<DollarIcon/>},{id:'revenue',label:'Doanh thu',icon:<BarChartIcon/>},{id:'pricing',label:'Quản lý bảng giá',icon:<SettingIcon/>}];
 type Row=Record<string,any>;
 function Badge({status}:{status:string}){return <span className={'mgr-badge mgr-badge-'+status.toLowerCase()}>● {statuses[status]||({DRAFT:'Nháp báo giá',APPROVED:'Đã duyệt',NEED_REVISION:'Cần điều chỉnh'} as Row)[status]||status}</span>;}
-export default function ManagerWorkspace({account,logout}:DashboardProps){
+export default function ManagerWorkspace({account,logout}:WorkspaceProps){
  const [params]=useSearchParams(),navigate=useNavigate(),{message,modal}=useFeedback();
  const requested=params.get('view')||'orders',view=nav.some(n=>n.id===requested)?requested:requested==='notifications'?'notifications':'orders';
  useEffect(()=>{if(requested!==view)navigate('/dashboard?view='+view,{replace:true});},[requested,view,navigate]);
@@ -37,20 +36,23 @@ export default function ManagerWorkspace({account,logout}:DashboardProps){
  const unreadCount=notices.filter(n=>!n.is_read).length;
  const notificationLabel=`Thông báo${unreadCount ? `, ${unreadCount} chưa đọc` : ''}`;
  const loadNotices=useCallback(async()=>{setNoticeLoading(true);try{const r=await api.get('/notifications');setNotices(r.data);setNoticeError('');}catch{setNoticeError('Không tải được thông báo.');}finally{setNoticeLoading(false);}},[]);
- async function markNotice(id:string){if(markingId)return;setMarkingId(id);try{await api.post('/notifications/'+id+'/read');setNotices(ns=>ns.map(n=>n.id===id?{...n,is_read:1}:n));}catch(e){report(e);}finally{setMarkingId(null);}}
+ async function markNotice(id:string){if(markingId)return;setMarkingId(id);try{await api.post('/notifications/'+id+'/read');setNotices(ns=>ns.map(n=>n.id===id?{...n,is_read:1}:n));publishNoticeChange();}catch(e){report(e);}finally{setMarkingId(null);}}
+ async function markAllNoticesRead(){if(!unreadCount)return;try{await api.post('/notifications/read-all');setNotices(ns=>ns.map(n=>({...n,is_read:1})));publishNoticeChange();}catch(e){report(e);}}
  const guard=useRef<(()=>Promise<boolean>)|null>(null);const register=useCallback((fn:(()=>Promise<boolean>)|null)=>{guard.current=fn;},[]);
  const refresh=useCallback(()=>{void api.get('/manager/overview').then(r=>setCounts(r.data)).catch(()=>setCounts({}));},[]);
  useEffect(refresh,[refresh]);
  useEffect(()=>{void loadNotices();},[loadNotices]);
  useEffect(()=>onNoticeChange(()=>void loadNotices()),[loadNotices]);
  async function go(id:string){if(guard.current&&!await guard.current())return;navigate('/dashboard?view='+id);setSearch('');}
+ async function openNotice(n:Notice){if(guard.current&&!await guard.current())return;if(!n.is_read)await markNotice(n.id);navigate('/dashboard?view=orders&order='+encodeURIComponent(n.order_id||n.related_id||''));}
  function report(e:any){void message.error(e.response?.data?.message||'Không tải được dữ liệu. Vui lòng thử lại.');}
- return <div className="mgr"><aside className="mgr-sidebar"><a className="mgr-brand" href="/dashboard?view=orders"><span className="mgr-brand-mark"><BrandLogo size={32}/></span><span>HorseRoute</span></a><span className="mgr-role">● MANAGER · Quản lý</span><small>ĐIỀU HƯỚNG</small><nav>{nav.map(n=><button key={n.id} className={view===n.id?'active':''} onClick={()=>void go(n.id)}>{n.icon}<span>{n.label}</span>{['orders','quotes'].includes(n.id)&&Number(counts[n.id==='orders'?'pending':'quotesPending'])>0&&<em>{counts[n.id==='orders'?'pending':'quotesPending']}</em>}</button>)}</nav><AccountProfile account={account} roleName="Quản lý"><button aria-label="Đăng xuất" onClick={()=>{void (async()=>{if(guard.current&&!await guard.current())return;modal.confirm({title:'Đăng xuất khỏi tài khoản?',onOk:logout});})();}}><LogoutIcon/></button></AccountProfile></aside><main className="mgr-main"><header className="mgr-header"><div><small>Quản lý / {nav.find(n=>n.id===view)?.label||'Thông báo'}</small><h1>{nav.find(n=>n.id===view)?.label||'Thông báo'}</h1><p>{view==='orders'?'Tiếp nhận đơn từ khách hàng và theo dõi tiến trình thẩm định':view==='quotes'?'Kiểm tra từng hạng mục trước khi gửi báo giá chính thức':view==='revenue'?'Lịch sử đơn đã giao và thanh toán đủ theo tháng, năm':'Quản lý thông tin vận chuyển'}</p></div><div className="mgr-tools">{view==='quotes'&&<Input prefix={<SearchIcon/>} aria-label="Tìm mã đơn, khách hàng" placeholder="Tìm mã đơn, khách hàng..." value={search} onChange={e=>setSearch(e.target.value)}/>}<NotificationCountBadge count={unreadCount}><button aria-label={notificationLabel} onClick={()=>void go('notifications')}><BellIcon/></button></NotificationCountBadge><span className="mgr-today">{new Date().toLocaleDateString('vi-VN',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}</span></div></header>
+ const handleLogout=()=>{void (async()=>{if(guard.current&&!await guard.current())return;modal.confirm({title:'Đăng xuất khỏi tài khoản?',onOk:logout});})();};
+ return <div className="mgr"><aside className="staff-sidebar-frame"><StaffSidebar account={account} roleLabel="Quản lý" activeItem={view} items={nav.map(n=>({id:n.id,label:n.label,icon:n.icon,...(['orders','quotes'].includes(n.id)&&Number(counts[n.id==='orders'?'pending':'quotesPending'])>0?{count:counts[n.id==='orders'?'pending':'quotesPending']}: {})}))} onHome={()=>void go('orders')} onSelect={id=>void go(id)} onLogout={handleLogout}/></aside><main className="mgr-main"><header className="mgr-header"><div><small>Quản lý / {nav.find(n=>n.id===view)?.label||'Thông báo'}</small><h1>{nav.find(n=>n.id===view)?.label||'Thông báo'}</h1><p>{view==='orders'?'Tiếp nhận đơn từ khách hàng và theo dõi tiến trình thẩm định':view==='quotes'?'Kiểm tra từng hạng mục trước khi gửi báo giá chính thức':view==='revenue'?'Lịch sử đơn đã giao và thanh toán đủ theo tháng, năm':'Quản lý thông tin vận chuyển'}</p></div><div className="mgr-tools">{view==='quotes'&&<Input prefix={<SearchIcon/>} aria-label="Tìm mã đơn, khách hàng" placeholder="Tìm mã đơn, khách hàng..." value={search} onChange={e=>setSearch(e.target.value)}/>}<NotificationCountBadge count={unreadCount}><button aria-label={notificationLabel} onClick={()=>void go('notifications')}><BellIcon/></button></NotificationCountBadge><span className="mgr-today">{new Date().toLocaleDateString('vi-VN',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}</span></div></header>
  {view==='orders'&&<ManagerIntake search={search} onSearchChange={setSearch} onRefresh={refresh}/>}
  {view==='quotes'&&<ManagerQuotes search={search} onRefresh={refresh} report={report} onLeaveGuardChange={register}/>}
  {view==='revenue'&&<Revenue report={report}/>}
  {view==='pricing'&&<PricingWorkspace onLeaveGuardChange={register}/>}
- {view==='notifications'&&<NotificationsPanel notifications={notices} loading={noticeLoading} error={noticeError} unreadOnly={unreadOnly} markingId={markingId} onUnreadChange={setUnreadOnly} onRefresh={()=>void loadNotices()} onMarkRead={id=>void markNotice(id)} onOpen={n=>navigate('/dashboard?view=orders&order='+encodeURIComponent(n.order_id||n.related_id||''))}/>}
+ {view==='notifications'&&<NotificationsPanel notifications={notices} loading={noticeLoading} error={noticeError} unreadOnly={unreadOnly} markingId={markingId} onUnreadChange={setUnreadOnly} onRefresh={()=>void loadNotices()} onMarkRead={id=>void markNotice(id)} onMarkAllRead={()=>void markAllNoticesRead()} onOpen={n=>void openNotice(n)}/>}
  </main></div>;
 }
 function ManagerQuotes({search,onRefresh,report,onLeaveGuardChange}:{search:string;onRefresh:()=>void;report:(e:any)=>void;onLeaveGuardChange:(g:(()=>Promise<boolean>)|null)=>void}){

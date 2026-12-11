@@ -1,5 +1,4 @@
-/* Khung Driver/Escort theo Figma "Vận chuyển ngựa" (D1/D1b). Bảng màu teal/gold của thiết kế chỉ dùng trong .drs,
-   các vai trò khác giữ DashboardShell và màu theme-tokens. */
+/* Driver/Escort workspace styling. Navigation is shared through StaffSidebar. */
 .drs {
   --drs-navy: #23483d; --drs-navy2: #193e32; --drs-gold: #815d3b; --drs-gold-hover: #815d3b; --drs-brown: #ffffff;
   --drs-mint: #c8d4cb; --drs-nav-text: #e4ece5; --drs-bg: #f7f7f2; --drs-card: #fff; --drs-line: #dedfd8;
@@ -20,45 +19,6 @@
 .drs .hr-checkbox-input { margin: 0; }
 .drs-skip { position: fixed; left: 15px; top: -100px; z-index: 50; background: #fff; padding: 15px; }
 .drs-skip:focus { top: 15px; }
-
-/* Sidebar: nền kéo hết chiều cao trang; phần nội dung sticky cao đúng 100vh, cuộn riêng khi dài, thẻ user nằm đáy. */
-.drs-sidebar {
-  width: 264px; flex-shrink: 0; align-self: stretch;
-  background: var(--staff-sidebar-background, #193e32); color: #fff;
-}
-.drs-sidebar-inner {
-  position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
-  display: flex; flex-direction: column; gap: 8px; padding: 28px 18px;
-}
-.drs-sidebar-inner > * { flex-shrink: 0; }
-.drs-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; font-size: 24px; font-weight: 800; white-space: nowrap; }
-.drs-brand > span, .drs-avatar {
-  display: inline-grid; place-items: center; width: 43px; height: 43px; border-radius: 13px; flex-shrink: 0;
-  background: var(--staff-sidebar-mark-background, #815d3b); color: #fff; font-size: 18px; font-weight: 800;
-}
-.drs-role {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px;
-  background: var(--staff-sidebar-role-background, rgba(255,189,63,.15)); color: var(--staff-sidebar-role-color, #ffc24a); font-size: 13px; font-weight: 700;
-}
-.drs-role::before { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--staff-sidebar-role-color, #ffc24a); content: ""; }
-.drs-nav-label { padding: 18px 8px 6px; font-size: 11px; font-weight: 700; letter-spacing: .88px; color: var(--staff-sidebar-section-text, #b2d2d2); }
-.drs-sidebar nav { display: grid; gap: 8px; }
-.drs-sidebar nav button {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 12px 14px; border: 0; border-radius: 12px;
-  background: none; color: var(--staff-sidebar-text, #d4e5e7); font-size: 15px; font-weight: 500; text-align: left;
-}
-.drs-sidebar nav button > span { display: inline-flex; font-size: 20px; }
-.drs-sidebar nav button:hover { background: rgb(255 255 255 / 8%); }
-.drs-sidebar nav button[aria-current=page] { background: var(--staff-sidebar-selected-background, #e9e3d9); color: var(--staff-sidebar-selected-text, #23483d); font-weight: 700; }
-.drs-user {
-  margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: rgb(255 255 255 / 6%);
-}
-.drs-avatar { width: 36px; height: 36px; border-radius: 18px; font-size: 15px; }
-.drs-user-name { flex: 1; min-width: 0; display: grid; }
-.drs-user-name strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.drs-user-name small { font-size: 12px; color: var(--drs-mint); }
-.drs .drs-logout { color: #fff; font-size: 18px; }
-.drs .drs-logout:hover { color: var(--drs-gold) !important; background: rgb(255 255 255 / 8%) !important; }
 
 /* Topbar */
 .drs-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 28px 20px; outline: none; }
@@ -82,16 +42,10 @@
 .drs-date .hr-icon { color: var(--drs-navy2); }
 
 @media (max-width: 1100px) {
-  .drs-sidebar { width: 220px; }
   .drs-main { padding: 14px 20px 20px; }
   .drs .drs-search { width: 200px; }
 }
 @media (max-width: 860px) {
-  .drs { flex-direction: column; }
-  .drs-sidebar { width: 100%; }
-  .drs-sidebar-inner { position: static; height: auto; overflow: visible; }
-  .drs-sidebar nav { grid-template-columns: 1fr 1fr; }
-  .drs-user { margin-top: 8px; }
   .drs-tools { flex-wrap: wrap; }
   .drs-main { padding: 20px 16px 32px; }
 }

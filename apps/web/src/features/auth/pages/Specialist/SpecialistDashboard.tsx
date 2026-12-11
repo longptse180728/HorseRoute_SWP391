@@ -1,4 +1,4 @@
-import type { DashboardProps } from '../components/DashboardLayout';
+import type { WorkspaceProps } from '../workspace.types';
 import SpecialistWorkspace from '../../../specialist/SpecialistWorkspace';
-export default function SpecialistDashboard(props:DashboardProps){return <SpecialistWorkspace {...props}/>;}
+export default function SpecialistDashboard(props:WorkspaceProps){return <SpecialistWorkspace {...props}/>;}
 

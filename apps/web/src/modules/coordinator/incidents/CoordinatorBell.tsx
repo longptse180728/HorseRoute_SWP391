@@ -1,11 +1,10 @@
 import { noticeLink } from '../../../features/notifications/notice-meta';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Empty, Popover, Segmented, Spin, Tooltip } from '../../../components/ui';
+import { Button, Empty, Popover, Segmented, Spin } from '../../../components/ui';
 import { BellIcon, ExclamationCircleSolidIcon, NotificationIcon } from '../../../components/ui/icons';
 import type { Notice } from '../../../features/notifications/NotificationsPanel';
 import { timeAgo } from '../../../features/notifications/time-ago';
-import NotificationCountBadge from '../../../features/notifications/NotificationCountBadge';
 import { coordinatorPaths } from '../routes/coordinator.paths';
 import { useIncidentCenter } from './IncidentCenter';
 
@@ -78,11 +77,15 @@ export default function CoordinatorBell() {
       open={open} onOpenChange={next => { setOpen(next); if (!next) setExpanded(null); }} trigger="click" placement="bottomRight"
       content={content} arrow={false} classNames={{ root: 'coord-bell-popover' }}
     >
-      <Tooltip title={open ? undefined : 'Thông báo'}>
-        <NotificationCountBadge count={unreadCount}>
-          <Button icon={<BellIcon />} aria-label={`Thông báo${unreadCount ? ` (${unreadCount} chưa đọc)` : ''}`} />
-        </NotificationCountBadge>
-      </Tooltip>
+      <Button
+        title="Thông báo"
+        className="coordinator-bell-trigger"
+        icon={<BellIcon />}
+        aria-label={`Thông báo${unreadCount ? ` (${unreadCount} chưa đọc)` : ''}`}
+        aria-expanded={open}
+      >
+        {unreadCount > 0 && <span className="coordinator-bell-count" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+      </Button>
     </Popover>
   );
 }

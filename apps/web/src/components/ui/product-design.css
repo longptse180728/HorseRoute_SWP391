@@ -24,24 +24,15 @@
 .customer.customer .booking-progress { padding: 22px 16px; }
 .customer.customer .booking-progress .is-current .booking-progress-number { background: #23483d; color: white; border-color: #23483d; box-shadow: 0 0 0 4px #e8eee7; }
 .customer.customer .booking-progress li.is-complete::after { background: #9daf9d; }
-:is(.mgr.mgr, .sp.sp, .adm.adm) :is(.mgr-sidebar, .sp-sidebar, .adm-sidebar) { background: #193e32; border-right: 1px solid #2b4e3c; box-shadow: none; }
-:is(.mgr.mgr, .sp.sp, .adm.adm) :is(.mgr-role, .sp-role, .adm-role) { color: #ead8bd; background: #ffffff0d; border: 1px solid #ffffff16; font-size: 10px; letter-spacing: .5px; }
 :is(.mgr.mgr, .sp.sp, .adm.adm) :is(.mgr-header, .sp-header, .adm-header) { border-bottom-color: #dedfd8; }
 :is(.mgr.mgr, .sp.sp, .adm.adm) :is(.mgr-header, .sp-header, .adm-header) h1 { font-size: clamp(26px, 2.5vw, 34px); font-weight: 600; line-height: 1.3; letter-spacing: -.7px; }
 :is(.mgr.mgr, .sp.sp, .adm.adm) :is(.mgr-card, .sp-card, .adm-card) { border-color: #dedfd8; border-radius: 14px; box-shadow: none; }
 .coordinator-app.coordinator-app .coordinator-sider { background: #193e32; color: #dce6d8; box-shadow: none; }
-.coordinator-app .coordinator-sider .hr-menu { color: #dce6d8; }
-.coordinator-app .coordinator-sider .hr-menu-item { line-height: 1.5; font-size: 13px; font-weight: 500; min-height: 46px; height: auto; }
-.coordinator-app .coordinator-sider .hr-menu-item-selected { background: #e9e3d9; color: #23483d; }
 .coordinator-app.coordinator-app .coordinator-header h1 { font-weight: 600; letter-spacing: -.8px; line-height: 1.3; font-size: clamp(26px, 2.4vw, 34px); }
 .coordinator-app .coordinator-header .hr-typography.is-secondary { display: block; margin-top: 6px; font-size: 13px; }
-.coordinator-app .coordinator-sider .coordinator-sider-user { margin-top: auto; }
 .coordinator-mobile-drawer.coordinator-mobile-drawer { background: #193e32; color: #dce6d8; }
 .coordinator-mobile-drawer .hr-dialog__title, .coordinator-mobile-drawer .hr-icon-button { color: #dce6d8; }
 .coordinator-mobile-drawer .hr-drawer-content { display: flex; flex-direction: column; min-height: calc(100svh - 120px); }
-.coordinator-mobile-drawer .hr-menu-item { color: #dce6d8; line-height: 1.5; }
-.coordinator-mobile-drawer .hr-menu-item-selected { color: #23483d; }
-.drs.drs .drs-sidebar { background: #193e32; }
 .drs.drs .drs-topbar h1 { font-weight: 600; letter-spacing: -.7px; }
 .drs.drs .drv-card { border-color: #dedfd8; border-radius: 14px; box-shadow: none; }
 .drs.drs .drv-card-title { font-weight: 600; }
@@ -68,18 +59,6 @@
   .customer.customer .customer-banner { padding: 24px 20px; }
   .customer.customer .customer-main { padding: 20px 16px 36px; }
   .customer.customer .booking-progress { padding: 18px 8px; }
-  .drs.drs .drs-sidebar-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 14px 16px; }
-  .drs.drs .drs-brand { gap: 8px; padding: 0; font-size: 20px; }
-  .drs.drs .drs-brand > span { width: 34px; height: 34px; border-radius: 9px; }
-  .drs.drs .drs-role, .drs.drs .drs-nav-label { display: none; }
-  .drs.drs .drs-sidebar nav { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .drs.drs .drs-sidebar nav button { flex-direction: column; justify-content: center; gap: 5px; min-height: 64px; padding: 8px 4px; border-radius: 8px; font-size: 10px; text-align: center; }
-  .drs.drs .drs-sidebar nav button > span { font-size: 18px; }
-  .drs.drs .drs-sidebar-inner > .account-profile { grid-column: 2; grid-row: 1; margin: 0; padding: 0; background: transparent; }
-  .drs.drs .drs-sidebar-inner > .account-profile .account-profile-name,
-  .drs.drs .drs-sidebar-inner > .account-profile > .account-profile-actions { display: none; }
-  .drs.drs .drs-sidebar-inner > .account-profile .account-profile-trigger { padding: 0; min-height: 36px; }
-  .drs.drs .drs-sidebar-inner > .account-profile .account-profile-avatar { width: 34px; height: 34px; }
   .drs.drs .drs-main { padding-top: 16px; }
   .drs.drs .drs-topbar { flex-wrap: nowrap; align-items: center; }
   .drs.drs .drs-topbar .drs-date { display: none; }
