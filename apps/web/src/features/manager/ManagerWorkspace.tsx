@@ -1,4 +1,3 @@
-import AccountProfile from '../../components/AccountProfile';
 import NotificationsPanel,{type Notice} from '../notifications/NotificationsPanel';
 import NotificationCountBadge from '../notifications/NotificationCountBadge';
 import {useFeedback} from '../../components/useFeedback';
@@ -7,11 +6,11 @@ import DeliveryExceptionPanel from '../tracking/DeliveryExceptionPanel';
 import QuoteItemsTable from './QuoteItemsTable';
 import './manager-quotes-reference.css';
 import ManagerIntake from './ManagerIntake';
-import BrandLogo from '../../components/BrandLogo';
+import StaffSidebar from '../../components/layout/StaffSidebar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Checkbox, Dropdown, Empty, Input, InputNumber, Modal, Pagination, Select, Spin, Tag } from '../../components/ui';
-import { BellIcon, FileDoneIcon, DollarIcon, BarChartIcon, LogoutIcon, SettingIcon, SearchIcon } from '../../components/ui/icons';
+import { BellIcon, FileDoneIcon, DollarIcon, BarChartIcon, SettingIcon, SearchIcon } from '../../components/ui/icons';
 import { calculateEstimate, type EstimateInput, type PricingConfig } from '@my-project/shared';
 import type { DashboardProps } from '../auth/pages/components/DashboardLayout';
 import { api } from '../../lib/axios';
@@ -45,7 +44,8 @@ export default function ManagerWorkspace({account,logout}:DashboardProps){
  useEffect(()=>onNoticeChange(()=>void loadNotices()),[loadNotices]);
  async function go(id:string){if(guard.current&&!await guard.current())return;navigate('/dashboard?view='+id);setSearch('');}
  function report(e:any){void message.error(e.response?.data?.message||'Không tải được dữ liệu. Vui lòng thử lại.');}
- return <div className="mgr"><aside className="mgr-sidebar"><a className="mgr-brand" href="/dashboard?view=orders"><span className="mgr-brand-mark"><BrandLogo size={32}/></span><span>HorseRoute</span></a><span className="mgr-role">● MANAGER · Quản lý</span><small>ĐIỀU HƯỚNG</small><nav>{nav.map(n=><button key={n.id} className={view===n.id?'active':''} onClick={()=>void go(n.id)}>{n.icon}<span>{n.label}</span>{['orders','quotes'].includes(n.id)&&Number(counts[n.id==='orders'?'pending':'quotesPending'])>0&&<em>{counts[n.id==='orders'?'pending':'quotesPending']}</em>}</button>)}</nav><AccountProfile account={account} roleName="Quản lý"><button aria-label="Đăng xuất" onClick={()=>{void (async()=>{if(guard.current&&!await guard.current())return;modal.confirm({title:'Đăng xuất khỏi tài khoản?',onOk:logout});})();}}><LogoutIcon/></button></AccountProfile></aside><main className="mgr-main"><header className="mgr-header"><div><small>Quản lý / {nav.find(n=>n.id===view)?.label||'Thông báo'}</small><h1>{nav.find(n=>n.id===view)?.label||'Thông báo'}</h1><p>{view==='orders'?'Tiếp nhận đơn từ khách hàng và theo dõi tiến trình thẩm định':view==='quotes'?'Kiểm tra từng hạng mục trước khi gửi báo giá chính thức':view==='revenue'?'Lịch sử đơn đã giao và thanh toán đủ theo tháng, năm':'Quản lý thông tin vận chuyển'}</p></div><div className="mgr-tools">{view==='quotes'&&<Input prefix={<SearchIcon/>} aria-label="Tìm mã đơn, khách hàng" placeholder="Tìm mã đơn, khách hàng..." value={search} onChange={e=>setSearch(e.target.value)}/>}<NotificationCountBadge count={unreadCount}><button aria-label={notificationLabel} onClick={()=>void go('notifications')}><BellIcon/></button></NotificationCountBadge><span className="mgr-today">{new Date().toLocaleDateString('vi-VN',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}</span></div></header>
+ const handleLogout=()=>{void (async()=>{if(guard.current&&!await guard.current())return;modal.confirm({title:'Đăng xuất khỏi tài khoản?',onOk:logout});})();};
+ return <div className="mgr"><aside className="staff-sidebar-frame"><StaffSidebar account={account} roleLabel="Quản lý" activeItem={view} items={nav.map(n=>({id:n.id,label:n.label,icon:n.icon,...(['orders','quotes'].includes(n.id)&&Number(counts[n.id==='orders'?'pending':'quotesPending'])>0?{count:counts[n.id==='orders'?'pending':'quotesPending']}: {})}))} onHome={()=>void go('orders')} onSelect={id=>void go(id)} onLogout={handleLogout}/></aside><main className="mgr-main"><header className="mgr-header"><div><small>Quản lý / {nav.find(n=>n.id===view)?.label||'Thông báo'}</small><h1>{nav.find(n=>n.id===view)?.label||'Thông báo'}</h1><p>{view==='orders'?'Tiếp nhận đơn từ khách hàng và theo dõi tiến trình thẩm định':view==='quotes'?'Kiểm tra từng hạng mục trước khi gửi báo giá chính thức':view==='revenue'?'Lịch sử đơn đã giao và thanh toán đủ theo tháng, năm':'Quản lý thông tin vận chuyển'}</p></div><div className="mgr-tools">{view==='quotes'&&<Input prefix={<SearchIcon/>} aria-label="Tìm mã đơn, khách hàng" placeholder="Tìm mã đơn, khách hàng..." value={search} onChange={e=>setSearch(e.target.value)}/>}<NotificationCountBadge count={unreadCount}><button aria-label={notificationLabel} onClick={()=>void go('notifications')}><BellIcon/></button></NotificationCountBadge><span className="mgr-today">{new Date().toLocaleDateString('vi-VN',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}</span></div></header>
  {view==='orders'&&<ManagerIntake search={search} onSearchChange={setSearch} onRefresh={refresh}/>}
  {view==='quotes'&&<ManagerQuotes search={search} onRefresh={refresh} report={report} onLeaveGuardChange={register}/>}
  {view==='revenue'&&<Revenue report={report}/>}

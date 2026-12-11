@@ -5,14 +5,12 @@ import {
   BellIcon,
   CheckIcon,
   DashboardIcon,
-  LogoutIcon,
   NotificationIcon,
   SafetyCertificateIcon,
   TeamIcon,
 } from '../../components/ui/icons';
 import { Button, Empty, Popover, Segmented, Spin, Tooltip } from '../../components/ui';
-import AccountProfile from '../../components/AccountProfile';
-import BrandLogo from '../../components/BrandLogo';
+import StaffSidebar from '../../components/layout/StaffSidebar';
 import { useFeedback } from '../../components/useFeedback';
 import { api } from '../../lib/axios';
 import type { DashboardProps } from '../auth/pages/components/DashboardLayout';
@@ -291,41 +289,16 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
 
   return (
     <div className="adm">
-      {/* Sidebar - Matching Manager & Specialist */}
-      <aside className="adm-sidebar">
-        <a
-          className="adm-brand"
-          href="/dashboard"
-          onClick={e => {
-            e.preventDefault();
-            go('overview');
-          }}
-        >
-          <b><BrandLogo size={32} /></b>
-          <span>HorseRoute</span>
-        </a>
-
-        <span className="adm-role">● ADMIN · Quản trị viên</span>
-
-        <small>ĐIỀU HƯỚNG</small>
-        <nav>
-          {nav.map(n => (
-            <button
-              key={n.id}
-              className={view === n.id ? 'active' : ''}
-              onClick={() => go(n.id)}
-            >
-              {n.icon}
-              <span>{n.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        <AccountProfile account={account} roleName="Quản trị viên">
-          <button aria-label="Đăng xuất" onClick={handleLogout}>
-            <LogoutIcon />
-          </button>
-        </AccountProfile>
+      <aside className="staff-sidebar-frame">
+        <StaffSidebar
+          account={account}
+          roleLabel="Quản trị viên"
+          activeItem={view}
+          items={nav.map(item => ({ id: item.id, label: item.label, icon: item.icon }))}
+          onHome={() => go('overview')}
+          onSelect={id => go(id as AdminView)}
+          onLogout={handleLogout}
+        />
       </aside>
 
       {/* Main Workspace */}

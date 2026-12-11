@@ -11,7 +11,7 @@
 }
 
 .coordinator-app { min-width: 320px; min-height: 100vh; background: var(--coordinator-bg); }
-.coordinator-sider.hr-layout-sider-collapsed { padding-inline: 10px; }
+.coordinator-sider.hr-layout-sider-collapsed { padding: 0 !important; }
 
 .coordinator-shell { min-height: 100vh; background: var(--coordinator-bg); }
 .coordinator-sider {
@@ -19,7 +19,7 @@
   top: 0;
   height: 100vh;
   overflow-y: auto;
-  padding: 26px 18px 18px;
+  padding: 0;
   background: var(--staff-sidebar-background, #193e32) !important;
   box-shadow: 8px 0 30px rgba(9, 54, 61, .08);
 }
