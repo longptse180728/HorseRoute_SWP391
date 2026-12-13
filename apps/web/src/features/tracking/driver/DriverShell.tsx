@@ -1,8 +1,7 @@
-import BrandLogo from '../../../components/BrandLogo';
-import AccountProfile from '../../../components/AccountProfile';
+import StaffSidebar from '../../../components/layout/StaffSidebar';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, Drawer, Input } from '../../../components/ui';
-import { BellIcon, CalendarIcon, HistoryIcon, LogoutIcon, ReloadIcon, SearchIcon, TruckIcon, WarningIcon } from '../../../components/ui/icons';
+import { BellIcon, CalendarIcon, HistoryIcon, ReloadIcon, SearchIcon, TruckIcon, WarningIcon } from '../../../components/ui/icons';
 import type { CrewRole, IUser } from '@my-project/shared';
 import LogoutDialog from '../../auth/pages/components/LogoutDialog';
 import NotificationsPanel from '../../notifications/NotificationsPanel';
@@ -104,20 +103,16 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
       {confirmLogout && <LogoutDialog hasChanges={false} onCancel={() => setConfirmLogout(false)} onConfirm={() => { setConfirmLogout(false); logout(); }} />}
       <a className="drs-skip" href="#drs-main">Đến nội dung chính</a>
 
-      <aside className="drs-sidebar">
-        <div className="drs-sidebar-inner">
-          <div className="drs-brand"><span aria-hidden="true"><BrandLogo size={32}/></span>HorseRoute</div>
-          <div className="drs-role">{role} · {roleLabel}</div>
-          <p className="drs-nav-label">ĐIỀU HƯỚNG</p>
-          <nav aria-label={`Điều hướng ${roleLabel.toLowerCase()}`}>
-            {nav.map(item => (
-              <button key={item.id} type="button" aria-current={view === item.id ? 'page' : undefined} onClick={() => onNavigate(item.id)}>
-                <span aria-hidden="true">{item.icon}</span>{item.title}
-              </button>
-            ))}
-          </nav>
-          <AccountProfile account={account} roleName={roleLabel}><Button type="text" className="drs-logout" icon={<LogoutIcon />} aria-label="Đăng xuất" onClick={() => setConfirmLogout(true)} /></AccountProfile>
-        </div>
+      <aside className="staff-sidebar-frame drs-sidebar">
+        <StaffSidebar
+          account={account}
+          roleLabel={roleLabel}
+          activeItem={view}
+          items={nav.map(item => ({ id: item.id, label: item.title, icon: item.icon }))}
+          onHome={() => onNavigate(nav[0]?.id ?? 'trip')}
+          onSelect={onNavigate}
+          onLogout={() => setConfirmLogout(true)}
+        />
       </aside>
 
       <main className="drs-main" id="drs-main" tabIndex={-1}>

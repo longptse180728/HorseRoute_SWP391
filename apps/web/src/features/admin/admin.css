@@ -57,173 +57,6 @@
   cursor: pointer;
 }
 
-/* Sidebar */
-.adm-sidebar {
-  width: 264px;
-  flex: 0 0 264px;
-  background: var(--staff-sidebar-background, #193e32);
-  padding: 30px 20px;
-  display: flex;
-  flex-direction: column;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  color: white;
-  z-index: 100;
-}
-
-.adm-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: white;
-  font-weight: 800;
-  text-decoration: none;
-  font-size: 24px;
-}
-
-.adm-brand > b {
-  background: var(--staff-sidebar-mark-background, #815d3b);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  width: 43px;
-  height: 43px;
-  border-radius: 13px;
-  font-size: 24px;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-
-.adm-role {
-  align-self: flex-start;
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--staff-sidebar-role-background, rgba(255,189,63,.15));
-  color: var(--staff-sidebar-role-color, #ffc24a);
-  border: 1px solid #ffffff0c;
-  border-radius: 8px;
-  padding: 7px 11px;
-  margin: 25px 0 28px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.adm-sidebar > small {
-  font-size: 11px;
-  letter-spacing: 1.3px;
-  color: var(--staff-sidebar-section-text, #b2d2d2);
-  margin: 0 8px 16px;
-  text-transform: uppercase;
-  font-weight: 600;
-}
-
-.adm-sidebar nav {
-  display: grid;
-  gap: 8px;
-}
-
-.adm-sidebar nav button {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--staff-sidebar-text, #d4e5e7);
-  background: none;
-  border: 0;
-  min-height: 50px;
-  padding: 12px 15px;
-  text-align: left;
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 500;
-  transition: all 0.15s ease;
-  width: 100%;
-}
-
-.adm-sidebar nav button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-}
-
-.adm-sidebar nav button.active {
-  background: var(--staff-sidebar-selected-background, #e9e3d9);
-  color: var(--staff-sidebar-selected-text, #23483d);
-  font-weight: 750;
-  box-shadow: none;
-}
-
-.adm-sidebar nav button .hr-icon {
-  font-size: 18px;
-}
-
-.adm-sidebar nav em {
-  font-style: normal;
-  background: #df4455;
-  color: white;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 10px;
-  margin-left: auto;
-  min-width: 20px;
-  text-align: center;
-}
-
-.adm-user {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: #ffffff0b;
-  border-radius: 12px;
-  padding: 13px 12px;
-  font-size: 12px;
-}
-
-.adm-user > b {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  font-size: 14px;
-  background: var(--gold);
-  color: #164b55;
-  display: grid;
-  place-items: center;
-}
-
-.adm-user > span {
-  flex: 1;
-  min-width: 0;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.adm-user small {
-  display: block;
-  font-size: 10px;
-  color: #b2ced0;
-  margin-top: 3px;
-  font-weight: 400;
-}
-
-.adm-user button {
-  background: none;
-  border: 0;
-  color: #c6dedf;
-  padding: 6px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  border-radius: 6px;
-}
-
-.adm-user button:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-}
-
 /* Main Content */
 .adm-main {
   flex: 1;
@@ -286,7 +119,26 @@
   transition: all 0.2s;
 }
 
-.adm-tools > .notification-count-badge > button:hover {
+.adm-notification-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: inline-flex;
+  min-width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.adm-tools > .hr-popover-anchor > button:hover {
   border-color: #bad3cb;
   background: #fbfdfc;
 }
@@ -764,11 +616,6 @@
 
 /* Mobile responsive */
 @media (max-width: 1250px) {
-  .adm-sidebar {
-    width: 230px;
-    flex-basis: 230px;
-    padding: 24px 14px;
-  }
   .adm-main {
     padding: 24px 20px;
   }
@@ -793,24 +640,6 @@
 @media (max-width: 900px) {
   .adm {
     display: block;
-  }
-  .adm-sidebar {
-    width: 100%;
-    height: auto;
-    position: static;
-    padding: 16px 20px;
-  }
-  .adm-sidebar nav {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
-  }
-  .adm-sidebar nav button {
-    min-height: 44px;
-    font-size: 12px;
-    padding: 8px 12px;
-  }
-  .adm-role, .adm-sidebar > small, .adm-user {
-    display: none;
   }
   .adm-main {
     padding: 20px 16px;
@@ -847,4 +676,4 @@
 }
 
 /* Keep the leather accent readable on filled controls. */
-.adm-brand>b,.adm-user>b,.adm-gold.hr-btn,.adm-gold.hr-btn:hover{color:#fff}
+.adm-gold.hr-btn,.adm-gold.hr-btn:hover{color:#fff}

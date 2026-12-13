@@ -5,7 +5,7 @@ import { CrewRole } from '@my-project/shared';
 import { Alert, Button } from '../../../../components/ui';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../../../lib/axios';
-import type { DashboardProps } from '../components/DashboardLayout';
+import type { WorkspaceProps } from '../workspace.types';
 import DriverShell, { DRIVER_NAV } from '../../../tracking/driver/DriverShell';
 import DriverWorkspace from '../../../tracking/driver/DriverWorkspace';
 import EscortArea from '../../../tracking/escort/EscortArea';
@@ -20,7 +20,7 @@ const HEADINGS: Record<string, { title: string; description: string }> = {
 };
 
 /** Khung theo hồ sơ nhân sự; vai trò trong chuyến không thay thế chuyên môn của tài khoản. */
-export default function DriverDashboard({ account, logout }: DashboardProps) {
+export default function DriverDashboard({ account, logout }: WorkspaceProps) {
   const data = useDriverTrips();
   const profile = useQuery({ queryKey: ['crew-profile', account.id], queryFn: async () => (await api.get<{crewType: 'DRIVER' | 'ESCORT'}>('/users/me/crew')).data });
   // Chưa biết vai trò thì chưa vẽ khung nào, tránh nhấp nháy khung tài xế rồi đổi sang hộ tống.
@@ -30,7 +30,7 @@ export default function DriverDashboard({ account, logout }: DashboardProps) {
 }
 
 /** Driver/Escort dùng khung riêng (DriverShell) với 3 mục; các view cũ (assignments, milestones, horse-logs…) quy về `trip`. */
-function DriverArea({ account, logout, data: all }: DashboardProps & { data: DriverTrips }) {
+function DriverArea({ account, logout, data: all }: WorkspaceProps & { data: DriverTrips }) {
   // Lịch sử giao hàng của tài xế chỉ gồm chuyến làm DRIVER; chuyến làm hộ tống nằm ở khung hộ tống.
   const data = { ...all, history: all.historyFor(CrewRole.DRIVER) };
   const navigate = useNavigate();

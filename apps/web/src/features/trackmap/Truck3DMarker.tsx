@@ -4,23 +4,30 @@ import type { HTMLAttributes } from 'react';
 export default function Truck3DMarker({ label, className = '', ...props }: HTMLAttributes<HTMLSpanElement> & { label: string }) {
   return (
     <span {...props} className={`drm-vehicle ${className} drm-truck-3d`.trim()} role="img" aria-label={label} title={label}>
-      <svg viewBox="0 0 64 60" aria-hidden="true" focusable="false">
-        <ellipse cx="33" cy="49" rx="21" ry="6" fill="#15362e" opacity=".24" />
-        <path d="m13 25 5-3v17l-5 3zM47 22l5-3v17l-5 3z" fill="#17231f" />
-        <path d="m16 23 17-10 17 9-17 10z" fill="#e7c17e" />
-        <path d="m16 23 17 9v19l-17-10z" fill="#805c3b" />
-        <path d="m33 32 17-10v19l-17 10z" fill="#a87848" />
-        <path d="m20 15 13-8 14 8-14 8z" fill="#f1d49b" />
-        <path d="m20 15 13 8v12l-13-8z" fill="#23483d" />
-        <path d="m33 23 14-8v12l-14 8z" fill="#356657" />
-        <path d="m35 23 9-5v7l-9 5z" fill="#b8d6d7" />
-        <path d="m22 17 9 5v3l-9-5z" fill="#d8e9df" />
-        <path d="m22 15 11-7 11 6-11 7z" fill="#f4dcaa" />
-        <path d="m18 24 14 8v2l-14-8z" fill="#c99a5f" opacity=".9" />
-        <path d="m35 32 13-8v2l-13 8z" fill="#e3ba7b" />
-        <path d="m19 36 3 2v5l-3-2zM44 39l3-2v5l-3 2z" fill="#18231f" stroke="#f0c66e" strokeWidth="1.5" />
-        <path d="m21 28 3 2v4l-3-2z" fill="#f4c96a" />
-        <path d="m15 23 18 10v19M50 22 33 32" fill="none" stroke="#f4d9a2" strokeOpacity=".55" strokeWidth="1" />
+      <svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+        <ellipse cx="38" cy="57" rx="24" ry="7" fill="#15362e" opacity=".28" />
+
+        {/* Rear cargo body: visibly separate from the driver's cab. */}
+        <path d="m12 21 22-13 21 12-23 13z" fill="#f1d49b" stroke="#fff6df" strokeLinejoin="round" strokeWidth="1.5" />
+        <path d="m12 21 20 12v21L12 42z" fill="#805c3b" stroke="#f0d7a8" strokeLinejoin="round" strokeWidth="1.2" />
+        <path d="m32 33 23-13v20L32 54z" fill="#a87848" stroke="#f0d7a8" strokeLinejoin="round" strokeWidth="1.2" />
+        <path d="m17 25 11 7v14l-11-7z" fill="#916a44" opacity=".8" />
+        <path d="m34 35 17-10v3L34 38zM34 42l17-10v2L34 44z" fill="#e4bd80" opacity=".8" />
+
+        {/* Cab roof, windshield and two distinct side faces. */}
+        <path d="m29 37 15-9 19 10-16 10z" fill="#e9bd65" stroke="#fff0c8" strokeLinejoin="round" strokeWidth="1.5" />
+        <path d="m29 37 18 11v14L29 51z" fill="#285548" stroke="#d9c18e" strokeLinejoin="round" strokeWidth="1.2" />
+        <path d="m47 48 16-10v14L47 62z" fill="#193e32" stroke="#d9c18e" strokeLinejoin="round" strokeWidth="1.2" />
+        <path d="m34 38 10-6 11 6-9 6z" fill="#b8dfe2" stroke="#e6f5ed" strokeLinejoin="round" strokeWidth="1" />
+        <path d="m49 47 9-6v7l-9 6z" fill="#a8d5d8" stroke="#d9efeb" strokeLinejoin="round" strokeWidth=".8" />
+        <path d="m53 53 7-4v4l-7 4z" fill="#d8e3dc" />
+        <path d="m59 46 3-2v3l-3 2z" fill="#ffd66c" />
+        <path d="m47 55 3-2v4l-3 2z" fill="#ffd66c" />
+        <path d="m34 47 7 4v2l-7-4z" fill="#e9bd65" />
+
+        {/* Chunky tires and bright hubs make the vehicle read clearly at map size. */}
+        <path d="m13 37 5 3v9l-5-3zM29 48l5 3v9l-5-3zM33 46l5-3v9l-5 3zM47 56l5-3v9l-5 3z" fill="#17231f" stroke="#101a17" strokeLinejoin="round" strokeWidth="1" />
+        <path d="m15 40 2 1.2v3.5L15 43.5zM31 51l2 1.2v3.5L31 54.5zM34.5 46.7l2-1.2v3.5l-2 1.2zM48.5 56.8l2-1.2v3.5l-2 1.2z" fill="#d6b166" />
       </svg>
     </span>
   );

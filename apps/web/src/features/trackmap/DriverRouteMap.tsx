@@ -203,7 +203,7 @@ export default function DriverRouteMap({ map, track, running, ownFix, navigating
       {vehicle && (
         <Marker
           longitude={vehicle.lng} latitude={vehicle.lat} anchor="center" className="drm-vehicle-marker"
-          rotation={bearing} rotationAlignment={navigating ? 'map' : 'viewport'} pitchAlignment={navigating ? 'map' : 'viewport'}
+          rotation={bearing} rotationAlignment={navigating ? 'map' : 'viewport'} pitchAlignment="viewport"
         >
           <Truck3DMarker label={vehicle.label} className={[navigating && 'is-nav', running && 'is-running', vehicle.estimated && 'is-estimated'].filter(Boolean).join(' ')} />
         </Marker>

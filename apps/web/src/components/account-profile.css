@@ -6,15 +6,8 @@ body .account-profile-actions button{display:grid;place-items:center;width:34px;
 body .account-profile button:hover{background:#ffffff16}body .account-profile button:focus-visible{outline:2px solid #815d3b;outline-offset:3px}
 .account-profile.is-compact{flex-direction:column;padding:6px}.account-profile-modal{font-family:'Be Vietnam Pro','Segoe UI',sans-serif}.account-profile-summary{display:flex;align-items:center;gap:16px;padding:22px 0;border-bottom:1px solid #e0ebe7}.account-profile-summary .account-profile-avatar{width:64px;height:64px;font-size:26px}.account-profile-summary h2{font-family:inherit;font-size:20px;line-height:1.5;letter-spacing:normal;margin:0 0 5px;overflow-wrap:anywhere}.account-profile-summary div>span{color:#617b72}.account-profile-fields{margin:20px 0 0;display:grid;gap:18px}.account-profile-fields dt{font-size:12px;color:#71847e;margin-bottom:4px}.account-profile-fields dd{margin:0;color:#244b40;overflow-wrap:anywhere;font-weight:500}
 body .customer-user .account-profile{margin:0;color:#244b40;background:#edf5f2}body .customer .customer-nav{position:sticky;top:0;z-index:100}
-body .coordinator-sider-user .account-profile{width:100%;color:#fff}.coordinator-sider .hr-menu{min-height:0;overflow-y:auto;flex:1}.coordinator-sider-user{flex-shrink:0}
-@media(min-width:901px){
- body .sp-sidebar,body .mgr-sidebar,body .portal-dashboard .portal-sidebar{position:sticky;top:0;height:100dvh;min-height:0;align-self:flex-start;display:flex;flex-direction:column;overflow:hidden}
- body .sp-sidebar>nav,body .mgr-sidebar>nav,body .portal-dashboard .portal-sidebar>nav{flex:1;min-height:0;overflow-y:auto;align-content:start;margin-bottom:16px}
- body .sp-sidebar>.account-profile,body .mgr-sidebar>.account-profile,body .portal-sidebar>.account-profile{color:#fff}
- body .drs-sidebar-inner{overflow:hidden}body .drs-sidebar-inner>nav{flex:1;flex-shrink:1;min-height:0;overflow-y:auto;align-content:start}
-}
-@media(max-width:900px){body .sp-sidebar>.account-profile,body .mgr-sidebar>.account-profile{color:#fff;margin-top:12px}body .customer-user .account-profile-name{display:none}}
-body .coordinator-sider{overflow:hidden;height:100dvh}body .coordinator-sider .hr-layout-sider-children{height:100%;min-height:0}body .coordinator-sider .hr-menu{flex:1;min-height:0;overflow-y:auto}
+@media(min-width:901px){body .portal-dashboard .portal-sidebar{position:sticky;top:0;height:100dvh;min-height:0;align-self:flex-start;display:flex;flex-direction:column;overflow:hidden}body .portal-dashboard .portal-sidebar>nav{flex:1;min-height:0;overflow-y:auto;align-content:start;margin-bottom:16px}body .portal-sidebar>.account-profile{color:#fff}}
+@media(max-width:900px){body .customer-user .account-profile-name{display:none}}
 /* Shared account profile, matching the supplied blue/gold reference. */
 .profile-reference-modal{top:24px;max-width:calc(100vw - 32px);padding-bottom:24px;font-family:'Be Vietnam Pro','Segoe UI',sans-serif}
 .profile-reference-modal .hr-modal-container,.profile-reference-modal .hr-modal-content{padding:0;background:#f7f7f2;border-radius:22px;overflow:hidden}
