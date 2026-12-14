@@ -84,7 +84,7 @@ export default function JourneyRouteMap({ model, idPrefix = 'journey-route', col
       ))}
       {model.position && (
         <Marker longitude={model.position.lng} latitude={model.position.lat} anchor="center" className="drm-vehicle-marker"
-          rotation={model.positionStyle === 'vehicle' ? model.position.bearingDeg ?? 0 : 0} rotationAlignment="viewport" pitchAlignment="viewport">
+          rotation={0} rotationAlignment="viewport" pitchAlignment="viewport">
           {model.positionStyle === 'vehicle'
             ? <Truck3DMarker className={`crm-truck${running ? ' is-running' : ''}${model.position.estimated ? ' is-estimated' : ''}`} label={model.position.label} />
             : <span className="crm-stop is-start" role="img" aria-label={model.position.label} title={model.position.label} />}
