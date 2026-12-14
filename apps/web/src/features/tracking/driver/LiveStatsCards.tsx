@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Tooltip } from '../../../components/ui';
 import { ClockCircleIcon, DashboardIcon, EnvironmentIcon } from '../../../components/ui/icons';
 import type { ILegTracking, ITripMap } from '@my-project/shared';
 import { formatDayTime, formatDuration, formatKm } from './driver-ui';
@@ -32,7 +31,7 @@ function Stat({ label, icon, value, sub, tone, clamp, valueTone }: {
         <span className="drv-icon-box" aria-hidden="true">{icon}</span>
       </div>
       {clamp
-        ? <Tooltip title={value}><strong className="is-clamped" title={value}>{value}</strong></Tooltip>
+        ? <strong className="is-clamped" title={value}>{value}</strong>
         : <strong className={valueTone ? 'is-' + valueTone : undefined}>{value}</strong>}
       <small className={tone ? 'is-' + tone : undefined}>{sub}</small>
     </div>
