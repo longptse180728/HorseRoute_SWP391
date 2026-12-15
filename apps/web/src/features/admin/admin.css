@@ -409,7 +409,7 @@
   color: #389e0d;
 }
 
-/* Ant Design overrides for consistent styling */
+/* Shared HorseRoute control styling */
 .adm .hr-input, .adm .hr-input-number, .adm .hr-select-selector {
   border-radius: 9px !important;
   border-color: #dce7e7 !important;

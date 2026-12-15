@@ -1,8 +1,10 @@
 .order-intake-sheet{font-family:'Be Vietnam Pro',sans-serif;color:#173e46}
-.order-intake-sheet .hr-modal{max-width:calc(100vw - 32px);padding:0}
-.order-intake-sheet :is(.hr-modal-content,.hr-modal-container){padding:0;overflow:hidden;border:1px solid #dfe8ea;border-radius:18px;background:#f4f7f7}
-.order-intake-sheet .hr-modal-header{margin:0;padding:20px 28px 14px;border-bottom:1px solid #dfe8ea;background:#fff}
-.order-intake-sheet .hr-modal-close{top:19px;right:28px;width:36px;height:36px;border-radius:10px;background:#eef3f4;color:#3d5258}
+.order-intake-sheet.hr-modal{max-width:calc(100vw - 32px);padding:0}
+.order-intake-sheet.hr-modal{overflow:hidden;border:1px solid #dfe8ea;border-radius:18px;background:#f4f7f7}
+.order-intake-sheet .hr-dialog__body{padding:0}
+.order-intake-sheet .hr-modal-content{padding:0;overflow:hidden;border-radius:18px;background:#f4f7f7}
+.order-intake-sheet .hr-dialog__header{margin:0;padding:20px 28px 14px;border-bottom:1px solid #dfe8ea;background:#fff}
+.order-intake-sheet .hr-modal-close{width:36px;height:36px;border-radius:10px;background:#eef3f4;color:#3d5258}
 .ois-title{padding-right:42px;font-family:'Be Vietnam Pro',sans-serif}
 .ois-title>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ois-title strong{font-size:22px;line-height:1.4;color:#0f3d46}
@@ -44,7 +46,7 @@
 .ois-assessment{font-size:12px;margin:0}.ois-assessment dt{color:#6c8287;margin-top:12px}.ois-assessment dd{margin:4px 0;line-height:1.6}
 .order-intake-sheet .hr-modal-footer{margin:0;padding:16px 28px;border-top:1px solid #dfe8ea;background:#fff}
 .ois-footer{display:flex;gap:10px;align-items:center}.ois-footer>span{margin-right:auto;font-size:12px;color:#5b6b70;text-align:left}.ois-footer .hr-btn{height:38px;border-radius:9px;font-size:12px;font-weight:600}.ois-footer .hr-btn-primary{background:#0f4a55}
-@media(max-width:760px){.ois-columns{grid-template-columns:1fr}.ois-summary{grid-template-columns:1fr 1fr}.order-intake-sheet .hr-modal-body{padding:16px;max-height:calc(100dvh - 240px)}.order-intake-sheet .hr-modal-header,.order-intake-sheet .hr-modal-footer{padding:16px}.ois-title strong{font-size:18px}.ois-title p{font-size:11px}.order-intake-sheet .hr-modal-close{right:16px;top:16px}.ois-footer{flex-wrap:wrap}.ois-footer>span{flex-basis:100%;font-size:11px}.ois-footer .hr-btn:first-of-type{margin-left:auto}.ois-contacts,.ois-horses{grid-template-columns:1fr;gap:12px}.ois-panel{padding:14px}}
+@media(max-width:760px){.ois-columns{grid-template-columns:1fr}.ois-summary{grid-template-columns:1fr 1fr}.order-intake-sheet .hr-modal-body{padding:16px;max-height:calc(100dvh - 240px)}.order-intake-sheet .hr-dialog__header,.order-intake-sheet .hr-modal-footer{padding:16px}.ois-title strong{font-size:18px}.ois-title p{font-size:11px}.ois-footer{flex-wrap:wrap}.ois-footer>span{flex-basis:100%;font-size:11px}.ois-footer .hr-btn:first-of-type{margin-left:auto}.ois-contacts,.ois-horses{grid-template-columns:1fr;gap:12px}.ois-panel{padding:14px}}
 
 /* Sidebar navigation inside the order sheet. */
 .order-intake-sheet .hr-modal-body{padding:0;overflow:hidden;max-height:none}

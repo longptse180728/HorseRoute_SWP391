@@ -1,5 +1,7 @@
 import type { ILogAttachment, IOrderTimeline } from '@my-project/shared';
 import JourneyEventList from '../../journey/JourneyEventList';
+import { formatDateTime, ORDER_STATUS_LABEL } from '../tracking.format';
+import { statuses } from '../../orders/types';
 import CheckinPhotoStrip from '../CheckinPhotoStrip';
 
 /** Một mốc trong dòng thời gian của khách (giống trang theo dõi đơn của sàn thương mại điện tử). */
@@ -85,12 +87,21 @@ export default function CustomerJourneyTimeline({ timeline, now = Date.now() }: 
   return (
     <>
       <section className="portal-panel trk-panel trk-journey-head" aria-label="Thời gian giao dự kiến">
-        <p className="trk-journey-code">{timeline.orderCode}{first && lastLeg ? ` · ${first.fromLocationName} → ${lastLeg.toLocationName}` : ''}</p>
+        <div className="trk-journey-summary">
+          <p className="trk-journey-code">{timeline.orderCode}{first && lastLeg ? ` · ${first.fromLocationName} → ${lastLeg.toLocationName}` : ''}</p>
+          <span className="status-chip" data-status={timeline.orderStatus}>{ORDER_STATUS_LABEL[timeline.orderStatus] ?? statuses[timeline.orderStatus] ?? timeline.orderStatus}</span>
+        </div>
         <h2 className={delivered ? 'is-done' : undefined}>
-          {delivered ? `Giao vào ${shortDate(delivered.at)}`
-            : arrival ? `Dự kiến giao từ ${shortDate(arrival)} đến ${shortDate(Date.parse(arrival) + DAY_MS)}`
+          {delivered ? `Đã giao · ${formatDateTime(delivered.at)}`
+            : arrival ? `Dự kiến giao ${formatDateTime(arrival)}`
             : 'Chưa có lịch giao dự kiến'}
         </h2>
+        <p className="trk-journey-updated">
+          {timeline.lastUpdatedAt
+            ? `Cập nhật lần cuối ${formatDateTime(timeline.lastUpdatedAt)}${timeline.lastUpdatedByName ? ` · ${timeline.lastUpdatedByName}` : ''}`
+            : 'Chưa có cập nhật hành trình'}
+          {timeline.orderStatus === 'IN_TRANSIT' && <span> · Tự làm mới mỗi phút</span>}
+        </p>
         {borderStatus && <p className="trk-journey-border" role="status">{borderStatus}</p>}
         <ol className="trk-journey-steps" aria-label="Tiến trình chuyến">
           {STEPS.map((label, index) => (
