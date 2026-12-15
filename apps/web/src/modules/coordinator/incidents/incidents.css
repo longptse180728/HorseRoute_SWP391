@@ -43,7 +43,9 @@
   background: #eef1eb; display: inline-grid; place-items: center; font-size: 11px; color: #607b80; }
 
 /* ── Modal chi tiết ── */
-.coord-inc-modal .hr-modal-container { border-radius: 22px; border-top: 6px solid #dc2626; }
+.coord-inc-modal.hr-modal { border-radius: 22px; border-top: 6px solid #dc2626; }
+.coord-inc-detail-modal .hr-dialog__header { position: absolute; top: 10px; right: 10px; z-index: 2; width: auto; margin: 0; padding: 0; justify-content: flex-end; }
+.coord-inc-detail-modal .coord-inc-heading { padding-right: 44px; }
 .coord-inc-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .coord-inc-modal-actions .hr-btn { border-radius: 12px; font-weight: 700; }
 .coord-inc-handle.hr-btn { background: #23483d; }

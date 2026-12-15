@@ -20,7 +20,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   const appearance = danger ? 'danger' : variant || (type === 'primary' ? 'primary' : 'secondary');
   return <button {...props} ref={ref} data-icon-only={icon && !children ? 'true' : undefined} type={htmlType || (['submit', 'reset'].includes(type) ? type as 'submit' | 'reset' : 'button')} disabled={disabled || loading} aria-busy={loading || undefined}
-    className={`hr-btn hr-button hr-button--${appearance} hr-btn-${type} hr-btn-${size}${fullWidth || block ? ' hr-button--full' : ''}${ghost ? ' hr-btn-ghost' : ''}${shape === 'circle' ? ' hr-btn-circle' : ''} ${className}`}>
+    className={`hr-btn hr-button hr-button--${appearance} hr-btn-${type} hr-btn-${size}${fullWidth || block ? ' hr-button--full' : ''}${ghost ? ' hr-btn-ghost hr-btn-background-ghost' : ''}${shape === 'circle' ? ' hr-btn-circle' : ''}${appearance === 'danger' ? ' hr-btn-dangerous' : ''}${loading ? ' hr-btn-loading' : ''} ${className}`}>
     {loading ? <span className="hr-spinner" aria-hidden="true" /> : icon}{children}
   </button>;
 });

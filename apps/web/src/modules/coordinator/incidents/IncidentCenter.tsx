@@ -150,7 +150,7 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
       {holder}
       {children}
       <Modal
-        open={modalOpen} centered width={680} title={null} footer={null} destroyOnHidden rootClassName="coordinator-scope coord-inc-modal"
+        open={modalOpen} centered width={680} title={null} footer={null} destroyOnHidden rootClassName="coordinator-scope coord-inc-modal coord-inc-detail-modal"
         onCancel={() => { setDetail(null); setDetailError(''); setDetailLoading(false); }}
       >
         {detailLoading && <div className="coord-inc-loading"><Spin /></div>}
