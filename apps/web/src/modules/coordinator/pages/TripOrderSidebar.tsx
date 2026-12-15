@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../../../lib/axios';
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 import { type OrderDetail } from '../../../features/orders/types';
+import HorsePhotoStrip from '../../../features/orders/HorsePhotoStrip';
 import OrderCustomsCard from '../../../features/orders/OrderCustomsCard';
 
 type Contact = { name?: string; phone?: string };
@@ -41,6 +42,7 @@ export default function TripOrderSidebar({ orderId }: { orderId: string }) {
       <div><dt>Số ngựa</dt><dd>{order.horses.length}</dd></div>
       <div><dt>Giấy tờ đã duyệt</dt><dd>{order.documents.filter((item) => item.status === 'VALID').length}/{order.documents.length}</dd></div>
     </dl>
+    <div className="order-sidebar-requirements"><small>Ảnh ngựa</small><HorsePhotoStrip orderId={orderId} /></div>
     <OrderCustomsCard className="order-customs" role="coordinator" order={order} onSaved={() => void query.refetch()} />
     <div className="order-sidebar-requirements"><small>Yêu cầu đặc biệt</small><p>{order.special_requirements || 'Không có yêu cầu đặc biệt'}</p></div>
   </Card>;

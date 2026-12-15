@@ -35,7 +35,7 @@ export function apiRoutes(services: Services, tokens: TokenService, userRequestL
   router.use('/customer', customerRoutes(services.customer));
   router.use('/specialist', specialistRoutes(services.specialist));
   router.use('/users', usersRoutes(services.users));
-  router.use('/orders', ordersRoutes(services.orders));
+  router.use('/orders', ordersRoutes(services.orders, services.horsePhotos));
   router.use('/documents', documentsRoutes(services.documents));
   router.use('/clearance', clearanceRoutes(services.clearance));
   router.use('/trips', tripsRoutes(services.trips));

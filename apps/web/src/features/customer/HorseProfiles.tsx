@@ -9,6 +9,7 @@ import { isAxiosError } from 'axios';
 import { api } from '../../lib/axios';
 import { shrinkPhoto } from '../../lib/shrink-photo';
 import type { Profile } from './CustomerJourney';
+import HorsePhotoFields from './HorsePhotoFields';
 import './horse-profiles.css';
 
 type DocumentType = {id:string;name:string;description:string};
@@ -46,7 +47,14 @@ export default function HorseProfiles({profiles,types,ownerName,reload,onDirty,s
     if (dirty) modal.confirm({title:'Bỏ thay đổi chưa lưu?',content:'Thông tin và tệp vừa chọn chưa được lưu vào hồ sơ.',okText:'Bỏ thay đổi',cancelText:'Tiếp tục chỉnh sửa',onOk:discard});
     else discard();
   }
-  function next() {if(form.current?.reportValidity())setStep(1);}
+  const hasPhoto = () => !!editing?.files.some(f=>f.kind==='PHOTO')||Object.values(pending).some(f=>f.kind==='PHOTO');
+  function needPhoto() {
+    if(hasPhoto())return false;
+    setStep(0);setSaveError('Thêm ít nhất một ảnh ngựa để chuyên viên và tổ lái nhận đúng ngựa.');
+    requestAnimationFrame(()=>document.getElementById('hp-photos')?.scrollIntoView({block:'center'}));
+    return true;
+  }
+  function next() {if(form.current?.reportValidity()&&!needPhoto()){setSaveError('');setStep(1);}}
   function choose(file:File,kind:PendingFile['kind'],slot:string) {
     if(file.size>5*1024*1024) {void message.error('Mỗi tệp tối đa 5 MB.');return;}
     if(!(kind==='PHOTO'?['image/png','image/jpeg']:['application/pdf','image/png','image/jpeg']).includes(file.type)) {void message.error('Chọn tệp '+(kind==='PHOTO'?'JPG hoặc PNG.':'PDF, JPG hoặc PNG.'));return;}
@@ -55,6 +63,7 @@ export default function HorseProfiles({profiles,types,ownerName,reload,onDirty,s
   async function save() {
     if(!editing||busy)return;
     if(!form.current?.checkValidity()){setStep(0);requestAnimationFrame(()=>form.current?.reportValidity());return;}
+    if(needPhoto())return;
     setBusy(true);setSaveError('');
     let profileSaved=false;
     try {
@@ -129,6 +138,8 @@ export default function HorseProfiles({profiles,types,ownerName,reload,onDirty,s
               <Field label="Chủ sở hữu"><input maxLength={120} value={editing.ownerName} onChange={e=>change({ownerName:e.target.value})}/></Field>
             </div>
             <Field label="Đặc điểm nhận dạng & lưu ý sức khỏe"><textarea rows={2} maxLength={255} value={editing.note} placeholder="Đốm trắng ở trán, tính cách, dị ứng hoặc lưu ý chăm sóc…" onChange={e=>change({note:e.target.value})}/></Field>
+            <div id="hp-photos" className="hp-field" role="group" aria-label="Ảnh ngựa"><span>Ảnh ngựa *</span><p className="hp-help">Cần ít nhất một ảnh, JPG hoặc PNG, tối đa 5 MB. Chụp rõ toàn thân để nhận dạng khi đón và giao ngựa.</p>
+              <HorsePhotoFields stored={editing.files} disabled={busy} pending={slot=>pending['PHOTO:'+slot]?.file} onChoose={(file,slot)=>choose(file,'PHOTO',slot)}/></div>
           </fieldset>
           <fieldset className="hp-form-section" hidden={step!==1}><legend>Giấy tờ sức khỏe & kiểm dịch</legend><p className="hp-help">Có thể lưu hồ sơ và bổ sung giấy tờ sau.</p>
             {!coreTypes.length&&<Alert type="warning" title="Chưa tải được danh mục giấy tờ. Hãy đóng và thử tải lại danh sách hồ sơ."/>}

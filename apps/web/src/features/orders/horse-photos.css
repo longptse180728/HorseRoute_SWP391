@@ -1,0 +1,20 @@
+.horse-photos { display: grid; gap: 14px; }
+.horse-photos h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #263744; }
+.horse-photos-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.horse-photos-row button { display: grid; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.horse-photos-row button:focus-visible { outline: 2px solid #23483d; outline-offset: 3px; border-radius: 8px; }
+.horse-photos-row button span:last-child { font-size: 12px; color: #52626d; }
+/* Dải ảnh dùng ngoài màn theo dõi nên tự khai báo kích thước, không dựa vào tracking.css. */
+.horse-photos .trk-thumb, .hp-photo .trk-thumb { width: 112px; height: 84px; object-fit: cover; border-radius: 8px; background: #eef1eb; display: inline-grid; place-items: center; font-size: 12px; color: #52626d; text-align: center; }
+.horse-photos-note { margin: 0; font-size: 13px; color: #52626d; }
+.horse-photos-note button { border: 0; background: none; padding: 0; color: #19454b; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+.hp-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 10px 0 6px; }
+.hp-photo { position: relative; display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: #263744; }
+.hp-photo-tile { position: relative; display: grid; place-items: center; gap: 4px; aspect-ratio: 4 / 3; border: 1px dashed #cdd9e2; border-radius: 8px; background: #fafcfd; color: #23483d; overflow: hidden; cursor: pointer; }
+.hp-photo-tile.has-file { border-style: solid; border-color: #b9e6d3; }
+.hp-photo-tile:focus-within { outline: 2px solid #23483d; outline-offset: 2px; }
+.hp-photo-tile input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.hp-photo-tile img, .hp-photo-tile .trk-thumb { width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; }
+.hp-photo small { font-weight: 400; color: #52626d; }
+@media (max-width: 640px) { .hp-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
