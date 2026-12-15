@@ -47,7 +47,11 @@ const parseBooking = (value: unknown): { sender?: Contact; recipient?: Contact; 
   try { return (typeof value === 'string' ? JSON.parse(value) : value) as never; } catch { return {}; }
 };
 
-const gateCountry = (code: string | undefined) => Object.values(BORDER_GATES).find(gate => gate.code === code)?.entry.country;
+/** Nước ở bên kia cửa khẩu. Danh mục ghi theo chiều từ Việt Nam ra, nên chiều về phải lấy phía còn lại. */
+export const acrossGate = (code: string | undefined, from: string): string => {
+  const gate = Object.values(BORDER_GATES).find(item => item.code === code);
+  return (gate && [gate.entry, gate.exit].map(side => countryCode(side.country)).find(country => country && country !== from)) ?? from;
+};
 const distance = new RouteDistanceService();
 /** Tọa độ một đầu tuyến: ưu tiên địa chỉ đầy đủ nếu nằm gần phường/tỉnh trong đơn; không thì lấy tâm phường hoặc tỉnh. */
 async function locateContact(contact: Contact | undefined, fallbackText: string | null, country: 'VN' | 'CN' | 'KH' | null, side: string) {
@@ -247,7 +251,7 @@ export async function buildAutoRoutePlan(tripId: string, input: AutoRoutePlanInp
     if (missing) warnings.push(searchFailed
       ? `Chưa tra được trạm thật trên bản đồ cho ${missing} điểm nghỉ (dịch vụ bản đồ không phản hồi). Hãy tạo lại lộ trình sau ít phút hoặc chọn trạm bằng tay.`
       : `Có ${missing} điểm nghỉ không tìm thấy trạm thật gần tuyến. Hãy kiểm tra và đặt lại bằng tay.`);
-    const countryAt = (atMin: number) => fixed.reduce((code, p, i) => p.borderStage === 'CLEARED' && atMin > fixedAt[i - 1] ? countryCode(gateCountry(p.gateCode)) ?? code : code, fromCountry as string);
+    const countryAt = (atMin: number) => fixed.reduce((code, p, i) => p.borderStage === 'CLEARED' && atMin > fixedAt[i - 1] ? acrossGate(p.gateCode, code) : code, fromCountry as string);
     const fresh = rests.filter(rest => isFound(rest.catalogId));
     if (fresh.length) await deps.saveStops?.(fresh.map(rest => ({ name: rest.label, kind: found.get(rest.catalogId!)!.kind, latitude: rest.latitude, longitude: rest.longitude, country: countryAt(rest.atMin), address: placeOf.get(rest) ?? null })));
     waypoints = [start];

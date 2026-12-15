@@ -1,8 +1,8 @@
 import { MAP_REQUEST_HEADERS, geocodingUrl } from '../../shared/config/map-services';
 import { photonHealth } from '../../shared/config/nominatim';
-import type { OsmPlace } from '../../shared/config/overpass';
 import { AutoplanParams, CatalogStop, LngLat, PlannedRest, distanceM, placeRestStops } from './route-autoplan';
 
+type OsmPlace = { latitude: number; longitude: number; tags: Record<string, string> };
 /** Trạm có thật tìm thấy trên bản đồ, chưa có trong danh mục. */
 export type FoundStop = CatalogStop & { kind: 'REST_STOP' | 'FUEL_STOP' };
 const SEARCH_RADIUS_KM = 12, MAX_ROUNDS = 4, SAME_PLACE_M = 300;

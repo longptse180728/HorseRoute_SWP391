@@ -125,9 +125,13 @@ function validateCrewRoleSelection(
 }
 
 function TripWorkspace({ id }: { id: string }) {
+  const [legs, setLegs] = useState<TripPlanLegInput[]>([]);
+  // Xe và người rảnh xét theo giờ đang nhập, không đợi lưu kế hoạch.
+  const departure = inputToUtc(legs[0]?.plannedDepartureAt || ""), arrival = inputToUtc(legs[legs.length - 1]?.plannedArrivalAt || "");
+  const hours = Date.parse(arrival) > Date.parse(departure) ? { departure, arrival } : undefined;
   const detail = useTripDetailQuery(id),
-    options = useTripPlanOptionsQuery(id),
-    crew = useTripAssignmentsQuery(id);
+    options = useTripPlanOptionsQuery(id, hours, detail.data?.routePlanRevision),
+    crew = useTripAssignmentsQuery(id, hours);
   const { account } = useAuth();
   const qc = useQueryClient();
   const { message } = useFeedback();
@@ -135,7 +139,6 @@ function TripWorkspace({ id }: { id: string }) {
     setDirty: (v: boolean) => void;
     go: (p: string) => void;
   }>();
-  const [legs, setLegs] = useState<TripPlanLegInput[]>([]);
   const [fleet, setFleet] = useState<FleetDraft>([]);
   const [changed, setChanged] = useState(false),
     [assignmentChanged, setAssignmentChanged] = useState(false),

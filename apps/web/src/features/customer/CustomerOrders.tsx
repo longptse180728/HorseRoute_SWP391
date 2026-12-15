@@ -18,7 +18,9 @@ function progress(order:CustomerOrder):{step:number;label:string;hint:string} {
     case 'PENDING': return {step:1,label:'Gửi đơn',hint:'Đã gửi đơn, đang chờ quản lý tiếp nhận và xét duyệt.'};
     case 'NEED_INFO': return {step:1,label:'Cần bổ sung',hint:'Quản lý yêu cầu bổ sung thông tin. Mở chi tiết để xem phản hồi.'};
     case 'APPROVED': return order.quote_total==null?{step:2,label:'Đã duyệt đơn',hint:'Đơn đã được duyệt. Chưa có báo giá chính thức.'}:{step:3,label:'Báo giá',hint:'Đã có báo giá chính thức. Mở chi tiết để xem thông tin thanh toán.'};
-    case 'PREPARING': return {step:4,label:'Chuẩn bị',hint:'Đơn đang được chuẩn bị cho chuyến vận chuyển.'};
+    // Báo giá có sau khi lập kế hoạch, nên đơn đang chuẩn bị vẫn có thể đang chờ báo giá hoặc chờ đặt cọc.
+    case 'PREPARING': if(Number(order.paid)<=0)return order.quote_total==null?{step:2,label:'Đã duyệt đơn',hint:'Chúng tôi đang lập lộ trình và xếp xe. Báo giá chính thức sẽ có sau khi kế hoạch được duyệt.'}:{step:3,label:'Báo giá',hint:'Đã có báo giá chính thức. Mở chi tiết để đặt cọc giữ lịch xe.'};
+      return {step:4,label:'Chuẩn bị',hint:'Đơn đang được chuẩn bị cho chuyến vận chuyển.'};
     case 'READY': return {step:5,label:'Sẵn sàng',hint:'Đơn đã sẵn sàng cho chuyến vận chuyển.'};
     case 'IN_TRANSIT': return {step:6,label:'Vận chuyển',hint:'Ngựa đang được vận chuyển đến điểm giao.'};
     case 'DELIVERED': return {step:7,label:'Đã giao',hint:'Đã giao ngựa. Đơn chưa có đủ thông tin xác nhận thanh toán hoàn tất.'};

@@ -72,7 +72,7 @@ export class TripsRepository {
       v.license_plate plateNumber,v.capacity_stalls capacityStalls,tv.horse_count horseCount
       FROM trip_vehicles tv JOIN vehicles v ON v.id=tv.vehicle_id WHERE tv.trip_id=? ORDER BY tv.id`, [id]);
   }
-  async replaceFleet(id: string, actor: string, input: import('./trip-fleet.schema').TripFleetInput) {
+  async replaceFleet(id: string, actor: string | null, input: import('./trip-fleet.schema').TripFleetInput) {
     const oldVehicles = await this.fleet(id), oldCrew = await this.assignments(id);
     await this.db.query('DELETE FROM trip_assignments WHERE trip_id=?', [id]);
     await this.db.query('DELETE FROM trip_vehicles WHERE trip_id=?', [id]);
@@ -254,11 +254,11 @@ export class TripsRepository {
       SELECT id,'TRIP_PLAN_SUBMITTED',?,'TRIP',?,'IN_APP' FROM users WHERE role='MANAGER' AND account_status='ACTIVE'`,
       [`${await this.tripLabel(id)}: kế hoạch đã được gửi, chờ quản lý duyệt.`, id]);
   }
-  async assignmentOptions(tripId: string): Promise<CrewOption[]> {
+  async assignmentOptions(tripId: string, window?: TripWindow): Promise<CrewOption[]> {
     const rows: {id:string;fullName:string;crewType:CrewOption['crewType'];workStatus:CrewOption['workStatus']}[] = await this.db.query(`SELECT CAST(u.id AS CHAR) id,u.full_name fullName,cp.crew_type crewType,cp.work_status workStatus
       FROM users u LEFT JOIN crew_profiles cp ON cp.user_id=u.id
       WHERE u.role='DRIVER_ESCORT' AND u.account_status='ACTIVE' ORDER BY u.full_name,u.id`);
-    return Promise.all(rows.map(async row => ({...row, selectable: !!row.crewType && await this.crewAvailable(row.id,tripId,row.workStatus)})));
+    return Promise.all(rows.map(async row => ({...row, selectable: !!row.crewType && await this.crewAvailable(row.id,tripId,row.workStatus,window)})));
   }
 
   assignments(id: string): Promise<AssignmentRow[]> {

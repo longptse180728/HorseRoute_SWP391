@@ -95,7 +95,6 @@ module.exports = async function fixture() {
   }).listen(0,'127.0.0.1');
   await once(provider,'listening');
   process.env.ROUTE_PREVIEW_SECRET = crypto.randomBytes(32).toString('hex');
-  process.env.OVERPASS_URL = '';
   process.env.MAP_GEOCODING_URL = 'http://127.0.0.1:' + provider.address().port + '/search';
   process.env.MAP_ROUTING_URL = 'http://127.0.0.1:' + provider.address().port + '/directions/';
   const tokens = new TokenService(crypto.randomBytes(32).toString('hex'));

@@ -16,6 +16,7 @@ import { AUTOPLAN_PARAM_CODES, autoplanParams, longestContinuousDrive } from './
 import { complianceBlockers } from './trips.compliance';
 import { drive, returnGarage, warmDrives } from './vehicle-garages';
 
+type TripHours = { departure: Date; arrival: Date };
 /** Đủ cọc: có báo giá đã duyệt và tổng tiền đã trả ít nhất bằng tiền cọc. Chưa có báo giá thì coi là chưa đủ. */
 export const depositSatisfied = (money: { deposit: number | null; paid: number }) => money.deposit !== null && money.paid >= money.deposit;
 
@@ -420,9 +421,9 @@ export class TripsService {
       if (await repo.crewOverlaps(tripId, assignment.userId, departure, arrival)) throw new ConflictException('Nhân sự trùng lịch với chuyến đã được duyệt.');
     }
   }
-  async assignmentOptions(account: User, id: string) {
+  async assignmentOptions(account: User, id: string, window?: TripHours) {
     await this.accessible(account, id);
-    return { items: await this.repository.assignmentOptions(id) };
+    return { items: await this.repository.assignmentOptions(id, window) };
   }
   async assignments(account: User, id: string): Promise<TripAssignments> {
     await this.accessible(account, id);
@@ -535,8 +536,9 @@ export class TripsService {
     if (ends) await warmDrives(garages, [ends.pickup, ends.delivery]);
     return { garages, ends };
   }
-  async planOptions(account: User, id: string): Promise<TripPlanOptions> {
+  async planOptions(account: User, id: string, hours?: TripHours): Promise<TripPlanOptions> {
     const trip = await this.accessible(account, id);
+    const departure = hours?.departure ?? trip.plannedDepartureAt, arrival = hours?.arrival ?? trip.plannedArrivalAt;
     const [locations, vehicles, requiredHorseCount, { garages, ends }] = await Promise.all([
       this.repository.locations(), this.repository.vehicles(),
       this.repository.normalHorseCount(trip.orderId), this.warmGarages(id),
@@ -549,10 +551,10 @@ export class TripsService {
         latitude: l.latitude === null ? null : Number(l.latitude), longitude: l.longitude === null ? null : Number(l.longitude) })),
       vehicles: await Promise.all(vehicles.map(async v => {
         const owners = await this.repository.resourceOwners('vehicle',v.id);
-        const garageId = await this.repository.garageBefore(v.id, id, trip.plannedDepartureAt);
+        const garageId = await this.repository.garageBefore(v.id, id, departure);
         const departGarage = garages.find(g => g.id === garageId) ?? null;
         const approach = departGarage && ends ? drive(departGarage, ends.pickup) : null;
-        const window = { departure: trip.plannedDepartureAt, arrival: trip.plannedArrivalAt, approachMin: approach?.minutes, returnMin: home && ends ? drive(ends.delivery, home).minutes : null };
+        const window = { departure, arrival, approachMin: approach?.minutes, returnMin: home && ends ? drive(ends.delivery, home).minutes : null };
         const [conflicts, free] = await Promise.all([this.repository.vehicleConflicts(v.id, id, window), this.repository.vehicleFree(v.id, id, v.status, window)]);
         return { ...v, currentTrips: owners, selectable: free, conflicts, place: places.get(v.id) ?? null,
           departGarage: departGarage && { id: departGarage.id, name: departGarage.name }, approachKm: approach?.km ?? null, returnGarage: home ? { id: home.id, name: home.name } : null };

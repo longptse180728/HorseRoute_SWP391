@@ -260,7 +260,9 @@ test('BR-PV-05: PublicJourneyTimeline stays isolated with zero photo code or tra
 
 test('BR-PV-03 / 04 / 06 & Section 7: Authenticated attachment access, error safety, and lightbox wiring hold in source', () => {
   const attSrc = fs.readFileSync(path.join(webRoot, 'src/features/tracking/AttachmentImage.tsx'), 'utf8');
-  assert.match(attSrc, /trackingApi\s*\.attachmentBlob\(id\)/);
+  // Ảnh mặc định vẫn tải qua API có xác thực; nơi khác có thể truyền hàm tải riêng.
+  assert.match(attSrc, /load = trackingApi\.attachmentBlob/);
+  assert.match(attSrc, /load\(id\)/);
   assert.match(attSrc, /URL\.revokeObjectURL/);
   assert.match(attSrc, /setFailed\(true\)/);
   assert.equal(attSrc.includes('storagePath'), false);

@@ -5,6 +5,10 @@ import { idSchema } from '../../shared/utils/validation.util';
 export { routePlanWriteSchema, routePreviewSchema } from './trip-route-plan';
 export { vietnamCalendarDate };
 export const tripIdSchema = idSchema.refine(id => id.length < 20 || (id.length === 20 && id <= '18446744073709551615'), 'ID vượt giới hạn BIGINT UNSIGNED.');
+/** Khung giờ đang nhập trên màn lập kế hoạch, để xét xe và người rảnh trước khi lưu. Bỏ trống thì dùng giờ đã lưu. */
+export const resourceWindowSchema = z.object({ departure: z.string().datetime({ offset: true }), arrival: z.string().datetime({ offset: true }) })
+  .refine(v => Date.parse(v.arrival) > Date.parse(v.departure), { path: ['arrival'], message: 'Giờ đến phải sau giờ đi.' })
+  .transform(v => ({ departure: new Date(v.departure), arrival: new Date(v.arrival) }));
 export const tripQuerySchema = paginationSchema.extend({
   search: z.string().trim().max(150).optional(),
   status: z.enum(['all', 'APPROVED', 'PREPARING', 'READY', 'IN_TRANSIT', 'DELIVERED', 'REJECTED', 'CANCELLED']).optional(),

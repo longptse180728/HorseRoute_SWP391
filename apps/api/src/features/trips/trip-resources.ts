@@ -67,7 +67,7 @@ export async function lockResources(db: DB, vehicles: string[], crew: string[]) 
   }
 }
 /** Trạng thái lưu trên xe/người suy từ mọi chuyến đang giữ; `override` là trạng thái chuyến đang được đổi trong transaction này. */
-export async function refreshResourceStatus(db: DB, kind: Kind, id:string, tripId:string, actor?:string, override?:string) {
+export async function refreshResourceStatus(db: DB, kind: Kind, id:string, tripId:string, actor?:string|null, override?:string) {
   const states = (await resourceUses(db,kind,id)).filter(u=>!override || u.tripId!==tripId).map(u=>u.orderStatus);
   if (override) states.push(override);
   const active = states.filter(s=>s!=='DELIVERED' && s!=='CANCELLED');
@@ -78,7 +78,7 @@ export async function refreshResourceStatus(db: DB, kind: Kind, id:string, tripI
   await db.query("INSERT INTO audit_logs(actor_id,entity_type,entity_id,action,old_value,new_value) VALUES (?,?,?,'RESOURCE_STATUS',?,?)",
     [actor ?? null,kind==='vehicle'?'VEHICLE':'CREW_PROFILE',id,JSON.stringify({status:before?.status,tripId}),JSON.stringify({status:value,tripId})]);
 }
-export async function syncTripResources(db: DB, tripId:string, status:string, actor?:string) {
+export async function syncTripResources(db: DB, tripId:string, status:string, actor?:string|null) {
   const vehicles: {id:string}[] = await db.query('SELECT CAST(vehicle_id AS CHAR) id FROM trip_vehicles WHERE trip_id=?',[tripId]);
   const crew: {id:string}[] = await db.query('SELECT CAST(user_id AS CHAR) id FROM trip_assignments WHERE trip_id=?',[tripId]);
   await lockResources(db,vehicles.map(v=>v.id),crew.map(p=>p.id));

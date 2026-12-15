@@ -86,6 +86,20 @@ export async function rawRoute(points: PointLike[], fetchImpl: typeof fetch = fe
   const best = parsed.routes[0];
   return { coordinates: best.geometry.coordinates as [number, number][], legs: (best.legs ?? [{ distance: best.distance, duration: best.duration }]).map(leg => ({ distanceM: leg.distance, durationS: leg.duration })) };
 }
+const stepsResponse = z.object({
+  code: z.literal('Ok'),
+  routes: z.array(z.object({ legs: z.array(z.object({ steps: z.array(z.object({ ref: z.string().optional(), name: z.string().optional(), distance: z.number().finite().min(0), geometry: z.string() })) })) })).min(1),
+});
+/** Từng đoạn đường có số hiệu (CT.01, QL.1, G72…) theo chặng giữa các điểm; dùng để tìm cao tốc và trạm thu phí. */
+export async function routeSteps(points: PointLike[], fetchImpl: typeof fetch = fetch) {
+  const url = new URL(`${configuredUrl(routingUrl())}${points.map(p => `${p.longitude},${p.latitude}`).join(';')}`);
+  url.searchParams.set('steps', 'true');
+  url.searchParams.set('overview', 'false');
+  url.searchParams.set('geometries', 'polyline');
+  const parsed = stepsResponse.safeParse(await request(url, 30_000, fetchImpl));
+  if (!parsed.success) throw new ServiceUnavailableException('Dịch vụ bản đồ trả chỉ dẫn tuyến không hợp lệ.');
+  return parsed.data.routes[0].legs.map(leg => leg.steps);
+}
 async function osrm(waypoints: PointLike[], alternatives: boolean, fetchImpl: typeof fetch) {
   const coordinates = waypoints.map(point => `${point.longitude},${point.latitude}`).join(';');
   const url = new URL(`${configuredUrl(routingUrl())}${coordinates}`);

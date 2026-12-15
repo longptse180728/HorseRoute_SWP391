@@ -40,6 +40,9 @@ const HCM={latitude:10.78,longitude:106.70},HN={latitude:21.03,longitude:105.85}
  // Cùng xe, khác ngày: được. Chuyến sau xuất phát từ gara mà chuyến trước về.
  await svc.saveAssignments(co,'101',team('20','10','11'));assert.equal((await q('SELECT depart_garage_id g FROM trip_vehicles WHERE trip_id=101'))[0].g,garage['Bắc Ninh']);assert.equal(await status(20),'RESERVED');console.log('PASS hai chuyến khác ngày dùng chung xe và tổ lái');
  await assert.rejects(()=>svc.saveAssignments(co,'102',team('20','12','13')),e=>e.getStatus()===409);
+ {// Giờ đang nhập trên màn hình được xét trước giờ đã lưu.
+  const far={departure:new Date('2098-01-01T00:00:00Z'),arrival:new Date('2098-01-02T00:00:00Z')},own=(await db.query('SELECT planned_departure_at departure,planned_arrival_at arrival FROM trips WHERE id=100'))[0];
+  assert.equal((await svc.planOptions(co,'102',far)).vehicles.find(v=>v.id==='20').selectable,true);assert.equal((await svc.planOptions(co,'102',own)).vehicles.find(v=>v.id==='20').selectable,false);}
  assert.equal((await svc.planOptions(co,'102')).vehicles.find(v=>v.id==='20').selectable,false);assert.deepEqual((await svc.planOptions(co,'102')).vehicles.find(v=>v.id==='20').conflicts.map(c=>c.orderCode),['O-100']);console.log('PASS trùng khung giờ bị chặn, báo đúng đơn');
  // Chuyến 103 đi sau khi 100 đến nơi 1 giờ: xe chưa kịp về gara rồi quay lại điểm lấy.
  await assert.rejects(()=>svc.saveAssignments(co,'103',team('20','12','13')),e=>e.getStatus()===409);assert.equal((await q('SELECT COUNT(*) n FROM trip_vehicles WHERE trip_id=103'))[0].n,'0');console.log('PASS chưa kịp về gara thì không nhận chuyến sau');

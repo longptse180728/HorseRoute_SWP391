@@ -38,7 +38,6 @@ export const envValidationSchema = Joi.object({
 
   // Không đặt: dùng OSRM và Photon công khai. Đặt rỗng: tắt dịch vụ. Xem shared/config/map-services.ts.
   MAP_ROUTING_URL: Joi.string().trim().uri({ scheme: ['http', 'https'] }).allow('').optional(),
-  OVERPASS_URL: Joi.string().trim().uri({ scheme: ['http', 'https'] }).allow('').optional(),
   MAP_GEOCODING_URL: Joi.string().trim().uri({ scheme: ['http', 'https'] }).allow('').optional(),
   TRACK_POSITION_RETENTION_DAYS: Joi.number().integer().min(1).max(365).default(30),
 

@@ -1,6 +1,5 @@
 // Tự lập lộ trình, quy tắc nghỉ khi gửi duyệt (B5) và điểm cửa khẩu khi check-in. Chỉ chạy trên MySQL tạm (TEST_DB_*).
 // Chạy: TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=33071 TEST_DB_USER=root TEST_DB_PASSWORD=... TEST_DB_SSL=false node test/route-autoplan.mysql.cjs
-process.env.OVERPASS_URL = ''; // không gọi Overpass thật trong test
 require('reflect-metadata');
 require('ts-node').register({ project: require('path').resolve(__dirname, '../tsconfig.json'), transpileOnly: true });
 const assert = require('node:assert/strict'), crypto = require('node:crypto');

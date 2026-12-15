@@ -4,7 +4,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { DEFAULT_AUTOPLAN_PARAMS: P } = require('../src/features/trips/route-autoplan');
 const { placeRealRestStops, toFoundStop, isFound } = require('../src/features/trips/rest-stop-finder');
-const { overpass } = require('../src/shared/config/overpass');
 
 // Tuyến thẳng 8 giờ lái dọc vĩ tuyến 15, mỗi tọa độ cách nhau 5 phút.
 const coords = Array.from({ length: 97 }, (_, i) => [105 + i * 0.04, 15]);
@@ -36,16 +35,4 @@ test('tên trạm: bỏ trạm không tên, ưu tiên tên đọc được, khô
   assert.equal(toFoundStop(fuel(106, '中国石化', { 'name:en': 'Sinopec' })).name, 'Cây xăng Sinopec');
   assert.equal(toFoundStop({ latitude: 1, longitude: 1, tags: { highway: 'services', name: 'Trạm dừng nghỉ Km 41' } }).name, 'Trạm dừng nghỉ Km 41');
   assert.equal(toFoundStop({ latitude: 1, longitude: 1, tags: { highway: 'services', name: '南宁服务区' } }).kind, 'REST_STOP');
-});
-test('Overpass: gửi POST, giữ kết quả trong bộ nhớ, lỗi và kết quả dở dang trả null', async () => {
-  const saved = process.env.OVERPASS_URL; process.env.OVERPASS_URL = 'http://overpass.test/api';
-  try {
-    let calls = 0;
-    const ok = async (_url, init) => { calls++; assert.equal(init.method, 'POST'); return new Response(JSON.stringify({ elements: [{ center: { lat: 10, lon: 106 }, tags: { name: 'A' } }, { id: 1 }] })); };
-    assert.deepEqual(await overpass('q1;', ok), [{ latitude: 10, longitude: 106, tags: { name: 'A' } }]);
-    await overpass('q1;', ok); assert.equal(calls, 1);
-    assert.equal(await overpass('q2;', async () => new Response('busy', { status: 504 })), null);
-    assert.equal(await overpass('q3;', async () => new Response(JSON.stringify({ elements: [], remark: 'runtime error: timed out' }))), null);
-    process.env.OVERPASS_URL = ''; assert.equal(await overpass('q4;', async () => assert.fail('đã tắt')), null);
-  } finally { if (saved === undefined) delete process.env.OVERPASS_URL; else process.env.OVERPASS_URL = saved; }
 });

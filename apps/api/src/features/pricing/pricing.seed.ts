@@ -1,4 +1,13 @@
-import type { PricingConfig } from '@my-project/shared';
+import type { PricingConfig, TollRates } from '@my-project/shared';
+/**
+ * Bảng giá từ 12/2026: nhiên liệu (đ/100 km theo hạng xe) nằm trong cước xe, cầu đường tách riêng theo tuyến thật.
+ * Nguồn số liệu: giá dầu VN và Trung Quốc 12/2026, phí cao tốc Bắc–Nam, biểu phí cao tốc Quảng Tây. Quản lý sửa được ở màn bảng giá.
+ */
+const FUEL_PER_100KM={light:400000,medium:520000,heavy:670000};
+export const tollRates:TollRates={vnExpresswayPerKm:{light:1950,medium:2600,heavy:3250},cnExpresswayPerKm:{light:1578,medium:4930,heavy:6823},vnStationPerPass:{light:55000,medium:80000,heavy:140000}};
+export const withRouteTolls=(config:PricingConfig):PricingConfig=>({...config,
+ distanceRates:config.distanceRates.map(row=>({km:row.km,light:row.light+row.km/100*FUEL_PER_100KM.light,medium:row.medium+row.km/100*FUEL_PER_100KM.medium,heavy:row.heavy+row.km/100*FUEL_PER_100KM.heavy})),
+ fees:{...config.fees,fuelPer100Km:0},tolls:tollRates});
 // Initial values supplied in the user's v7 HTML; subsequent changes live in MySQL versions.
 export const initialPricingConfig: PricingConfig = {
  currency:'VND', distanceRates:[
