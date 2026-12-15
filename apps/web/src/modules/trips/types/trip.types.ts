@@ -53,7 +53,9 @@ export interface TripListResponse extends TripListParams {
   items: TripListItem[];
   total: number;
 }
-export interface TripPlanOptions { requiredHorseCount:number; locations: { id:string; name:string; locationType:string; country:string; timezone:string; address:string|null; latitude:number|null; longitude:number|null }[]; vehicles: { id:string; plateOrCode:string; vehicleType:'LIGHT'|'MEDIUM'|'HEAVY'; capacityStalls:number; status:'AVAILABLE'|'RESERVED'|'IN_TRANSIT'; currentTrips?:{tripId:string;orderCode:string}[]; selectable:boolean }[] }
+/** Xe đang ở đâu; `at` là giờ GPS ghi (MOVING) hoặc giờ dự kiến về tới gara (RETURNING). */
+export interface VehiclePlace { kind:'MOVING'|'RETURNING'|'GARAGE'|'UNKNOWN'; garageId:string|null; garageName:string|null; latitude:number|null; longitude:number|null; at:string|null }
+export interface TripPlanOptions { requiredHorseCount:number; locations: { id:string; name:string; locationType:string; country:string; timezone:string; address:string|null; latitude:number|null; longitude:number|null }[]; vehicles: { id:string; plateOrCode:string; vehicleType:'LIGHT'|'MEDIUM'|'HEAVY'; capacityStalls:number; status:'AVAILABLE'|'RESERVED'|'IN_TRANSIT'; currentTrips?:{tripId:string;orderCode:string}[]; selectable:boolean; conflicts?:{tripId:string;orderCode:string}[]; place?:VehiclePlace|null; departGarage?:{id:string;name:string}|null; approachKm?:number|null; returnGarage?:{id:string;name:string}|null }[] }
 export interface TripPlanLegInput { id?:string; fromLocationId:string; toLocationId:string; vehicleId?:string; plannedDepartureAt:string; plannedArrivalAt:string }
 export interface TripPlanInput { legs:TripPlanLegInput[] }
 export interface TripScheduleInput { plannedDepartureAt:string; plannedArrivalAt:string; routePlanRevision:number }

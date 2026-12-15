@@ -1,8 +1,12 @@
-import { lockResources, resourceOwners, assertResourceOwner, syncTripResources, writeResourceStatus } from './trip-resources';
+import { TripWindow, assertNoConflict, lockResources, refreshResourceStatus, resourceConflicts, resourceFree, resourceIds, resourceOwners, syncTripResources } from './trip-resources';
+import { ENDS, Garage, TripEnds, garageBefore, loadGarages, rechainVehicle, tripEnds, vehiclePlaces } from './vehicle-garages';
 import { customsOf, isInternational } from '../orders/order-customs';
 import { DataSource, EntityManager } from 'typeorm';
 import { clearanceProblems } from '../clearance/clearance.gate';
 import { TripSummary, TripLeg, TripPlanOptions, TripAssignment, CrewOption } from './trips.dto';
+import type { NewRestStop } from './trip-autoplan';
+
+const TIMEZONES: Record<string, string> = { VN: 'Asia/Ho_Chi_Minh', CN: 'Asia/Shanghai', KH: 'Asia/Phnom_Penh' };
 
 export type AssignmentRow = Omit<TripAssignment, 'assignedAt'> & { assignedAt: Date; accountRole: string; accountStatus: string };
 export type TripScope = { coordinatorId: string } | { manager: true };
@@ -39,13 +43,29 @@ export class TripsRepository {
     const oldVehicles = await this.fleet(id), oldCrew = await this.assignments(id);
     await lockResources(this.db, [...oldVehicles.map(v=>v.vehicleId),...input.vehicles.map(v=>v.vehicleId)],
       [...oldCrew.map(p=>p.userId),...input.vehicles.flatMap(v=>v.crew.map(p=>p.userId))]);
-    for (const v of oldVehicles) await assertResourceOwner(this.db,'vehicle',v.vehicleId,id);
-    for (const p of oldCrew) await assertResourceOwner(this.db,'crew',p.userId,id);
   }
-  async crewAvailable(id:string, tripId:string, status:string|null) {
-    const owners = await resourceOwners(this.db,'crew',id);
-    return !owners.some(o=>o.tripId!==tripId) && (status==='AVAILABLE' || (status==='RESERVED' && owners.some(o=>o.tripId===tripId)));
+  /** Người rảnh trong khung giờ của chuyến. `status` null nghĩa là chưa có hồ sơ chuyên môn. */
+  async crewAvailable(id:string, tripId:string, status:string|null, window?: TripWindow) {
+    return resourceFree(this.db,'crew',id,tripId,status,window ?? await this.tripWindow(tripId));
   }
+  /** Tính lại gara cho các chuyến của xe rồi kiểm tra chuyến này còn kịp giờ với mọi chuyến trước và sau. */
+  async settleFleet(id: string, vehicleIds: string[] = []): Promise<void> {
+    const vehicles = (await this.fleet(id)).map(v=>v.vehicleId), crew = (await this.assignments(id)).map(p=>p.userId);
+    if (!vehicles.length && !vehicleIds.length) return;
+    const garages = await loadGarages(this.db);
+    for (const vehicle of resourceIds([...vehicles,...vehicleIds])) await rechainVehicle(this.db,vehicle,garages);
+    for (const vehicle of vehicles) await assertNoConflict(this.db,'vehicle',vehicle,id);
+    for (const person of crew) await assertNoConflict(this.db,'crew',person,id);
+  }
+  garages(): Promise<Garage[]> { return loadGarages(this.db); }
+  async tripEnds(id: string): Promise<TripEnds | null> {
+    const [row] = await this.db.query(`SELECT ${ENDS} FROM trips t JOIN orders o ON o.id=t.order_id WHERE t.id=?`,[id]);
+    return tripEnds(row);
+  }
+  vehiclePlaces(ids: string[]) { return vehiclePlaces(this.db,ids); }
+  garageBefore(vehicleId: string, tripId: string, departure: Date | null) { return garageBefore(this.db,vehicleId,tripId,departure); }
+  vehicleFree(vehicleId: string, tripId: string, stored: string, window: TripWindow) { return resourceFree(this.db,'vehicle',vehicleId,tripId,stored,window); }
+  vehicleConflicts(vehicleId: string, tripId: string, window: TripWindow) { return resourceConflicts(this.db,'vehicle',vehicleId,tripId,window); }
   resourceOwners(kind:'vehicle'|'crew', id:string) { return resourceOwners(this.db,kind,id); }
   fleet(id: string): Promise<{ id: string; vehicleId: string; plateNumber: string; capacityStalls: number; horseCount: number | null }[]> {
     return this.db.query(`SELECT CAST(tv.id AS CHAR) id,CAST(tv.vehicle_id AS CHAR) vehicleId,
@@ -54,10 +74,6 @@ export class TripsRepository {
   }
   async replaceFleet(id: string, actor: string, input: import('./trip-fleet.schema').TripFleetInput) {
     const oldVehicles = await this.fleet(id), oldCrew = await this.assignments(id);
-    const wantedVehicles = new Set(input.vehicles.map(v=>v.vehicleId));
-    const wantedCrew = new Set(input.vehicles.flatMap(v=>v.crew.map(p=>p.userId)));
-    for (const v of oldVehicles) if (!wantedVehicles.has(v.vehicleId)) await writeResourceStatus(this.db,'vehicle',v.vehicleId,'AVAILABLE',id,actor);
-    for (const p of oldCrew) if (!wantedCrew.has(p.userId)) await writeResourceStatus(this.db,'crew',p.userId,'AVAILABLE',id,actor);
     await this.db.query('DELETE FROM trip_assignments WHERE trip_id=?', [id]);
     await this.db.query('DELETE FROM trip_vehicles WHERE trip_id=?', [id]);
     for (const vehicle of input.vehicles) {
@@ -67,7 +83,10 @@ export class TripsRepository {
         (trip_id,trip_vehicle_id,user_id,role,assigned_by,assigned_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP())`,
         [id,row.id,person.userId,person.role,actor]);
     }
+    for (const v of oldVehicles) await refreshResourceStatus(this.db,'vehicle',v.vehicleId,id,actor);
+    for (const p of oldCrew) await refreshResourceStatus(this.db,'crew',p.userId,id,actor);
     await syncTripResources(this.db,id,'RESERVED',actor);
+    await this.settleFleet(id,oldVehicles.map(v=>v.vehicleId));
     // Fleet is the source of truth; shared route legs no longer carry a single vehicle.
     await this.db.query('UPDATE legs SET vehicle_id=NULL WHERE trip_id=?', [id]);
   }
@@ -113,11 +132,10 @@ export class TripsRepository {
     const rows = await this.db.query('SELECT id FROM locations WHERE id=? FOR SHARE', [id]);
     return rows.length > 0;
   }
-  async lockAvailableVehicle(id: string, tripId: string, exclusive = false): Promise<boolean> {
+  async lockAvailableVehicle(id: string, tripId: string, exclusive = false, window?: TripWindow): Promise<boolean> {
     const [row] = await this.db.query(`SELECT status FROM vehicles WHERE id=? ${exclusive?'FOR UPDATE':'FOR SHARE'}`,[id]);
     if (!row) return false;
-    const owners = await resourceOwners(this.db,'vehicle',id);
-    return !owners.some(o=>o.tripId!==tripId) && (row.status==='AVAILABLE' || (row.status==='RESERVED' && owners.some(o=>o.tripId===tripId)));
+    return resourceFree(this.db,'vehicle',id,tripId,row.status,window ?? await this.tripWindow(tripId));
   }
 
   async writeLeg(tripId: string, actorId: string, leg: import('./trips.validation').LegacyTripPlanInput['legs'][number], seqNo: number) {
@@ -194,12 +212,6 @@ export class TripsRepository {
   }
   async lockTransportHorses(orderId: string): Promise<void> {
     await this.db.query('SELECT id FROM horses WHERE order_id=? ORDER BY id FOR SHARE', [orderId]);
-  }
-  async vehicleStillOperating(tripId: string, vehicleId: string): Promise<boolean> {
-    const rows = await this.db.query(`SELECT l.id FROM legs l JOIN trips t ON t.id=l.trip_id JOIN orders o ON o.id=t.order_id
-      WHERE (l.vehicle_id=? OR EXISTS(SELECT 1 FROM trip_vehicles tv WHERE tv.trip_id=t.id AND tv.vehicle_id=?)) AND t.id<>? AND o.status='IN_TRANSIT'
-      AND (l.status IN ('MOVING','AT_STOP') OR (l.actual_departure_at IS NOT NULL AND l.actual_arrival_at IS NULL)) LIMIT 1`, [vehicleId, vehicleId, tripId]);
-    return rows.length > 0;
   }
   async reviewPlan(id: string, actor: string, input: import('./trips.validation').ReviewTripPlanInput) {
     if (input.decision === 'APPROVED') {
@@ -405,7 +417,16 @@ export class TripsRepository {
   }
   locations(): Promise<(Omit<TripPlanOptions['locations'][number], 'latitude' | 'longitude'> & { latitude: string | null; longitude: string | null })[]> {
     return this.db.query(`SELECT CAST(id AS CHAR) AS id, name, location_type AS locationType, country, timezone, address, latitude, longitude
-      FROM locations ORDER BY name ASC, id ASC`);
+      FROM locations WHERE location_type<>'GARAGE' ORDER BY name ASC, id ASC`);
+  }
+  /** Trạm thật tìm thấy khi tự lập tuyến. Trùng tên trong cùng nước thì giữ dòng đang có. */
+  async addRestStops(stops: NewRestStop[], actorId: string): Promise<void> {
+    for (const s of stops) {
+      const result = await this.db.query(`INSERT INTO locations(name,location_type,country,timezone,address,latitude,longitude) VALUES (?,?,?,?,?,?,?)
+        ON DUPLICATE KEY UPDATE id=id`, [s.name, s.kind, s.country, TIMEZONES[s.country] ?? TIMEZONES.VN, s.address, s.latitude, s.longitude]);
+      if (result.affectedRows === 1) await this.db.query(`INSERT INTO audit_logs(actor_id,entity_type,entity_id,action,new_value) VALUES (?,'LOCATION',?,'CREATE',?)`,
+        [actorId, result.insertId, JSON.stringify({ ...s, source: 'OpenStreetMap' })]);
+    }
   }
   vehicles(): Promise<{ id: string; plateOrCode: string; vehicleType: 'LIGHT' | 'MEDIUM' | 'HEAVY'; capacityStalls: number; status: 'AVAILABLE' | 'RESERVED' | 'IN_TRANSIT' }[]> {
     return this.db.query(`SELECT CAST(id AS CHAR) AS id, license_plate AS plateOrCode, vehicle_type AS vehicleType,

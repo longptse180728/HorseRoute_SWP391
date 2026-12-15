@@ -27,6 +27,7 @@ async function main() {
   });
   await db.initialize();
   await require('./load-schema.cjs')(db);
+  await db.query("DELETE FROM locations WHERE location_type='GARAGE'"); // đếm đúng các địa điểm test tự tạo
   // DB thật không còn quy định kiểm dịch (migration RemoveQuarantineRules); load-schema giữ lại cho flow2.
   await db.query('DROP TABLE quarantine_rule_doctypes, quarantine_rules');
   const q = (sql, params) => db.query(sql, params);

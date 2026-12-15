@@ -23,9 +23,13 @@ export interface TripListItem extends TripSummary {
 export interface TripList { items: TripListItem[]; total: number; page: number; limit: number }
 export interface TripPlanOptions {
   requiredHorseCount: number;
-  locations: { id: string; name: string; locationType: 'BORDER' | 'QUARANTINE_STATION' | 'REST_STOP' | 'AIRPORT' | 'FUEL_STOP'; country: string; timezone: string; address: string | null; latitude: number | null; longitude: number | null }[];
+  locations: { id: string; name: string; locationType: 'BORDER' | 'QUARANTINE_STATION' | 'REST_STOP' | 'AIRPORT' | 'FUEL_STOP' | 'GARAGE'; country: string; timezone: string; address: string | null; latitude: number | null; longitude: number | null }[];
   vehicles: { id: string; plateOrCode: string; vehicleType: 'LIGHT' | 'MEDIUM' | 'HEAVY'; capacityStalls: number;
-    status: 'AVAILABLE' | 'RESERVED' | 'IN_TRANSIT'; currentTrips: {tripId:string;orderCode:string}[]; selectable: boolean }[];
+    status: 'AVAILABLE' | 'RESERVED' | 'IN_TRANSIT'; currentTrips: {tripId:string;orderCode:string}[];
+    /** Rảnh trong khung giờ của chuyến này, tính cả thời gian rời gara và về gara; `conflicts` là các chuyến gây trùng. */
+    selectable: boolean; conflicts: {tripId:string;orderCode:string}[];
+    place: import('./vehicle-garages').VehiclePlace | null;
+    departGarage: {id:string;name:string} | null; approachKm: number | null; returnGarage: {id:string;name:string} | null }[];
 }
 
 export interface CrewOption { id: string; fullName: string; crewType: 'DRIVER' | 'ESCORT' | null;

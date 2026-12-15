@@ -59,6 +59,7 @@ export class LocationsService {
         if (input.locationType !== before.locationType) {
           // Flow 4 requires customs at BORDER destinations; changing the type mid-plan would change that rule.
           if (before.inActiveUse) throw new ConflictException('Địa điểm đang nằm trong kế hoạch đã duyệt của đơn chưa giao xong; chưa thể đổi loại.');
+          if (before.locationType === 'GARAGE' && await repo.garageInUse(id)) throw new ConflictException('Đang có xe đậu hoặc sắp về gara này; chuyển xe sang gara khác trước khi đổi loại.');
         }
         await repo.update(id, input);
         if (input.latitude !== before.latitude || input.longitude !== before.longitude) await repo.clearRoutes(id);

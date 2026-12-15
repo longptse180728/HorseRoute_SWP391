@@ -8,6 +8,7 @@ export function vehiclesRoutes(service: VehiclesService) {
   const router = Router(), controller = new VehiclesController(service);
   router.use(authorize(Role.COORDINATOR, Role.MANAGER));
   router.get('/', controller.list);
+  router.get('/garages', async (req, res) => { res.json(await service.garages(req.account)); });
   router.get('/:id', controller.detail);
   router.post('/', authorize(Role.COORDINATOR), controller.create);
   router.put('/:id', authorize(Role.COORDINATOR), controller.update);

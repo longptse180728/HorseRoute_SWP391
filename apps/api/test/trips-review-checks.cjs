@@ -151,9 +151,10 @@ module.exports = async function reviewChecks({ db, base, tokens, read, check }) 
     await unchanged(id,409);await unchanged(id,409,{decision:'RETURNED',reason:'Không được sửa lịch sử'});
     assert.equal(Number((await db.query('SELECT COUNT(*) n FROM incidents WHERE trip_id=?',[id]))[0].n),1);
   });
-  await run('A vehicle serves one active trip at a time, whatever the hours; another vehicle is fine',async()=>{
+  await run('A vehicle cannot serve two trips at overlapping hours; another time or another vehicle is fine',async()=>{
     const reserved=await fixture({legs:[leg(a,b,'02','05')],vehicles:[[v,1]]});await review(reserved);
-    for(const [start,end] of [['01','06'],['03','04'],['05','06'],['10','11']])await unchanged(await fixture({legs:[leg(a,b,start,end)],vehicles:[[v,1]]}),409);
+    for(const [start,end] of [['01','06'],['03','04'],['04','06']])await unchanged(await fixture({legs:[leg(a,b,start,end)],vehicles:[[v,1]]}),409);
+    assert.equal((await review(await fixture({legs:[leg(a,b,'10','11')],vehicles:[[v,1]]}))).planStatus,'APPROVED','free after the first trip ends');
     assert.equal((await review(await fixture({legs:[leg(a,b,'02','05')],vehicles:[[w,1]]}))).planStatus,'APPROVED');
     // Giao xong thì luồng giao ngựa nhả xe (syncTripResources); ở đây làm cùng việc đó bằng SQL.
     await db.query("UPDATE orders SET status='DELIVERED' WHERE id=?",[reserved]);await db.query("UPDATE vehicles SET status='AVAILABLE' WHERE id=?",[v]);
@@ -164,7 +165,12 @@ module.exports = async function reviewChecks({ db, base, tokens, read, check }) 
   await run('Vehicle still operating is not declared free from expired planned arrival',async()=>{
     const old=await fixture({planStatus:'APPROVED',orderStatus:'IN_TRANSIT',legs:[leg(a,b,'00','01')],vehicles:[[v,1]]});
     await db.query("UPDATE legs SET status='MOVING',actual_departure_at='2029-12-31 23:00:00' WHERE trip_id=?",[old]);
-    await unchanged(await fixture({legs:[leg(a,b,'10','11')],vehicles:[[v,1]]}),409);
+    // Đáng lẽ xong 1 giờ trước nhưng vẫn đang chạy: chuyến kế bắt đầu 30 phút trước vẫn chưa có xe.
+    const shift=(id,from,to)=>db.query('UPDATE trips SET planned_departure_at=DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? MINUTE),planned_arrival_at=DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? MINUTE) WHERE id=?',[from,to,id]);
+    await shift(old,-300,-60);
+    const next=await fixture({legs:[leg(a,b,'10','11')],vehicles:[[v,1]]});await shift(next,-30,120);
+    await db.query('UPDATE legs l JOIN trips t ON t.id=l.trip_id SET l.planned_departure_at=t.planned_departure_at,l.planned_arrival_at=t.planned_arrival_at WHERE t.id=?',[next]);
+    await unchanged(next,409);
   });
   await run('Two simultaneous decisions on the same Trip cause exactly one review/notification',async()=>{
     const id=await fixture();const responses=await Promise.all([request(id,{decision:'APPROVED'}),request(id,{decision:'RETURNED',reason:'Concurrent'},'9')]);

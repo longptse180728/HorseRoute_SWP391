@@ -87,7 +87,7 @@ async function main() {
       assert.ok(r.data.fields, 'field errors are returned');
     }
     const created = await expectStatus(201, 'POST', '/vehicles', { as: ids.coord, body: { ...valid, plateOrCode: '  51c-123.45  ' } });
-    assert.deepEqual({ ...created, id: undefined }, { id: undefined, plateOrCode: '51c-123.45', vehicleType: 'MEDIUM', capacityStalls: 4, status: 'AVAILABLE', legCount: 0, inActiveUse: false });
+    assert.deepEqual({ ...created, id: undefined }, { id: undefined, plateOrCode: '51c-123.45', vehicleType: 'MEDIUM', capacityStalls: 4, status: 'AVAILABLE', garageId: null, garageName: null, legCount: 0, inActiveUse: false });
     await expectStatus(409, 'POST', '/vehicles', { as: ids.coord, body: { ...valid, plateOrCode: '51C-123.45' } });
     const log = await audits(created.id);
     assert.equal(log.length, 1);

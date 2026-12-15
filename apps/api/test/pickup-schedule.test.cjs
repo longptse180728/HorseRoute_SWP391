@@ -366,6 +366,7 @@ test('TripsService.savePlan blocks early pickup, past new schedules, invalid slo
       find: async () => row,
       legs: async () => [],
       writeRepresentativeLeg: async (_id, _actor, _ex, dep, arr) => { writes.leg = { dep, arr }; },
+      settleFleet: async () => {},
       updatePlanTimes: async (_id, dep, arr) => { writes.trip = { dep, arr }; },
       audit: async () => {},
     };

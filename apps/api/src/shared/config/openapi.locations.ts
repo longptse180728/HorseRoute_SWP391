@@ -2,7 +2,7 @@
 const ref = (name: string) => ({ $ref: '#/components/schemas/' + name });
 const id = { type: 'string', pattern: '^[1-9]\\d{0,19}$', example: '3', description: 'ID BIGINT dưới dạng chuỗi.' };
 const object = (properties: Record<string, unknown>, required = Object.keys(properties)) => ({ type: 'object', additionalProperties: false, required, properties });
-const locationType = { type: 'string', enum: ['BORDER', 'QUARANTINE_STATION', 'REST_STOP', 'AIRPORT', 'FUEL_STOP'], description: 'BORDER: cửa khẩu (Flow 4 bắt buộc thủ tục hải quan khi đến); QUARANTINE_STATION: trạm kiểm dịch; REST_STOP: điểm dừng nghỉ; AIRPORT: sân bay; FUEL_STOP: trạm nhiên liệu.' };
+const locationType = { type: 'string', enum: ['BORDER', 'QUARANTINE_STATION', 'REST_STOP', 'AIRPORT', 'FUEL_STOP', 'GARAGE'], description: 'BORDER: cửa khẩu (Flow 4 bắt buộc thủ tục hải quan khi đến); QUARANTINE_STATION: trạm kiểm dịch; REST_STOP: điểm dừng nghỉ; AIRPORT: sân bay; FUEL_STOP: trạm nhiên liệu.' };
 const name = { type: 'string', minLength: 1, maxLength: 150, example: 'Cửa khẩu Mộc Bài', description: 'Duy nhất trong cùng quốc gia (không phân biệt hoa/thường và dấu).' };
 const country = { type: 'string', pattern: '^[A-Za-z]{2}$', example: 'VN', description: 'ISO 3166-1 alpha-2; lưu dạng chữ hoa.' };
 const timezone = { type: 'string', maxLength: 50, example: 'Asia/Ho_Chi_Minh', description: 'Tên múi giờ IANA (Khu_vực/Thành_phố hoặc UTC); không nhận offset như +07:00.' };

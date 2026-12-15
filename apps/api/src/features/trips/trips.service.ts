@@ -14,6 +14,7 @@ import { previewRoutes } from './trip-map-provider';
 import { autoRoutePlanSchema, buildAutoRoutePlan } from './trip-autoplan';
 import { AUTOPLAN_PARAM_CODES, autoplanParams, longestContinuousDrive } from './route-autoplan';
 import { complianceBlockers } from './trips.compliance';
+import { drive, returnGarage, warmDrives } from './vehicle-garages';
 
 /** Đủ cọc: có báo giá đã duyệt và tổng tiền đã trả ít nhất bằng tiền cọc. Chưa có báo giá thì coi là chưa đủ. */
 export const depositSatisfied = (money: { deposit: number | null; paid: number }) => money.deposit !== null && money.paid >= money.deposit;
@@ -110,7 +111,7 @@ export class TripsService {
     const params = await this.autoplanParams();
     const catalog = (await this.repository.locations()).filter(l => ['REST_STOP', 'FUEL_STOP'].includes(l.locationType) && l.latitude !== null && l.longitude !== null)
       .map(l => ({ id: l.id, name: l.name, latitude: Number(l.latitude), longitude: Number(l.longitude) }));
-    const result = await buildAutoRoutePlan(id, input, { source, params, catalog, now: this.now() });
+    const result = await buildAutoRoutePlan(id, input, { source, params, catalog, now: this.now(), saveStops: stops => this.repository.addRestStops(stops, account.id) });
     const { legs: routeLegs, ...route } = result.route;
     return { ...result, route, routeLegs, params, attribution: 'OpenStreetMap' };
   }
@@ -161,6 +162,7 @@ export class TripsService {
         const service = new TripsService(repo, this.now), before = await service.detail(account,id);
         await repo.writeRepresentativeLeg(id,account.id,existing,input.plannedDepartureAt,input.plannedArrivalAt);
         await repo.updatePlanTimes(id,input.plannedDepartureAt,input.plannedArrivalAt);
+        await repo.settleFleet(id);
         const after = await service.detail(account,id);
         const snapshot = (detail: TripDetail) => JSON.stringify({ id:detail.id,routePlanRevision:detail.routePlanRevision,
           plannedDepartureAt:detail.plannedDepartureAt,plannedArrivalAt:detail.plannedArrivalAt,
@@ -191,6 +193,7 @@ export class TripsService {
         await repo.writeLeg(id, account.id, leg, index < existing.length ? existing[index].seqNo : nextSeq++);
       }
       await repo.updatePlanTimes(id, input.legs[0].plannedDepartureAt, input.legs[input.legs.length - 1].plannedArrivalAt);
+      await repo.settleFleet(id);
       const after = await service.detail(account, id);
       // Compact plan-only snapshots fit audit TEXT even at 50 legs with long location names.
       const snapshot = (detail: TripDetail) => JSON.stringify({ id: detail.id, planStatus: detail.planStatus,
@@ -429,7 +432,7 @@ export class TripsService {
     const vehicles = (await this.repository.fleet(id)).map(v => ({...v,crew:items.filter(p => p.tripVehicleId===v.id)}));
     const readiness = checkCrewReadiness(await Promise.all(rows.map(async row => {
       const available = await this.repository.crewAvailable(row.userId,id,row.workStatus);
-      return {...row, workStatus: available ? row.workStatus : 'IN_TRIP', reservedHere: available};
+      return {...row, workStatus: available ? row.workStatus && 'RESERVED' : 'IN_TRIP', reservedHere: available};
     })));
     for (const vehicle of vehicles) for (const role of ['DRIVER','ESCORT']) {
       const count = vehicle.crew.filter(p => p.role===role).length;
@@ -441,9 +444,9 @@ export class TripsService {
   }
   private async validateFleet(repo: TripsRepository, id: string, orderId: string, input: TripFleetInput, departure: string | null, arrival: string | null) {
     const ordered = [...input.vehicles].sort((a,b) => a.vehicleId.length-b.vehicleId.length || a.vehicleId.localeCompare(b.vehicleId));
+    const window = { departure: departure ? new Date(departure) : null, arrival: arrival ? new Date(arrival) : null };
     for (const vehicle of ordered) {
-      if (!await repo.lockAvailableVehicle(vehicle.vehicleId,id,true)) throw new ConflictException(`Xe ${vehicle.vehicleId} không khả dụng.`);
-      if (await repo.vehicleStillOperating(id,vehicle.vehicleId)) throw new ConflictException(`Xe ${vehicle.vehicleId} đang vận hành ở chuyến khác.`);
+      if (!await repo.lockAvailableVehicle(vehicle.vehicleId,id,true,window)) throw new ConflictException(`Xe ${vehicle.vehicleId} không khả dụng trong khung giờ của chuyến.`);
       const capacity = await repo.vehicleCapacity(vehicle.vehicleId);
       if (capacity == null || vehicle.horseCount > capacity) throw new BadRequestException(`Xe ${vehicle.vehicleId}: số ngựa vượt sức chứa.`);
       if (departure && arrival && await repo.vehicleOverlaps(id,vehicle.vehicleId,departure,arrival)) throw new ConflictException(`Xe ${vehicle.vehicleId} trùng lịch.`);
@@ -453,7 +456,7 @@ export class TripsService {
     const people = input.vehicles.flatMap(v => v.crew).sort((a,b) => a.userId.length-b.userId.length || a.userId.localeCompare(b.userId));
     for (const person of people) {
       const user = await repo.lockCrewUser(person.userId);
-      if (!user || user.role !== 'DRIVER_ESCORT' || user.accountStatus !== 'ACTIVE' || user.crewType !== person.role || !await repo.crewAvailable(person.userId,id,user.workStatus)) throw new BadRequestException(`Nhân sự ${person.userId} không sẵn sàng hoặc không đúng chuyên môn.`);
+      if (!user || user.role !== 'DRIVER_ESCORT' || user.accountStatus !== 'ACTIVE' || user.crewType !== person.role || !await repo.crewAvailable(person.userId,id,user.workStatus,window)) throw new BadRequestException(`Nhân sự ${person.userId} không sẵn sàng hoặc không đúng chuyên môn.`);
       if (departure && arrival && await repo.crewOverlaps(id,person.userId,departure,arrival)) throw new ConflictException(`Nhân sự ${person.userId} trùng lịch.`);
     }
   }
@@ -474,6 +477,7 @@ export class TripsService {
   async saveAssignments(account: User, rawId: string, body: unknown): Promise<TripAssignments> {
     if (account.role !== Role.COORDINATOR) throw new ForbiddenException('Chỉ điều phối viên phụ trách được phân công.');
     const id = parse(tripIdSchema, rawId), input = parse(tripFleetSchema, body);
+    await this.warmGarages(id);
     return this.repository.transaction(async repo => {
       const {orderId, trip} = await this.lockEditablePlan(repo,account,id);
       await repo.lockFleetResources(id,input);
@@ -525,20 +529,33 @@ export class TripsService {
       plannedDepartureAt: leg.plannedDepartureAt.toISOString(), plannedArrivalAt: leg.plannedArrivalAt.toISOString(), status: leg.status,
     })) };
   }
+  /** Lấy trước quãng đường gara ↔ điểm lấy/giao (gọi mạng), để phần tính trong transaction chỉ dùng số đã có. */
+  private async warmGarages(id: string) {
+    const [garages, ends] = await Promise.all([this.repository.garages(), this.repository.tripEnds(id)]);
+    if (ends) await warmDrives(garages, [ends.pickup, ends.delivery]);
+    return { garages, ends };
+  }
   async planOptions(account: User, id: string): Promise<TripPlanOptions> {
     const trip = await this.accessible(account, id);
-    const [locations, vehicles, requiredHorseCount] = await Promise.all([
+    const [locations, vehicles, requiredHorseCount, { garages, ends }] = await Promise.all([
       this.repository.locations(), this.repository.vehicles(),
-      this.repository.normalHorseCount(trip.orderId),
+      this.repository.normalHorseCount(trip.orderId), this.warmGarages(id),
     ]);
+    const places = await this.repository.vehiclePlaces(vehicles.map(v => v.id));
+    const home = ends ? returnGarage(garages, ends.delivery, ends.deliveryCountry) : undefined;
     return {
       requiredHorseCount,
       locations: locations.map(l => ({ id: l.id, name: l.name, locationType: l.locationType, country: l.country, timezone: l.timezone, address: l.address,
         latitude: l.latitude === null ? null : Number(l.latitude), longitude: l.longitude === null ? null : Number(l.longitude) })),
       vehicles: await Promise.all(vehicles.map(async v => {
         const owners = await this.repository.resourceOwners('vehicle',v.id);
-        const selectable = !owners.some(o=>o.tripId!==id) && (v.status === 'AVAILABLE' || (v.status==='RESERVED' && owners.some(o=>o.tripId===id)));
-        return { ...v, currentTrips: owners, selectable };
+        const garageId = await this.repository.garageBefore(v.id, id, trip.plannedDepartureAt);
+        const departGarage = garages.find(g => g.id === garageId) ?? null;
+        const approach = departGarage && ends ? drive(departGarage, ends.pickup) : null;
+        const window = { departure: trip.plannedDepartureAt, arrival: trip.plannedArrivalAt, approachMin: approach?.minutes, returnMin: home && ends ? drive(ends.delivery, home).minutes : null };
+        const [conflicts, free] = await Promise.all([this.repository.vehicleConflicts(v.id, id, window), this.repository.vehicleFree(v.id, id, v.status, window)]);
+        return { ...v, currentTrips: owners, selectable: free, conflicts, place: places.get(v.id) ?? null,
+          departGarage: departGarage && { id: departGarage.id, name: departGarage.name }, approachKm: approach?.km ?? null, returnGarage: home ? { id: home.id, name: home.name } : null };
       })),
     };
   }

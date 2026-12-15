@@ -22,7 +22,7 @@ export const INCIDENT_COLOR: Record<string, string> = { VEHICLE_BREAKDOWN: 'oran
 export const INCIDENT_STATUS_COLOR: Record<string, string> = { NEW: 'red', ACKNOWLEDGED: 'gold', CLOSED: 'green' };
 export const ALERT_COLOR: Record<string, string> = { TRAFFIC: 'orange', WEATHER: 'blue', BORDER: 'gold' };
 export const LOCATION_TYPE_LABEL: Record<string, string> = {
-  BORDER: 'Cửa khẩu', QUARANTINE_STATION: 'Trạm kiểm dịch', AIRPORT: 'Sân bay', REST_STOP: 'Điểm dừng nghỉ', FUEL_STOP: 'Trạm nhiên liệu',
+  BORDER: 'Cửa khẩu', QUARANTINE_STATION: 'Trạm kiểm dịch', AIRPORT: 'Sân bay', REST_STOP: 'Điểm dừng nghỉ', FUEL_STOP: 'Trạm nhiên liệu', GARAGE: 'Gara xe',
 };
 
 /** Color of the one primary action button, by what it records. */

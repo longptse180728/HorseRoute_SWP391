@@ -26,6 +26,7 @@ import {
   saveTripAssignments,
   submitTripPlan,
 } from "../../trips/api/trips.api";
+import { vehiclePlaceText } from "../../trips/utils/vehicle-place";
 import { inputToUtc, utcToInput } from "../../trips/utils/trip-time.utils";
 import { tripScheduleSchema } from "../../trips/schemas/trip-plan.schema";
 import { tripQueryKeys } from "../../trips/constants/trip-query-keys";
@@ -150,6 +151,7 @@ function TripWorkspace({ id }: { id: string }) {
   const [vehiclePage, setVehiclePage] = useState(1);
   const [vehiclePageSize, setVehiclePageSize] = useState(12);
   const [vehicleStatus, setVehicleStatus] = useState("ALL");
+  const [vehicleGarage, setVehicleGarage] = useState("ALL");
   const [vehicleType, setVehicleType] = useState("ALL");
   const [vehicleCapacity, setVehicleCapacity] = useState<number | null>(null);
   const [crewPages, setCrewPages] = useState({ DRIVER: 1, ESCORT: 1 });
@@ -329,13 +331,18 @@ function TripWorkspace({ id }: { id: string }) {
     key;
   const vehicles = options.data?.vehicles || [];
   const normalizedSearch = search.trim().toLocaleLowerCase("vi");
+  const garageOptions = [...new Map(vehicles.flatMap((v) => (v.departGarage ? [[v.departGarage.id, v.departGarage.name] as const] : [])))]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, "vi"));
+  // Xe rảnh trong khung giờ của chuyến lên trước, rồi tới xe gần điểm lấy ngựa nhất.
   const filteredVehicles = vehicles.filter(
     (vehicle) =>
       vehicle.plateOrCode.toLocaleLowerCase("vi").includes(normalizedSearch) &&
-      (vehicleStatus === "ALL" || vehicle.status === vehicleStatus) &&
+      (vehicleStatus === "ALL" || (vehicleStatus === "FREE") === vehicle.selectable) &&
+      (vehicleGarage === "ALL" || vehicle.departGarage?.id === vehicleGarage) &&
       (vehicleType === "ALL" || vehicle.vehicleType === vehicleType) &&
       (vehicleCapacity === null || vehicle.capacityStalls >= vehicleCapacity),
-  );
+  ).sort((a, b) => Number(b.selectable) - Number(a.selectable) || (a.approachKm ?? Infinity) - (b.approachKm ?? Infinity) || 0);
   const knownCrew = [...(crew.options.data?.items ?? [])];
   for (const assigned of crew.assignments.data?.items ?? []) {
     if (!knownCrew.some((person) => person.id === assigned.userId))
@@ -353,7 +360,7 @@ function TripWorkspace({ id }: { id: string }) {
   const visibleCrew = filteredCrew.filter(
     (person) =>
       person.crewType === activeCrewRole &&
-      (crewStatus === "ALL" || person.workStatus === crewStatus),
+      (crewStatus === "ALL" || (crewStatus === "FREE") === person.selectable),
   );
   const pendingRoster = pendingCrew;
   const allPendingCrew = pendingCrew;
@@ -514,6 +521,7 @@ function TripWorkspace({ id }: { id: string }) {
     setVehiclePageSize(12);
     setCrewPageSize(12);
     setVehicleStatus("ALL");
+    setVehicleGarage("ALL");
     setVehicleType("ALL");
     setVehicleCapacity(null);
     setCrewStatus("ALL");
@@ -1032,13 +1040,23 @@ function TripWorkspace({ id }: { id: string }) {
             <Select
               value={vehicleStatus}
               options={[
-                { value: "AVAILABLE", label: "Đang rảnh" },
-                { value: "RESERVED", label: "Đã giữ chỗ" },
-                { value: "IN_TRANSIT", label: "Đang vận chuyển" },
-                { value: "ALL", label: "Tất cả trạng thái" },
+                { value: "ALL", label: "Tất cả xe" },
+                { value: "FREE", label: "Rảnh cho chuyến này" },
+                { value: "BUSY", label: "Bận trong khung giờ" },
               ]}
               onChange={(value) => {
                 setVehicleStatus(value);
+                setVehiclePage(1);
+              }}
+            />
+          </label>
+          <label>
+            <span>Gara xuất phát</span>
+            <Select
+              value={vehicleGarage}
+              options={[{ value: "ALL", label: "Tất cả gara" }, ...garageOptions]}
+              onChange={(value) => {
+                setVehicleGarage(value);
                 setVehiclePage(1);
               }}
             />
@@ -1123,20 +1141,8 @@ function TripWorkspace({ id }: { id: string }) {
                       <span className="resource-card-icon">
                         <CarIcon />
                       </span>
-                      <Tag
-                        color={
-                          v.status === "AVAILABLE"
-                            ? "success"
-                            : v.status === "RESERVED"
-                              ? "warning"
-                              : "processing"
-                        }
-                      >
-                        {v.status === "AVAILABLE"
-                          ? "Đang rảnh"
-                          : v.status === "RESERVED"
-                            ? "Đã giữ chỗ"
-                            : "Đang vận chuyển"}
+                      <Tag color={v.selectable ? "success" : "warning"}>
+                        {v.selectable ? "Rảnh cho chuyến này" : "Bận trong khung giờ"}
                       </Tag>
                     </span>
                     <span className="resource-card-heading">
@@ -1152,6 +1158,10 @@ function TripWorkspace({ id }: { id: string }) {
                         <span>Sức chứa</span>
                         <strong>{v.capacityStalls} ngựa</strong>
                       </span>
+                      {v.approachKm != null && <span className="resource-card-field">
+                        <span>Cách điểm lấy ngựa</span>
+                        <strong>{v.approachKm.toLocaleString("vi-VN")} km</strong>
+                      </span>}
                       {selectedVehicle && (
                         <span
                           className="resource-card-field"
@@ -1178,9 +1188,12 @@ function TripWorkspace({ id }: { id: string }) {
                         </span>
                       )}
                     </span>
-                    {v.status !== 'AVAILABLE' && v.currentTrips?.map(owner=><span className="resource-card-busy" key={owner.tripId}>
-                      {v.status==='RESERVED'?'Chuyến đang giữ':'Đang vận chuyển chuyến'}: {owner.orderCode} · #{owner.tripId}
-                    </span>)}
+                    <span className="resource-card-busy">
+                      {vehiclePlaceText(v.place)}
+                      {v.departGarage && v.departGarage.id !== v.place?.garageId && <>. Tới ngày đi sẽ ở {v.departGarage.name}</>}
+                      {v.returnGarage && <>. Giao xong về {v.returnGarage.name}</>}
+                    </span>
+                    {v.conflicts?.map(owner=><span className="resource-card-busy" key={owner.tripId}>Trùng giờ với đơn {owner.orderCode}</span>)}
                     <span className="resource-card-choice">
                       <span className="resource-card-check">
                         {selected && <CheckIcon />}
@@ -1247,10 +1260,9 @@ function TripWorkspace({ id }: { id: string }) {
             <Select
               value={crewStatus}
               options={[
-                { value: "AVAILABLE", label: "Đang rảnh" },
-                { value: "RESERVED", label: "Đã phân công" },
-                { value: "IN_TRIP", label: "Đang trong chuyến" },
-                { value: "ALL", label: "Tất cả trạng thái" },
+                { value: "ALL", label: "Tất cả nhân sự" },
+                { value: "FREE", label: "Rảnh cho chuyến này" },
+                { value: "BUSY", label: "Bận trong khung giờ" },
               ]}
               onChange={(value) => {
                 setCrewStatus(value);
@@ -1296,12 +1308,10 @@ function TripWorkspace({ id }: { id: string }) {
                       </span>
                       <Tag
                         color={
-                          p.workStatus === "AVAILABLE" ? "success" : "default"
+                          p.selectable ? "success" : "default"
                         }
                       >
-                        {p.workStatus === "AVAILABLE"
-                          ? "Đang rảnh"
-                          : p.workStatus === "RESERVED" ? "Đã phân công" : "Đang trong chuyến"}
+                        {p.selectable ? "Rảnh cho chuyến này" : "Bận trong khung giờ"}
                       </Tag>
                     </span>
                     <span className="resource-card-heading">

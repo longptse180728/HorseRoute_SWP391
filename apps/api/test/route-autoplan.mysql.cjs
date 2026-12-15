@@ -1,5 +1,6 @@
 // Tự lập lộ trình, quy tắc nghỉ khi gửi duyệt (B5) và điểm cửa khẩu khi check-in. Chỉ chạy trên MySQL tạm (TEST_DB_*).
 // Chạy: TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=33071 TEST_DB_USER=root TEST_DB_PASSWORD=... TEST_DB_SSL=false node test/route-autoplan.mysql.cjs
+process.env.OVERPASS_URL = ''; // không gọi Overpass thật trong test
 require('reflect-metadata');
 require('ts-node').register({ project: require('path').resolve(__dirname, '../tsconfig.json'), transpileOnly: true });
 const assert = require('node:assert/strict'), crypto = require('node:crypto');
@@ -45,7 +46,7 @@ function fakeMaps() {
     await admin.query('CREATE DATABASE `' + name + '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     db = await new DataSource({ ...options, database: name }).initialize();
     await require('./load-schema.cjs')(db, { except: ['TripRoutePlan1800000013000', 'TripFleet1800000015000', 'RepresentativeTripLeg1800000016000'] });
-    const runner = db.createQueryRunner(); await new TripRoutePlan1800000013000().up(runner); await new TripFleet1800000015000().up(runner); await new RepresentativeTripLeg1800000016000().up(runner); await runner.release();
+    const runner = db.createQueryRunner(); await new TripRoutePlan1800000013000().up(runner); await new TripFleet1800000015000().up(runner); await new RepresentativeTripLeg1800000016000().up(runner); await new (require('../src/database/migrations/1800000099000-VehicleGarages').VehicleGarages1800000099000)().up(runner); await runner.release();
     const q = (s, p) => db.query(s, p);
     await q(`INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES (1,'customer@test','x','Customer','CUSTOMER','ACTIVE'),(3,'coord@test','x','Coordinator','COORDINATOR','ACTIVE'),(5,'other@test','x','Other','COORDINATOR','ACTIVE')`);
     const booking = JSON.stringify({ pickupTime: '07:00 – 09:00', sender: { country: 'VN' }, recipient: { country: 'CN' } });

@@ -11,7 +11,7 @@ const planStatus = { type: 'string', enum: ['DRAFT', 'PENDING_APPROVAL', 'APPROV
 const conditionStatus = { type: 'string', enum: ['STABLE', 'OFF_FEED', 'STRESSED', 'CLIMATE_CHANGE'] };
 const incidentType = { type: 'string', enum: ['VEHICLE_BREAKDOWN', 'LONG_TRAFFIC_JAM', 'HORSE_MEDICAL', 'DELIVERY_ISSUE'] };
 const incidentStatus = { type: 'string', enum: ['NEW', 'ACKNOWLEDGED', 'CLOSED'] };
-const locationType = { type: 'string', enum: ['BORDER', 'QUARANTINE_STATION', 'REST_STOP', 'AIRPORT', 'FUEL_STOP'], description: 'BORDER yêu cầu mốc CUSTOMS_CLEARED trước khi hoàn tất chặng.' };
+const locationType = { type: 'string', enum: ['BORDER', 'QUARANTINE_STATION', 'REST_STOP', 'AIRPORT', 'FUEL_STOP', 'GARAGE'], description: 'BORDER yêu cầu mốc CUSTOMS_CLEARED trước khi hoàn tất chặng.' };
 const contact = (description: string, phone: string) => nullable({ ...object({ name: { type: 'string' }, phone: nullable({ type: 'string', description: phone }) }), description });
 const routeMode = { type: 'string', enum: ['ROAD', 'AIR', 'STRAIGHT'], description: 'ROAD: đường thật (OSRM, cache); AIR: cung tròn lớn (chặng bay); STRAIGHT: đường thẳng ước lượng.' };
 const lngLat = { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } };

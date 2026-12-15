@@ -68,6 +68,10 @@ module.exports = async function fixture() {
   assert.equal(await db.showMigrations(), false);
   console.log('PASS route/fleet/representative-leg migrations on isolated MySQL: ' + name + '; old rows preserved');
 
+  const runner = db.createQueryRunner();
+  await new (require('../src/database/migrations/1800000099000-VehicleGarages').VehicleGarages1800000099000)().up(runner);
+  await runner.release();
+
   const control = { delay: 0, searchDelay: 0, mode: 'ok' };
   const provider = http.createServer(async (req,res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
@@ -91,6 +95,7 @@ module.exports = async function fixture() {
   }).listen(0,'127.0.0.1');
   await once(provider,'listening');
   process.env.ROUTE_PREVIEW_SECRET = crypto.randomBytes(32).toString('hex');
+  process.env.OVERPASS_URL = '';
   process.env.MAP_GEOCODING_URL = 'http://127.0.0.1:' + provider.address().port + '/search';
   process.env.MAP_ROUTING_URL = 'http://127.0.0.1:' + provider.address().port + '/directions/';
   const tokens = new TokenService(crypto.randomBytes(32).toString('hex'));

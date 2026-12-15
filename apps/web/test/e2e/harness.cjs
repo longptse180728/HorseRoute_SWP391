@@ -83,7 +83,7 @@ exports.run = async (name, body) => {
 
     const maps = await fakeMaps(); stop.push(() => maps.close());
     const mapsBase = 'http://127.0.0.1:' + maps.address().port;
-    Object.assign(process.env, { PAYMENT_SIMULATION_ENABLED: 'true', MAP_GEOCODING_URL: mapsBase + '/search', MAP_ROUTING_URL: mapsBase + '/route/v1/driving/',
+    Object.assign(process.env, { PAYMENT_SIMULATION_ENABLED: 'true', OVERPASS_URL: '', MAP_GEOCODING_URL: mapsBase + '/search', MAP_ROUTING_URL: mapsBase + '/route/v1/driving/',
       ROUTE_GEOCODER_URL: mapsBase, ROUTE_ROUTER_URL: mapsBase, ROUTE_PREVIEW_SECRET: crypto.randomBytes(32).toString('hex'), DOCUMENT_STORAGE_PROVIDER: 'local', DOCUMENT_STORAGE_DIR: files });
 
     const { createApp } = apiRequire(path.join(apiRoot, 'src/app'));

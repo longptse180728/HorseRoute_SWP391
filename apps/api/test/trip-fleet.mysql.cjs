@@ -16,7 +16,7 @@ const name='wdp_flow3_test_'+crypto.randomBytes(8).toString('hex');let admin,db;
 (async()=>{try{
  admin=await new DataSource({...options,database:'mysql'}).initialize();await admin.query('CREATE DATABASE `'+name+'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
  db=await new DataSource({...options,database:name}).initialize();await require('./load-schema.cjs')(db, { except: ['TripRoutePlan1800000013000','TripFleet1800000015000','RepresentativeTripLeg1800000016000'] });
- const q=(s,p)=>db.query(s,p); const runner=db.createQueryRunner();await new TripRoutePlan1800000013000().up(runner);await new TripFleet1800000015000().up(runner);await new RepresentativeTripLeg1800000016000().up(runner);await runner.release();
+ const q=(s,p)=>db.query(s,p); const runner=db.createQueryRunner();await new TripRoutePlan1800000013000().up(runner);await new TripFleet1800000015000().up(runner);await new RepresentativeTripLeg1800000016000().up(runner);await new (require('../src/database/migrations/1800000099000-VehicleGarages').VehicleGarages1800000099000)().up(runner);await runner.release();
  await q(`INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES
  (1,'customer@test','x','Customer','CUSTOMER','ACTIVE'),(3,'coord@test','x','Coordinator','COORDINATOR','ACTIVE'),
  (4,'manager@test','x','Manager','MANAGER','ACTIVE'),(10,'d1@test','x','D1','DRIVER_ESCORT','ACTIVE'),(11,'e1@test','x','E1','DRIVER_ESCORT','ACTIVE'),(12,'d2@test','x','D2','DRIVER_ESCORT','ACTIVE'),(13,'e2@test','x','E2','DRIVER_ESCORT','ACTIVE')`);
