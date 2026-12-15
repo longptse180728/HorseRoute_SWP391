@@ -3,6 +3,7 @@ import type { ITripTimeline, ITripTimelineLeg } from '@my-project/shared';
 import { errorMessage, trackingApi } from '../tracking.api';
 import { CONDITION_LABEL, LEG_STATUS_LABEL, MILESTONE_LABEL, ORDER_STATUS_LABEL, formatDateTime } from '../tracking.format';
 import AttachmentImage from '../AttachmentImage';
+import CheckinPhotoStrip from '../CheckinPhotoStrip';
 import CorrectLegDialog from './CorrectLegDialog';
 import IncidentsTab from './IncidentsTab';
 import AlertsTab from './AlertsTab';
@@ -25,12 +26,38 @@ function LegRow({ leg, canCorrect, onCorrect }: { leg: ITripTimelineLeg; canCorr
       {leg.isOverdue && <p className="trk-late">Quá giờ đến dự kiến mà chặng chưa hoàn thành.</p>}
       {leg.milestones.length > 0 ? (
         <ul className="trk-milestones">
-          {leg.milestones.map(m => (
-            <li key={m.id}><span>{MILESTONE_LABEL[m.milestoneType]} · {m.recordedByName}{m.actualRecipientName && ` · Người nhận thực tế: ${m.actualRecipientName}${m.actualRecipientPhone ? ` (${m.actualRecipientPhone})` : ''}`}</span><time dateTime={m.occurredAt}>{formatDateTime(m.occurredAt)}</time></li>
-          ))}
+          {leg.milestones.map(m => {
+            const label = (
+              <span>{MILESTONE_LABEL[m.milestoneType]} · {m.recordedByName}{m.actualRecipientName && ` · Người nhận thực tế: ${m.actualRecipientName}${m.actualRecipientPhone ? ` (${m.actualRecipientPhone})` : ''}`}</span>
+            );
+            return (
+              <li key={m.id}>
+                {m.photos?.length ? (
+                  <div>
+                    {label}
+                    <CheckinPhotoStrip photos={m.photos} caption={MILESTONE_LABEL[m.milestoneType]} takenAt={m.occurredAt} place={m.milestoneType === 'DEPARTED' ? leg.fromLocationName : leg.toLocationName} />
+                  </div>
+                ) : label}
+                <time dateTime={m.occurredAt}>{formatDateTime(m.occurredAt)}</time>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="trk-muted">Chưa có mốc nào.</p>
+      )}
+      {(leg.waypointCheckins ?? []).some(c => (c.photos?.length ?? 0) > 0) && (
+        <ul className="trk-milestones">
+          {(leg.waypointCheckins ?? []).filter(c => (c.photos?.length ?? 0) > 0).map(c => (
+            <li key={c.id ?? `${c.waypointId}-${c.occurredAt}`}>
+              <div>
+                <span>Check-in điểm dừng: {c.label} · {c.recordedByName}</span>
+                <CheckinPhotoStrip photos={c.photos} caption={`Check-in điểm dừng: ${c.label}`} takenAt={c.occurredAt} place={c.label} />
+              </div>
+              <time dateTime={c.occurredAt}>{formatDateTime(c.occurredAt)}</time>
+            </li>
+          ))}
+        </ul>
       )}
       {leg.updatedAt && <p className="trk-updated">Cập nhật lần cuối lúc {formatDateTime(leg.updatedAt)}{leg.updatedByName ? ` bởi ${leg.updatedByName}` : ''}</p>}
       {canCorrect && <div className="trk-row-actions"><button type="button" className="trk-secondary" onClick={onCorrect}>Hiệu chỉnh mốc</button></div>}

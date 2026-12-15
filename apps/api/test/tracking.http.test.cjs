@@ -106,7 +106,7 @@ test('Tracking HTTP routes: role gates, multipart photos and attachment headers'
       assert.equal(f.calls.find(call => call.name === 'getOrderTimeline').args[0], '8');
       assert.equal(f.calls.find(call => call.name === 'getTripTimeline').args[0], '7');
       const milestone = f.calls.find(call => call.name === 'recordMilestone');
-      assert.deepEqual(milestone.args, ['12', { milestoneType: 'DEPARTED' }]);
+      assert.deepEqual(milestone.args, ['12', { milestoneType: 'DEPARTED' }, []]);
       assert.equal(f.calls.find(call => call.name === 'updateIncident').args[0], '9');
       assert.equal(f.calls.find(call => call.name === 'createAlert').args[0], '7');
     });

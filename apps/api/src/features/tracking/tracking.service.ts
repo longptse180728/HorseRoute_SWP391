@@ -1,5 +1,6 @@
 import {
   CARE_ACTIVITY_LABEL, CareActivityType, CrewRole, Role, HorseReportStatus, HORSE_CONDITION_META, HORSE_REPORT_PHOTO_REQUIRED_STATUSES, HORSE_REPORT_MAX_PHOTOS, PHOTO_REQUIRED,
+  DRIVER_CHECKIN_MIN_PHOTOS, DRIVER_CHECKIN_MAX_PHOTOS,
   getEarliestAllowedPickupAt, normalizePickupTimeSlot,
   type HorseConditionStatus, type IHorseReport, type IDeliveryClearance,
 } from '@my-project/shared';
@@ -32,6 +33,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpError,
   NotFoundException,
   PaymentRequiredException,
 } from '../../shared/core/error.response';
@@ -68,23 +70,43 @@ import {
   ITripPositionBatchResult,
   ITripTrackPoint,
 } from '@my-project/shared';
-import { TrackingTripDetail, LegDetailRow, MilestoneRow, WaypointCheckinRow } from './tracking.dto';
+import { TrackingTripDetail, LegDetailRow, MilestoneRow, WaypointCheckinRow, AttachmentRow } from './tracking.dto';
 import { buildTripMap, checkpointProgress, isLegOverdue, legEnds, toLatestPosition } from './trackmap.build';
 import { Logger } from '../../shared/utils/logger.util';
 import { socketService } from '../../shared/socket/socket.service';
 import { RoutesProvider, type ResolvedRoute } from './trackmap.routes-provider';
 import { modeForVehicle, type LngLat } from './trackmap.geo';
 
-const waypointCheckinView = (c: WaypointCheckinRow): IWaypointCheckin => ({
+const groupAttachments = (rows: AttachmentRow[], keyOf: (row: AttachmentRow) => string | null | undefined): Map<string, ILogAttachment[]> => {
+  const map = new Map<string, ILogAttachment[]>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (!key) continue;
+    const list = map.get(key) ?? [];
+    list.push(toAttachment(row));
+    map.set(key, list);
+  }
+  return map;
+};
+
+const waypointCheckinView = (c: WaypointCheckinRow, photosByCheckin?: Map<string, ILogAttachment[]>): IWaypointCheckin => ({
+  ...(c.id ? { id: c.id } : {}),
   waypointId: c.waypointId, label: c.label, occurredAt: c.occurredAt.toISOString(), recordedByName: c.recordedByName,
   kind: c.kind === 'BORDER' ? 'BORDER' : 'REST_STOP', borderStage: c.borderStage ?? null,
+  photos: (c.id && photosByCheckin?.get(c.id)) || [],
 });
 
 /** Tổ lái chỉ thấy lý do khi ngoại lệ đã mở và đơn vẫn còn nợ. */
 const exceptionReason = (clearance: IDeliveryClearance) =>
   !clearance.fullyPaid && clearance.exception?.status === 'OPENED' ? clearance.exception.reason : null;
 
-function mapLegWithMilestones(leg: LegDetailRow, milestones: MilestoneRow[], checkins: WaypointCheckinRow[] = []): ILegTracking {
+function mapLegWithMilestones(
+  leg: LegDetailRow,
+  milestones: MilestoneRow[],
+  checkins: WaypointCheckinRow[] = [],
+  photosByMilestone?: Map<string, ILogAttachment[]>,
+  photosByCheckin?: Map<string, ILogAttachment[]>,
+): ILegTracking {
   const legMilestones: ILegMilestone[] = milestones
     .filter(m => m.legId === leg.id)
     .map(m => ({
@@ -95,6 +117,7 @@ function mapLegWithMilestones(leg: LegDetailRow, milestones: MilestoneRow[], che
       recordedBy: m.recordedBy,
       recordedByName: m.recordedByName,
       ...(m.actualRecipientName ? { actualRecipientName: m.actualRecipientName, actualRecipientPhone: m.actualRecipientPhone } : {}),
+      photos: photosByMilestone?.get(m.id) ?? [],
     }));
 
   return {
@@ -115,8 +138,16 @@ function mapLegWithMilestones(leg: LegDetailRow, milestones: MilestoneRow[], che
     updatedAt: leg.updatedAt ? leg.updatedAt.toISOString() : null,
     updatedByName: leg.updatedByName,
     milestones: legMilestones,
-    waypointCheckins: checkins.filter(c => c.legId === leg.id).map(waypointCheckinView),
+    waypointCheckins: checkins.filter(c => c.legId === leg.id).map(c => waypointCheckinView(c, photosByCheckin)),
   };
+}
+
+/** Task 09: các mốc bắt buộc tài xế cung cấp 1–5 ảnh bằng chứng. */
+function milestoneRequiresPhotos(milestoneType: MilestoneType, isFirstLeg: boolean, isLastLeg: boolean, toLocationType: string): boolean {
+  if (milestoneType === MilestoneType.DEPARTED && isFirstLeg) return true;
+  if (milestoneType === MilestoneType.DELIVERED && isLastLeg) return true;
+  if (milestoneType === MilestoneType.ARRIVED_AT_STOP && !isLastLeg && toLocationType === 'REST_STOP') return true;
+  return false;
 }
 
 type StoredFile = Awaited<ReturnType<typeof saveFile>>;
@@ -288,6 +319,46 @@ export class TrackingService {
     }
   }
 
+  /**
+   * Dọn file mới lưu của request khi transaction chưa commit thành công.
+   * - Lỗi nghiệp vụ (HttpError): transaction chắc chắn rollback -> xóa ngay.
+   * - Lỗi kết nối / không xác định kết quả commit: kiểm tra DB trước; nếu đã commit hoặc không xác minh được -> giữ file & ghi log cảnh báo.
+   * Không bao giờ che mất lỗi gốc.
+   */
+  private async cleanupUncommittedFiles(saved: StoredFile[], error: unknown): Promise<void> {
+    if (!saved.length) return;
+    if (!(error instanceof HttpError) && this.repository.hasStoredAttachmentKeys) {
+      try {
+        const persisted = await this.repository.hasStoredAttachmentKeys(saved.map(file => file.key));
+        if (persisted) {
+          realtimeLogger.warn('checkin_photo_cleanup_skipped_committed', { count: saved.length });
+          return;
+        }
+      } catch (verifyError) {
+        realtimeLogger.warn('checkin_photo_cleanup_skipped_unverified', {
+          count: saved.length,
+          error: verifyError instanceof Error ? verifyError.message : String(verifyError),
+        });
+        return;
+      }
+    }
+    await Promise.all(saved.map(file => removeFile(file.key)));
+  }
+
+  /** Tải ảnh bằng chứng gắn vào mốc hành trình và điểm check-in (mốc cũ không có ảnh trả map rỗng). */
+  private async loadJourneyPhotoMaps(milestones: MilestoneRow[], checkins: WaypointCheckinRow[]) {
+    const milestoneIds = milestones.map(m => m.id);
+    const checkinIds = checkins.map(c => c.id).filter((id): id is string => Boolean(id));
+    const [milestoneRows, checkinRows] = await Promise.all([
+      milestoneIds.length && this.repository.getMilestoneAttachments ? this.repository.getMilestoneAttachments(milestoneIds) : Promise.resolve([]),
+      checkinIds.length && this.repository.getWaypointCheckinAttachments ? this.repository.getWaypointCheckinAttachments(checkinIds) : Promise.resolve([]),
+    ]);
+    return {
+      photosByMilestone: groupAttachments(milestoneRows, row => row.legMilestoneId),
+      photosByCheckin: groupAttachments(checkinRows, row => row.waypointCheckinId),
+    };
+  }
+
   async getDriverTrips(account: User): Promise<IDriverTripSummary[]> {
     if (account.role !== Role.DRIVER_ESCORT) {
       throw new ForbiddenException('Chỉ tài xế / người hộ tống mới có danh sách chuyến được phân công.');
@@ -299,6 +370,7 @@ export class TrackingService {
     const allLegs = await this.repository.getLegsForTrips(tripRows.map(t => t.id));
     const allMilestones = await this.repository.getLegMilestones(allLegs.map(l => l.id));
     const allCheckins = await this.repository.getWaypointCheckins(allLegs.map(l => l.id));
+    const { photosByMilestone, photosByCheckin } = await this.loadJourneyPhotoMaps(allMilestones, allCheckins);
     const clearances = new Map(await Promise.all(
       tripRows.map(async trip => [trip.id, await this.repository.getDeliveryClearance(trip.orderId)] as const),
     ));
@@ -311,7 +383,7 @@ export class TrackingService {
       plannedDepartureAt: trip.plannedDepartureAt ? trip.plannedDepartureAt.toISOString() : null,
       plannedArrivalAt: trip.plannedArrivalAt ? trip.plannedArrivalAt.toISOString() : null,
       crewRole: trip.crewRole,
-      legs: allLegs.filter(l => l.tripId === trip.id).map(l => mapLegWithMilestones(l, allMilestones, allCheckins)),
+      legs: allLegs.filter(l => l.tripId === trip.id).map(l => mapLegWithMilestones(l, allMilestones, allCheckins, photosByMilestone, photosByCheckin)),
       paymentCleared: clearances.get(trip.id)!.cleared,
       deliveryExceptionReason: exceptionReason(clearances.get(trip.id)!),
     }));
@@ -356,6 +428,7 @@ export class TrackingService {
     const legIds = legs.map(l => l.id);
     const milestones = await this.repository.getLegMilestones(legIds);
     const checkins = await this.repository.getWaypointCheckins(legIds);
+    const { photosByMilestone, photosByCheckin } = await this.loadJourneyPhotoMaps(milestones, checkins);
     // Specialist chỉ đọc chuyên môn: không thấy SĐT của tổ lái, điều phối viên và người nhận.
     const showPhone = account.role !== Role.SPECIALIST;
     const phone = (value: string | null | undefined) => (showPhone && value) || null;
@@ -379,7 +452,7 @@ export class TrackingService {
       emergencyHotline,
       horses,
       legs: legs
-        .map(l => mapLegWithMilestones(l, milestones, checkins))
+        .map(l => mapLegWithMilestones(l, milestones, checkins, photosByMilestone, photosByCheckin))
         .map(l => (showPhone ? l : { ...l, milestones: l.milestones.map(m => ({ ...m, actualRecipientPhone: null })) })),
       paymentCleared: clearance.cleared,
       deliveryExceptionReason: exceptionReason(clearance),
@@ -440,42 +513,60 @@ export class TrackingService {
     });
   }
 
-  async recordMilestone(account: User, rawLegId: string, body: unknown): Promise<{
+  async recordMilestone(account: User, rawLegId: string, body: unknown, files: Upload[] = []): Promise<{
     milestoneId: string;
     legId: string;
     milestoneType: MilestoneType;
     legStatus: LegStatus;
     orderStatus: OrderStatus;
+    photos: ILogAttachment[];
   }> {
     if (account.role !== Role.DRIVER_ESCORT) {
       throw new ForbiddenException('Chỉ tài xế / người hộ tống được phân công mới có quyền ghi nhận mốc hành trình.');
     }
 
     const legId = parse(legIdSchema, rawLegId);
-    const input = parse(buildMilestoneSchema(await this.repository.getMaxRetroactiveMinutes()), body);
+    const input = parse(buildMilestoneSchema(await this.repository.getMaxRetroactiveMinutes()), normalizeForm(body));
+    assertPhotos(files);
+    if (files.length > DRIVER_CHECKIN_MAX_PHOTOS) {
+      throw new BadRequestException(`Tối đa ${DRIVER_CHECKIN_MAX_PHOTOS} ảnh bằng chứng cho mỗi mốc hành trình.`);
+    }
 
-    return this.repository.transaction(async repo => {
-      const leg = await repo.lockLegForUpdate(legId);
-      if (!leg) {
-        throw new NotFoundException('Không tìm thấy chặng.');
-      }
+    const saved: StoredFile[] = [];
+    let committed = false;
+    try {
+      if (files.length) saved.push(...(await saveFiles(files)));
+      const result = await this.repository.transaction(async repo => {
+        const leg = await repo.lockLegForUpdate(legId);
+        if (!leg) {
+          throw new NotFoundException('Không tìm thấy chặng.');
+        }
 
-      // Check assignment (BR-LEG-02)
-      const assignment = await repo.getDriverAssignment(leg.tripId, String(account.id));
-      if (!assignment) {
-        throw new ForbiddenException('Bạn không được phân công chuyến này.');
-      }
-      if (assignment.role !== CrewRole.DRIVER) throw new ForbiddenException(DRIVER_ONLY);
+        // Check assignment (BR-LEG-02)
+        const assignment = await repo.getDriverAssignment(leg.tripId, String(account.id));
+        if (!assignment) {
+          throw new ForbiddenException('Bạn không được phân công chuyến này.');
+        }
+        if (assignment.role !== CrewRole.DRIVER) throw new ForbiddenException(DRIVER_ONLY);
 
-      // Check duplicate milestone
-      const duplicate = await repo.hasMilestone(legId, input.milestoneType);
-      if (duplicate) {
-        throw new ConflictException(`Mốc '${input.milestoneType}' đã được ghi nhận trước đó cho chặng này.`);
-      }
+        // Check duplicate milestone
+        const duplicate = await repo.hasMilestone(legId, input.milestoneType);
+        if (duplicate) {
+          throw new ConflictException(`Mốc '${input.milestoneType}' đã được ghi nhận trước đó cho chặng này.`);
+        }
 
-      const allLegs = await repo.lockAllTripLegs(leg.tripId);
-      const isFirstLeg = leg.seqNo === 1;
-      const isLastLeg = leg.seqNo === allLegs.length;
+        const allLegs = await repo.lockAllTripLegs(leg.tripId);
+        const isFirstLeg = leg.seqNo === 1;
+        const isLastLeg = leg.seqNo === allLegs.length;
+        const assertMilestonePhotos = () => {
+          const required = milestoneRequiresPhotos(input.milestoneType, isFirstLeg, isLastLeg, leg.toLocationType);
+          if (required && saved.length < DRIVER_CHECKIN_MIN_PHOTOS) {
+            throw new BadRequestException(`Cần tải lên từ ${DRIVER_CHECKIN_MIN_PHOTOS} đến ${DRIVER_CHECKIN_MAX_PHOTOS} ảnh bằng chứng cho mốc hành trình này.`);
+          }
+          if (!required && saved.length > 0) {
+            throw new BadRequestException('Mốc hành trình này không nhận ảnh bằng chứng.');
+          }
+        };
 
       let nextLegStatus: LegStatus = leg.status;
       let nextOrderStatus: OrderStatus = leg.orderStatus;
@@ -527,6 +618,7 @@ export class TrackingService {
                 }
               }
             }
+            assertMilestonePhotos();
             nextOrderStatus = OrderStatus.IN_TRANSIT;
             await repo.updateOrderStatus(leg.orderId, OrderStatus.IN_TRANSIT, String(account.id));
             await repo.audit(
@@ -544,6 +636,7 @@ export class TrackingService {
             if (!prevLeg || prevLeg.status !== LegStatus.COMPLETED) {
               throw new ConflictException(`Chặng trước (Chặng ${leg.seqNo - 1}) chưa hoàn thành (COMPLETED).`);
             }
+            assertMilestonePhotos();
           }
 
           nextLegStatus = LegStatus.MOVING;
@@ -557,6 +650,7 @@ export class TrackingService {
           }
 
           assertNotBefore(input.occurredAt, leg.actualDepartureAt, 'xuất phát');
+          assertMilestonePhotos();
           nextLegStatus = LegStatus.AT_STOP;
           await repo.updateLegArrival(legId, input.occurredAt, String(account.id));
           break;
@@ -570,6 +664,7 @@ export class TrackingService {
             throw new BadRequestException('Mốc Đã thông quan (CUSTOMS_CLEARED) chỉ áp dụng cho điểm dừng loại cửa khẩu (BORDER).');
           }
           assertNotBefore(input.occurredAt, leg.actualArrivalAt, 'đến trạm dừng');
+          assertMilestonePhotos();
           // Trạng thái chặng vẫn là AT_STOP nhưng vẫn phải ghi người/giờ cập nhật (FR-TRK-08).
           await repo.touchLeg(legId, String(account.id));
           break;
@@ -594,6 +689,7 @@ export class TrackingService {
           assertNotBefore(input.occurredAt, leg.actualArrivalAt, 'đến trạm dừng');
           // Dùng 402, không dùng 409: hàng chờ coi 409 sau khi mất phản hồi là "mốc đã đến nơi" (isReplayConflict).
           if (!(await repo.getDeliveryClearance(leg.orderId)).cleared) throw new PaymentRequiredException(UNPAID_MESSAGE);
+          assertMilestonePhotos();
           nextLegStatus = LegStatus.COMPLETED;
           nextOrderStatus = OrderStatus.DELIVERED;
 
@@ -621,6 +717,21 @@ export class TrackingService {
         input.actualRecipientName ? { name: input.actualRecipientName, phone: input.actualRecipientPhone ?? null } : null,
       );
 
+      const photos: ILogAttachment[] = [];
+      for (const file of saved) {
+        const attachmentId = await repo.insertAttachmentRecord(
+          file.name, file.type, file.size, file.key, String(account.id), null, null, null, null, milestoneId, null,
+        );
+        photos.push({
+          id: attachmentId,
+          originalName: file.name,
+          fileType: file.type,
+          sizeBytes: file.size,
+          uploadedAt: new Date().toISOString(),
+          caption: null,
+        });
+      }
+
       // Audit log on leg
       await repo.audit(
         String(account.id),
@@ -628,7 +739,7 @@ export class TrackingService {
         legId,
         'RECORD_MILESTONE',
         JSON.stringify({ status: leg.status }),
-        JSON.stringify({ status: nextLegStatus, milestone: input.milestoneType, occurredAt: input.occurredAt }),
+        JSON.stringify({ status: nextLegStatus, milestone: input.milestoneType, occurredAt: input.occurredAt, photos: saved.length }),
         null
       );
 
@@ -692,53 +803,102 @@ export class TrackingService {
         milestoneType: input.milestoneType,
         legStatus: nextLegStatus,
         orderStatus: nextOrderStatus,
+        photos,
       };
     });
+      committed = true;
+      return result;
+    } catch (error) {
+      if (!committed) await this.cleanupUncommittedFiles(saved, error);
+      throw error;
+    }
   }
 
   /** Tài xế check-in một điểm nghỉ giữa đường khi xe đang chạy: lần lượt theo thứ tự route_plan, mỗi điểm một lần. */
-  async recordWaypointCheckin(account: User, rawLegId: string, rawWaypointId: string, body: unknown): Promise<{ legId: string; waypointId: string; occurredAt: string }> {
+  async recordWaypointCheckin(account: User, rawLegId: string, rawWaypointId: string, body: unknown, files: Upload[] = []): Promise<{
+    checkinId: string;
+    legId: string;
+    waypointId: string;
+    occurredAt: string;
+    photos: ILogAttachment[];
+  }> {
     if (account.role !== Role.DRIVER_ESCORT) {
       throw new ForbiddenException('Chỉ tài xế / người hộ tống được phân công mới có quyền check-in điểm dừng.');
     }
     const legId = parse(legIdSchema, rawLegId);
     const waypointId = parse(waypointIdSchema, rawWaypointId);
-    const parsed = parse(buildWaypointCheckinSchema(await this.repository.getMaxRetroactiveMinutes()), body);
+    const parsed = parse(buildWaypointCheckinSchema(await this.repository.getMaxRetroactiveMinutes()), normalizeForm(body));
+    assertPhotos(files);
+    if (files.length > DRIVER_CHECKIN_MAX_PHOTOS) {
+      throw new BadRequestException(`Tối đa ${DRIVER_CHECKIN_MAX_PHOTOS} ảnh bằng chứng cho mỗi lần check-in.`);
+    }
     // Cột DATETIME làm tròn phần lẻ giây lên: 12:10:40.6 lưu thành 12:10:41 rồi lượt check-in kế tiếp lúc 12:10:40.9 bị coi là sớm hơn.
     // Bỏ phần lẻ giây trước khi so và lưu để giờ đã lưu không bao giờ vượt giờ thật.
     const input = { ...parsed, occurredAt: new Date(Math.floor(Date.parse(parsed.occurredAt) / 1000) * 1000).toISOString() };
 
-    return this.repository.transaction(async repo => {
-      const leg = await repo.lockLegForUpdate(legId);
-      if (!leg) throw new NotFoundException('Không tìm thấy chặng.');
-      const assignment = await repo.getDriverAssignment(leg.tripId, String(account.id));
-      if (!assignment) throw new ForbiddenException('Bạn không được phân công chuyến này.');
-      if (assignment.role !== CrewRole.DRIVER) throw new ForbiddenException(DRIVER_ONLY);
-      if (leg.status !== LegStatus.MOVING) {
-        throw new ConflictException(`Chỉ check-in điểm dừng khi xe đang di chuyển (MOVING). Hiện tại: ${leg.status}`);
-      }
+    const saved: StoredFile[] = [];
+    let committed = false;
+    try {
+      if (files.length) saved.push(...(await saveFiles(files)));
+      const result = await this.repository.transaction(async repo => {
+        const leg = await repo.lockLegForUpdate(legId);
+        if (!leg) throw new NotFoundException('Không tìm thấy chặng.');
+        const assignment = await repo.getDriverAssignment(leg.tripId, String(account.id));
+        if (!assignment) throw new ForbiddenException('Bạn không được phân công chuyến này.');
+        if (assignment.role !== CrewRole.DRIVER) throw new ForbiddenException(DRIVER_ONLY);
+        if (leg.status !== LegStatus.MOVING) {
+          throw new ConflictException(`Chỉ check-in điểm dừng khi xe đang di chuyển (MOVING). Hiện tại: ${leg.status}`);
+        }
 
-      const stops = await repo.getRestStops(leg.tripId);
-      const index = stops.findIndex(stop => stop.id === waypointId);
-      if (index < 0) throw new BadRequestException('Điểm dừng không thuộc lộ trình của chuyến này.');
-      const done = await repo.getWaypointCheckins([legId]);
-      if (done.some(c => c.waypointId === waypointId)) throw new ConflictException('Điểm dừng này đã được check-in.');
-      const doneIds = new Set(done.map(c => c.waypointId));
-      const skipped = stops.slice(0, index).find(stop => !doneIds.has(stop.id));
-      if (skipped) throw new ConflictException(`Cần check-in "${skipped.label}" trước.`);
-      assertNotBefore(input.occurredAt, leg.actualDepartureAt, 'xuất phát');
-      const previous = done[done.length - 1];
-      if (previous) assertNotBefore(input.occurredAt, previous.occurredAt, 'check-in điểm dừng trước');
+        const stops = await repo.getRestStops(leg.tripId);
+        const index = stops.findIndex(stop => stop.id === waypointId);
+        if (index < 0) throw new BadRequestException('Điểm dừng không thuộc lộ trình của chuyến này.');
+        const done = await repo.getWaypointCheckins([legId]);
+        if (done.some(c => c.waypointId === waypointId)) throw new ConflictException('Điểm dừng này đã được check-in.');
+        const doneIds = new Set(done.map(c => c.waypointId));
+        const skipped = stops.slice(0, index).find(stop => !doneIds.has(stop.id));
+        if (skipped) throw new ConflictException(`Cần check-in "${skipped.label}" trước.`);
+        assertNotBefore(input.occurredAt, leg.actualDepartureAt, 'xuất phát');
+        const previous = done[done.length - 1];
+        if (previous) assertNotBefore(input.occurredAt, previous.occurredAt, 'check-in điểm dừng trước');
 
-      const { label, borderStage } = stops[index];
-      await repo.insertWaypointCheckin(legId, waypointId, label, input.occurredAt, String(account.id));
-      await repo.audit(String(account.id), 'LEG', legId, 'WAYPOINT_CHECKIN', null, JSON.stringify({ waypointId, label, borderStage, occurredAt: input.occurredAt }), null);
-      // Cửa khẩu: phía rời đi = xe đang ở cửa khẩu chờ kiểm tra giấy tờ; phía bên kia = đã qua cửa khẩu.
-      const text = borderStage === 'ARRIVED' ? `xe đang ở ${label}, đang kiểm tra giấy tờ thông quan` : borderStage === 'CLEARED' ? `xe đã qua cửa khẩu (${label.replace(/\s*–\s*đã qua cửa khẩu$/, '')})` : `xe đã tới điểm dừng ${label}`;
-      await repo.notify(leg.plannedBy, 'LEG_MILESTONE_UPDATED', `Chuyến ${leg.tripId}: ${text}.`, 'TRIP', leg.tripId);
-      await repo.notify(leg.customerId, 'ORDER_LEG_PROGRESS', `Đơn hàng ${leg.orderCode}: ${text}.`, 'ORDER', leg.orderId);
-      return { legId, waypointId, occurredAt: input.occurredAt };
-    });
+        const { label, kind, borderStage } = stops[index];
+        // Task 09: bắt buộc 1–5 ảnh bằng chứng tại tất cả trạm nghỉ (REST_STOP); từ chối ảnh thừa tại BORDER (ngoài phạm vi).
+        if (kind === 'REST_STOP' && saved.length < DRIVER_CHECKIN_MIN_PHOTOS) {
+          throw new BadRequestException(`Cần tải lên từ ${DRIVER_CHECKIN_MIN_PHOTOS} đến ${DRIVER_CHECKIN_MAX_PHOTOS} ảnh bằng chứng khi check-in trạm nghỉ.`);
+        }
+        if (kind !== 'REST_STOP' && saved.length > 0) {
+          throw new BadRequestException('Mốc điểm dừng này không nhận ảnh bằng chứng.');
+        }
+
+        const checkinId = await repo.insertWaypointCheckin(legId, waypointId, label, input.occurredAt, String(account.id));
+        const photos: ILogAttachment[] = [];
+        for (const file of saved) {
+          const attachmentId = await repo.insertAttachmentRecord(
+            file.name, file.type, file.size, file.key, String(account.id), null, null, null, null, null, checkinId,
+          );
+          photos.push({
+            id: attachmentId,
+            originalName: file.name,
+            fileType: file.type,
+            sizeBytes: file.size,
+            uploadedAt: new Date().toISOString(),
+            caption: null,
+          });
+        }
+        await repo.audit(String(account.id), 'LEG', legId, 'WAYPOINT_CHECKIN', null, JSON.stringify({ waypointId, label, borderStage, occurredAt: input.occurredAt, photos: saved.length }), null);
+        // Cửa khẩu: phía rời đi = xe đang ở cửa khẩu chờ kiểm tra giấy tờ; phía bên kia = đã qua cửa khẩu.
+        const text = borderStage === 'ARRIVED' ? `xe đang ở ${label}, đang kiểm tra giấy tờ thông quan` : borderStage === 'CLEARED' ? `xe đã qua cửa khẩu (${label.replace(/\s*–\s*đã qua cửa khẩu$/, '')})` : `xe đã tới điểm dừng ${label}`;
+        await repo.notify(leg.plannedBy, 'LEG_MILESTONE_UPDATED', `Chuyến ${leg.tripId}: ${text}.`, 'TRIP', leg.tripId);
+        await repo.notify(leg.customerId, 'ORDER_LEG_PROGRESS', `Đơn hàng ${leg.orderCode}: ${text}.`, 'ORDER', leg.orderId);
+        return { checkinId, legId, waypointId, occurredAt: input.occurredAt, photos };
+      });
+      committed = true;
+      return result;
+    } catch (error) {
+      if (!committed) await this.cleanupUncommittedFiles(saved, error);
+      throw error;
+    }
   }
 
   async completeIntermediateLeg(account: User, rawLegId: string, body: unknown): Promise<{ legId: string; status: LegStatus }> {
@@ -840,6 +1000,9 @@ export class TrackingService {
 
       const existing = await repo.getLegMilestoneRecords(legId);
       const removed = existing.filter(m => !keep.has(m.milestoneType));
+      if (removed.length && repo.hasMilestoneAttachments && (await repo.hasMilestoneAttachments(removed.map(m => m.id)))) {
+        throw new ConflictException('Không thể điều chỉnh trạng thái vì mốc hành trình đã có ảnh check-in làm bằng chứng.');
+      }
       const existingTypes = new Set(existing.map(m => m.milestoneType));
       const added = required.filter(type => !existingTypes.has(type));
 
@@ -1608,9 +1771,10 @@ export class TrackingService {
     const attachment = await this.repository.findAttachment(id);
     if (!attachment) throw new NotFoundException('Không tìm thấy tệp đính kèm.');
     if (account.role === Role.CUSTOMER) {
-      // Khách chỉ xem ảnh của báo cáo đã gửi và ảnh nhật ký chăm sóc của đơn mình.
+      // Khách chỉ xem ảnh của báo cáo đã gửi, ảnh nhật ký chăm sóc và ảnh bằng chứng mốc hành trình của đơn mình.
       const visible = attachment.horseLogId ? await this.repository.isReportPhotoVisibleToCustomer(attachment.id, String(account.id))
         : attachment.careActivityId ? await this.repository.isCarePhotoVisibleToCustomer(attachment.id, String(account.id))
+        : (attachment.legMilestoneId || attachment.waypointCheckinId) ? await this.repository.isJourneyPhotoVisibleToCustomer(attachment.id, String(account.id))
         : false;
       if (!visible) {
         throw new NotFoundException('Không tìm thấy tệp đính kèm.');
@@ -1653,6 +1817,7 @@ export class TrackingService {
     const legRows = visible ? await this.repository.getTripLegs(header.tripId!) : [];
     const milestones = await this.repository.getLegMilestones(legRows.map(l => l.id));
     const checkins = await this.repository.getWaypointCheckins(legRows.map(l => l.id));
+    const { photosByMilestone, photosByCheckin } = await this.loadJourneyPhotoMaps(milestones, checkins);
     const now = Date.now();
 
     const legs: ITimelineLeg[] = legRows.map(leg => {
@@ -1667,8 +1832,8 @@ export class TrackingService {
         status: leg.status,
         actualDepartureAt: leg.actualDepartureAt ? leg.actualDepartureAt.toISOString() : null,
         actualArrivalAt: leg.actualArrivalAt ? leg.actualArrivalAt.toISOString() : null,
-        milestones: own.map(m => ({ milestoneType: m.milestoneType, occurredAt: m.occurredAt.toISOString(), recordedByName: m.recordedByName })),
-        waypointCheckins: checkins.filter(c => c.legId === leg.id).map(waypointCheckinView),
+        milestones: own.map(m => ({ milestoneType: m.milestoneType, occurredAt: m.occurredAt.toISOString(), recordedByName: m.recordedByName, photos: photosByMilestone.get(m.id) ?? [] })),
+        waypointCheckins: checkins.filter(c => c.legId === leg.id).map(c => waypointCheckinView(c, photosByCheckin)),
         latestMilestone: latest ? latest.milestoneType : null,
         latestMilestoneAt: latest ? latest.occurredAt.toISOString() : null,
         lastUpdatedByName: leg.updatedByName,
@@ -1698,6 +1863,7 @@ export class TrackingService {
     const legRows = await this.repository.getTripLegs(tripId);
     const milestones = await this.repository.getLegMilestones(legRows.map(l => l.id));
     const checkins = await this.repository.getWaypointCheckins(legRows.map(l => l.id));
+    const { photosByMilestone, photosByCheckin } = await this.loadJourneyPhotoMaps(milestones, checkins);
     const now = Date.now();
     const last = latestUpdate(legRows);
 
@@ -1711,7 +1877,7 @@ export class TrackingService {
       plannedArrivalAt: trip.plannedArrivalAt ? trip.plannedArrivalAt.toISOString() : null,
       lastUpdatedAt: last.at,
       lastUpdatedByName: last.byName,
-      legs: legRows.map(leg => ({ ...mapLegWithMilestones(leg, milestones, checkins), isOverdue: isLegOverdue(leg, now) })),
+      legs: legRows.map(leg => ({ ...mapLegWithMilestones(leg, milestones, checkins, photosByMilestone, photosByCheckin), isOverdue: isLegOverdue(leg, now) })),
       horseLogs: await this.loadHorseLogs(this.repository, tripId, String(account.id)),
       incidents: account.role === Role.SPECIALIST ? [] : await this.loadIncidents(this.repository, tripId),
       alerts: await this.loadAlerts(this.repository, tripId, String(account.id)),

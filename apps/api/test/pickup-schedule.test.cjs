@@ -466,6 +466,7 @@ test('Driver DEPARTED blocks early departure on leg 1 (serverNow & occurredAt), 
       audit: async () => {},
       updateLegDeparture: async (_id, at) => { departedAt = at; },
       insertMilestone: async () => '77',
+      insertAttachmentRecord: async () => '1',
       notify: async () => {},
       findLatestTripNotifications: async () => [],
     };
@@ -499,21 +500,23 @@ test('Driver DEPARTED blocks early departure on leg 1 (serverNow & occurredAt), 
   // 2b. Client backdates occurredAt < windowStart (using legacy 00:00+07:00 = midnight today, occurredAt = 1 min before midnight, within 120m retroactive window)
   // Tested via explicit exact-boundary check: legacy order for today (earliest = today 00:00+07:00) vs exact start
   const legacyExact = makeTracking({ desiredDepartureDate: yesterdayVnDate, bookingDetails: null, now: new Date(`${yesterdayVnDate}T00:00:00+07:00`) });
+  const samplePng = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
+  const proofPhoto = [{ buffer: samplePng, originalname: 'depart.png', size: samplePng.length }];
   // When serverNow === earliest and occurredAt >= earliest -> ALLOWED
-  const resExact = await legacyExact.service.recordMilestone(driver, '1', { milestoneType: MilestoneType.DEPARTED, occurredAt: nowIso });
+  const resExact = await legacyExact.service.recordMilestone(driver, '1', { milestoneType: MilestoneType.DEPARTED, occurredAt: nowIso }, proofPhoto);
   assert.equal(resExact.legStatus, LegStatus.MOVING);
 
   // 2c. Backdated occurredAt before earliest (occurredAt = now - 60min, desiredDepartureDate = today with slot starting after occurredAt)
   const backdated = new Date(Date.now() - 60 * 60_000);
   const backdateLeg = makeTracking({ desiredDepartureDate: tomorrowVnDate, bookingDetails: null, now: new Date(`${tomorrowVnDate}T01:00:00+07:00`) });
   await assert.rejects(
-    () => backdateLeg.service.recordMilestone(driver, '1', { milestoneType: MilestoneType.DEPARTED, occurredAt: backdated.toISOString() }),
+    () => backdateLeg.service.recordMilestone(driver, '1', { milestoneType: MilestoneType.DEPARTED, occurredAt: backdated.toISOString() }, proofPhoto),
     (e) => e.getStatus() === 409 && /Chưa đến thời điểm bắt đầu/.test(e.message),
   );
 
   // 3. Leg 1 at/after windowStart (past requested date = yesterday, simulating departing after window ended) -> ALLOWED
   const afterEnd = makeTracking({ desiredDepartureDate: yesterdayVnDate, bookingDetails: { pickupTime: '08:00 – 10:00' }, now: new Date() });
-  const resAfter = await afterEnd.service.recordMilestone(driver, '1', { milestoneType: MilestoneType.DEPARTED, occurredAt: nowIso });
+  const resAfter = await afterEnd.service.recordMilestone(driver, '1', { milestoneType: MilestoneType.DEPARTED, occurredAt: nowIso }, proofPhoto);
   assert.equal(resAfter.legStatus, LegStatus.MOVING);
   assert.equal(afterEnd.getDepartedAt(), nowIso);
 
@@ -584,12 +587,14 @@ test('Decision A & A+: Driver may depart before planned_departure_at inside requ
     audit: async () => {},
     updateLegDeparture: async (_id, at) => { departedAt = at; },
     insertMilestone: async () => '88',
+    insertAttachmentRecord: async () => '1',
     notify: async () => {},
     findLatestTripNotifications: async () => [],
   };
   const nowIso = new Date().toISOString();
+  const samplePng = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
   const trackService = new TrackingService(trackRepo, {}, { emitToTrip: () => {}, emitToUsers: () => {} }, () => new Date());
-  const departRes = await trackService.recordMilestone(driver, '1', { milestoneType: MilestoneType.DEPARTED, occurredAt: nowIso });
+  const departRes = await trackService.recordMilestone(driver, '1', { milestoneType: MilestoneType.DEPARTED, occurredAt: nowIso }, [{ buffer: samplePng, originalname: 'depart.png', size: samplePng.length }]);
   assert.equal(departRes.legStatus, LegStatus.MOVING);
   assert.equal(departedAt, nowIso);
 

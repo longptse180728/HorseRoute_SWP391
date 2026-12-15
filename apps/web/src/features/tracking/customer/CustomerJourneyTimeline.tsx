@@ -1,10 +1,11 @@
-import type { IOrderTimeline } from '@my-project/shared';
+import type { ILogAttachment, IOrderTimeline } from '@my-project/shared';
 import JourneyEventList from '../../journey/JourneyEventList';
 import { formatDateTime, ORDER_STATUS_LABEL } from '../tracking.format';
 import { statuses } from '../../orders/types';
+import CheckinPhotoStrip from '../CheckinPhotoStrip';
 
 /** Một mốc trong dòng thời gian của khách (giống trang theo dõi đơn của sàn thương mại điện tử). */
-type JourneyEvent = { key: string; at: string; title: string; detail: string | null };
+type JourneyEvent = { key: string; at: string; title: string; detail: string | null; photos?: ILogAttachment[]; place?: string };
 
 const dayMonth = new Intl.DateTimeFormat('vi-VN', { day: 'numeric', month: 'numeric' });
 const hourMinute = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -38,12 +39,13 @@ function events(timeline: IOrderTimeline): JourneyEvent[] {
     const detail = m.milestoneType === 'DEPARTED' ? `Xuất phát từ ${leg.fromLocationName}, đang trên đường đến ${leg.toLocationName}`
       : m.milestoneType === 'DELIVERED' ? `Ngựa đã được bàn giao tại ${leg.toLocationName}`
       : end && m.milestoneType === 'ARRIVED_AT_STOP' ? `${leg.toLocationName} · đang chờ bàn giao ngựa` : null;
-    return { key: `${leg.seqNo}-${m.milestoneType}-${m.occurredAt}`, at: m.occurredAt, title, detail };
+    const place = m.milestoneType === 'DEPARTED' ? leg.fromLocationName : leg.toLocationName;
+    return { key: `${leg.seqNo}-${m.milestoneType}-${m.occurredAt}`, at: m.occurredAt, title, detail, photos: m.photos, place };
   }));
   // Điểm nghỉ giữa đường tài xế đã check-in (lộ trình có nhiều điểm dừng).
   // Cửa khẩu: phía rời đi = xe đang ở cửa khẩu kiểm tra giấy tờ; phía bên kia = đã qua cửa khẩu.
   const stops = timeline.legs.flatMap(leg => (leg.waypointCheckins ?? []).map(c => ({
-    key: `wp-${leg.seqNo}-${c.waypointId}`, at: c.occurredAt,
+    key: `wp-${leg.seqNo}-${c.waypointId}`, at: c.occurredAt, photos: c.photos, place: c.label,
     ...(c.borderStage === 'ARRIVED' ? { title: `Xe đang ở ${c.label}`, detail: 'Đang kiểm tra giấy tờ thông quan' }
       : c.borderStage === 'CLEARED' ? { title: `Đã qua cửa khẩu: ${c.label.replace(/\s*–\s*đã qua cửa khẩu$/, '')}`, detail: 'Đã thông quan, xe tiếp tục hành trình' }
       : { title: `Xe đã đến điểm dừng ${c.label}`, detail: 'Điểm nghỉ trên hành trình · xe sẽ tiếp tục sau khi nghỉ' }),
@@ -116,7 +118,15 @@ export default function CustomerJourneyTimeline({ timeline, now = Date.now() }: 
         {list.length === 0 ? (
           <p className="trk-muted">Chuyến đã sẵn sàng. Các mốc sẽ hiện ở đây ngay khi tài xế cập nhật.</p>
         ) : (
-          <JourneyEventList events={list} whenLabel={at => whenLabel(at, now)} />
+          <JourneyEventList
+            events={list}
+            whenLabel={at => whenLabel(at, now)}
+            renderExtra={event => {
+              const item = list.find(entry => entry.key === event.key);
+              if (!item?.photos?.length) return null;
+              return <CheckinPhotoStrip photos={item.photos} caption={item.title} takenAt={item.at} place={item.place} />;
+            }}
+          />
         )}
       </section>
     </>

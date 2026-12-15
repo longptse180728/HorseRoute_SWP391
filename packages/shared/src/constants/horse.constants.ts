@@ -39,6 +39,10 @@ export const HORSE_REPORT_PHOTO_REQUIRED_STATUSES: HorseConditionStatus[] = (Obj
 /** Số ảnh tối đa của một báo cáo sức khỏe. */
 export const HORSE_REPORT_MAX_PHOTOS = 3;
 
+/** Giới hạn số ảnh bằng chứng của tài xế cho mỗi mốc hành trình bắt buộc ảnh (Task 09). */
+export const DRIVER_CHECKIN_MIN_PHOTOS = 1;
+export const DRIVER_CHECKIN_MAX_PHOTOS = 5;
+
 /**
  * Cờ bắt buộc ảnh (API kiểm tra, web hiện nhãn và chặn gửi):
  * - CARE_ACTIVITY: ảnh cập nhật cho khách khi ghi nhật ký cho ăn / uống nước / nghỉ chân.

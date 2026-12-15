@@ -32,12 +32,16 @@ const maps = { name: 'map-provider-test-double', setup(build) {
 const styles = { name: 'ignore-css-in-node', setup(build) {
   build.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' }));
 } };
+const icons = { name: 'ignore-icons-in-node', setup(build) {
+  build.onResolve({ filter: /^@phosphor-icons\/react(\/.*)?$/ }, () => ({ path: 'icons', namespace: 'journey-icons' }));
+  build.onLoad({ filter: /^icons$/, namespace: 'journey-icons' }, () => ({ loader: 'js', contents: 'module.exports = new Proxy({}, { get: () => () => null });' }));
+} };
 let adapter, customerAdapter, renderer, customerMap, customerTimeline, publicTimeline, publicMapView;
 before(async () => {
   [adapter, customerAdapter, renderer, customerMap, customerTimeline, publicTimeline, publicMapView] = await Promise.all([
     bundle('src/features/journey/public-journey-adapter.ts'), bundle('src/features/journey/customer-map-adapter.ts'),
     bundle('src/features/trackmap/JourneyRouteMap.tsx', [maps]), bundle('src/features/trackmap/CustomerRouteMap.tsx', [maps]),
-    bundle('src/features/tracking/customer/CustomerJourneyTimeline.tsx'),
+    bundle('src/features/tracking/customer/CustomerJourneyTimeline.tsx', [styles, icons]),
     bundle('src/features/journey/PublicJourneyTimeline.tsx', [styles]),
     bundle('src/features/journey/PublicJourneyMap.tsx', [styles, maps]),
   ]);

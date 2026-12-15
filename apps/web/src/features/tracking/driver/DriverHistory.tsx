@@ -3,7 +3,8 @@ import { Alert, Button, Empty, Table, Tag, Tooltip } from '../../../components/u
 import { ArrowLeftIcon } from '../../../components/ui/icons';
 import type { IDriverTripDetail, IDriverTripSummary, IIncident, ILegTracking } from '@my-project/shared';
 import { trackingApi } from '../tracking.api';
-import { INCIDENT_STATUS_LABEL, LEG_STATUS_LABEL, formatDateTime } from '../tracking.format';
+import { INCIDENT_STATUS_LABEL, LEG_STATUS_LABEL, MILESTONE_LABEL, formatDateTime } from '../tracking.format';
+import CheckinPhotoStrip from '../CheckinPhotoStrip';
 import RouteMapCard from './RouteMapCard';
 import { IncidentListItem } from './IncidentSidePanel';
 import { useTripMap } from './useTripMap';
@@ -162,13 +163,35 @@ export function HistoryDetail({ trip, detail, onBack, extra }: {
           <section className="drv-card drv-history-legs" aria-labelledby="drv-hl-title">
             <h3 id="drv-hl-title" className="drv-card-title">Các chặng</h3>
             <ol>
-              {trip.legs.map(leg => (
-                <li key={leg.id}>
-                  <strong>{leg.seqNo}. {leg.fromLocationName} → {leg.toLocationName}</strong>
-                  <small>{leg.vehicleCode ?? '—'} · {LEG_STATUS_LABEL[leg.status] ?? leg.status}</small>
-                  <time>{legTimes(leg)}</time>
-                </li>
-              ))}
+              {trip.legs.map(leg => {
+                const milestonePhotos = leg.milestones.filter(m => (m.photos?.length ?? 0) > 0);
+                const waypointPhotos = (leg.waypointCheckins ?? []).filter(c => (c.photos?.length ?? 0) > 0);
+                return (
+                  <li key={leg.id}>
+                    <strong>{leg.seqNo}. {leg.fromLocationName} → {leg.toLocationName}</strong>
+                    <small>{leg.vehicleCode ?? '—'} · {LEG_STATUS_LABEL[leg.status] ?? leg.status}</small>
+                    <time>{legTimes(leg)}</time>
+                    {milestonePhotos.map(m => (
+                      <CheckinPhotoStrip
+                        key={m.id}
+                        photos={m.photos}
+                        caption={MILESTONE_LABEL[m.milestoneType] ?? m.milestoneType}
+                        takenAt={m.occurredAt}
+                        place={m.milestoneType === 'DEPARTED' ? leg.fromLocationName : leg.toLocationName}
+                      />
+                    ))}
+                    {waypointPhotos.map(c => (
+                      <CheckinPhotoStrip
+                        key={c.id ?? `${c.waypointId}-${c.occurredAt}`}
+                        photos={c.photos}
+                        caption={`Check-in: ${c.label}`}
+                        takenAt={c.occurredAt}
+                        place={c.label}
+                      />
+                    ))}
+                  </li>
+                );
+              })}
             </ol>
           </section>
           <section className="drv-card drv-reported-list" aria-labelledby="drv-hi-title">
