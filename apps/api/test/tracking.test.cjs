@@ -154,6 +154,7 @@ test('Milestone recording enforces sequential leg transitions and Order state ch
     getDepartureBlockers: async () => (blockers),
     updateLegDeparture: async (id, time, actor) => { updatedLeg = 'MOVING'; },
     insertMilestone: async () => '1',
+    insertAttachmentRecord: async () => '1',
     audit: async (actor, entityType) => {
       if (entityType === 'ORDER') auditedOrder = true;
       if (entityType === 'LEG') auditedLeg = true;
@@ -172,11 +173,13 @@ test('Milestone recording enforces sequential leg transitions and Order state ch
   assert.equal(updatedOrder, null);
   blockers = [];
 
-  // 1. Depart on first leg: should move Order to IN_TRANSIT
+  // 1. Depart on first leg: should move Order to IN_TRANSIT (Task 09: requires 1-5 evidence photos)
+  const samplePng = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
   const result = await service.recordMilestone(
     { id: '5', role: Role.DRIVER_ESCORT },
     '10',
-    { milestoneType: MilestoneType.DEPARTED, occurredAt: now }
+    { milestoneType: MilestoneType.DEPARTED, occurredAt: now },
+    [{ buffer: samplePng, originalname: 'depart.png', size: samplePng.length }]
   );
 
   assert.equal(result.legStatus, LegStatus.MOVING);

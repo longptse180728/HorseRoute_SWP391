@@ -334,13 +334,16 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     // Chống khởi hành sớm trước khung giờ đón mong muốn (+10 ngày): phải bị chặn 409.
     const earlyResp = page.waitForResponse(r => r.url().includes('/milestones') && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Bắt đầu chuyến đi' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click();
+    const startDialog = page.getByRole('dialog');
+    assert.equal(await startDialog.getByRole('button', { name: 'Xác nhận', exact: true }).isDisabled(), true, 'chưa có ảnh check-in thì không xác nhận được');
+    await startDialog.locator('input[type="file"]').setInputFiles({ name: 'pickup.png', mimeType: 'image/png', buffer: PNG });
+    await startDialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
     assert.equal((await earlyResp).status(), 409, 'chưa đến đầu khung giờ đón mong muốn thì không được xuất phát');
     assert.equal((await milestones()).includes('DEPARTED'), false);
-    // Mô phỏng đã đến ngày đón mong muốn trên DB tạm để hoàn tất chặng giao ngựa (dialog đang mở sau lỗi 409 nên bấm Xác nhận lại).
+    // Mô phỏng đã đến ngày đón mong muốn trên DB tạm để hoàn tất chặng giao ngựa (dialog đang mở và giữ nguyên ảnh sau lỗi 409).
     const reachedDate = new Date(Date.now() - 86400e3).toISOString().slice(0, 10);
     await db.query('UPDATE orders SET desired_departure_date=? WHERE id=?', [reachedDate, orderId]);
-    await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click();
+    await startDialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
     await until('ghi mốc xuất phát', async () => (await milestones()).includes('DEPARTED'));
     assert.equal(await orderStatus(), 'IN_TRANSIT');
     await page.waitForTimeout(1500);
@@ -355,14 +358,20 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
       if (!aria || !aria.startsWith('Check-in tại ')) break;
       const before = await checkins();
       await btn.click();
-      await page.getByRole('dialog').locator('.drv-dialog-ok').click();
+      const wpDialog = page.getByRole('dialog');
+      if (await wpDialog.locator('input[type="file"]').count() > 0) {
+        await wpDialog.locator('input[type="file"]').setInputFiles({ name: `rest-${i + 1}.png`, mimeType: 'image/png', buffer: PNG });
+      }
+      await wpDialog.locator('.drv-dialog-ok').click();
       await until('check-in điểm nghỉ', async () => await checkins() === before + 1);
       await until('cập nhật nút check-in kế tiếp', async () => (await btn.getAttribute('aria-label')) !== aria);
     }
     assert.ok(await checkins() >= 1, 'đã check-in ít nhất một điểm nghỉ');
     await page.getByRole('button', { name: 'Check-in', exact: true }).click();
-    await page.getByRole('dialog').getByText(/Đã đến Trại ngựa Hòa Xuân/).waitFor();
-    await page.getByRole('dialog').locator('.drv-dialog-ok').click();
+    const arriveDialog = page.getByRole('dialog');
+    await arriveDialog.getByText(/Đã đến Trại ngựa Hòa Xuân/).waitFor();
+    assert.equal(await arriveDialog.locator('input[type="file"]').count(), 0, 'ARRIVED_AT_STOP điểm cuối không yêu cầu ảnh');
+    await arriveDialog.locator('.drv-dialog-ok').click();
     await until('ghi mốc tới nơi', async () => (await milestones()).includes('ARRIVED_AT_STOP'));
     await page.getByRole('button', { name: 'Chờ thanh toán' }).waitFor();
     assert.equal(await orderStatus(), 'IN_TRANSIT');
@@ -383,7 +392,10 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
   await phase('Tài xế xác nhận đã giao; đơn hoàn tất, xe và tổ lái được trả về trạng thái rảnh', async () => {
     await login('driver@e2e.test');
     await page.getByRole('button', { name: 'Xác nhận đã giao' }).click();
-    await page.getByRole('dialog').locator('.drv-dialog-ok').click();
+    const deliverDialog = page.getByRole('dialog');
+    assert.equal(await deliverDialog.locator('.drv-dialog-ok').isDisabled(), true, 'DELIVERED chưa có ảnh thì không xác nhận được');
+    await deliverDialog.locator('input[type="file"]').setInputFiles({ name: 'delivered.png', mimeType: 'image/png', buffer: PNG });
+    await deliverDialog.locator('.drv-dialog-ok').click();
     await until('đơn đã giao', async () => await orderStatus() === 'DELIVERED');
     assert.deepEqual(await milestones(), ['DEPARTED', 'ARRIVED_AT_STOP', 'DELIVERED']);
     const [vehicle] = await db.query("SELECT status FROM vehicles WHERE license_plate='51C-E2E.02'");

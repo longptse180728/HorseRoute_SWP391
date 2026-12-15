@@ -80,8 +80,11 @@ async function main() {
     return { status: res.status, data, res };
   }
   const expectStatus = async (status, method, suffix, opts) => { const r = await call(method, suffix, opts); assert.equal(r.status, status, `${method} ${suffix} as ${opts?.as} -> ${r.status} ${JSON.stringify(r.data).slice(0, 200)}`); return r.data; };
-  const depart = (at, as = ids.driver) => call('POST', '/legs/10/milestones', { as, body: { milestoneType: 'DEPARTED', occurredAt: at } });
-  const milestone = (legId, type, at) => call('POST', `/legs/${legId}/milestones`, { as: ids.driver, body: { milestoneType: type, occurredAt: minutesAgo(at) } });
+  const depart = (at, as = ids.driver) => call('POST', '/legs/10/milestones', { as, body: photoForm({ milestoneType: 'DEPARTED', occurredAt: at }) });
+  const milestone = (legId, type, at) => {
+    const needsPhoto = (Number(legId) === 10 && type === 'DEPARTED') || (Number(legId) === 11 && type === 'DELIVERED');
+    return call('POST', `/legs/${legId}/milestones`, { as: ids.driver, body: needsPhoto ? photoForm({ milestoneType: type, occurredAt: minutesAgo(at) }) : { milestoneType: type, occurredAt: minutesAgo(at) } });
+  };
   const photoForm = fields => {
     const form = new FormData();
     for (const [key, value] of Object.entries(fields)) form.set(key, value);
@@ -487,10 +490,11 @@ async function main() {
     await expectStatus(400, 'POST', '/legs/10/horse-logs', { as: ids.escort, body: { ...good, correctsLogId: '999' } });
     assert.equal(await count('SELECT COUNT(*) AS n FROM horse_logs'), 0);
 
+    const beforeStored = stored();
     const created = await expectStatus(201, 'POST', '/legs/10/horse-logs', { as: ids.escort, body: photoForm({ ...good }) });
     assert.equal(created.attachments.length, 1);
     assert.equal(created.attachments[0].fileType, 'PNG');
-    assert.equal(stored(), 1);
+    assert.equal(stored(), beforeStored + 1);
     const attachmentId = created.attachments[0].id;
 
     const asManager = await call('GET', `/attachments/${attachmentId}`, { as: ids.manager });
@@ -829,6 +833,10 @@ async function main() {
     await expectStatus(403, 'PATCH', '/legs/11/correct', { as: ids.coordB, body: { status: 'AT_STOP', reason } });
     await expectStatus(403, 'PATCH', '/legs/11/correct', { as: ids.driver, body: { status: 'AT_STOP', reason } });
     await expectStatus(409, 'PATCH', '/legs/10/correct', { as: ids.coordA, body: { status: 'MOVING', reason } });
+
+    // Task 09 Option B: không cho xóa mốc đã có ảnh bằng chứng; sau đó kiểm thử luồng correction trên mốc legacy không ảnh.
+    await expectStatus(409, 'PATCH', '/legs/11/correct', { as: ids.coordA, body: { status: 'AT_STOP', reason } });
+    await q('DELETE FROM attachments WHERE leg_milestone_id IS NOT NULL');
 
     const back = await expectStatus(200, 'PATCH', '/legs/11/correct', { as: ids.coordA, body: { status: 'AT_STOP', reason } });
     assert.equal(back.orderStatus, 'IN_TRANSIT');

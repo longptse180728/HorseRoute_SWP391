@@ -53,6 +53,7 @@ export interface MilestoneRow {
 }
 
 export interface WaypointCheckinRow {
+  id?: string;
   kind?: string;
   borderStage?: 'ARRIVED' | 'CLEARED' | null;
   legId: string;
@@ -140,6 +141,8 @@ export interface AttachmentRow {
   horseLogId: string | null;
   incidentId: string | null;
   careActivityId?: string | null;
+  legMilestoneId?: string | null;
+  waypointCheckinId?: string | null;
 }
 
 export interface IncidentRow {

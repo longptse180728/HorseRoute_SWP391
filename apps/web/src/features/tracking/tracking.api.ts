@@ -38,10 +38,21 @@ export const trackingApi = {
     api.get<ITripTrackPoint[]>(`/tracking/trips/${tripId}/positions`, { params: since ? { since } : undefined }).then(r => r.data),
   postPositions: (tripId: string, points: ITripPositionInput[]) =>
     api.post<ITripPositionBatchResult>(`/tracking/trips/${tripId}/positions`, { points }).then(r => r.data),
-  recordMilestone: (legId: string, milestoneType: MilestoneType, occurredAt: string) =>
-    api.post<MilestoneResult>(`/tracking/legs/${legId}/milestones`, { milestoneType, occurredAt }).then(r => r.data),
-  recordWaypointCheckin: (legId: string, waypointId: string, occurredAt: string) =>
-    api.post(`/tracking/legs/${legId}/waypoints/${waypointId}/checkin`, { occurredAt }).then(r => r.data),
+  recordMilestone: (legId: string, milestoneType: MilestoneType, occurredAt: string, photos: File[] = []) => {
+    if (!photos.length) return api.post<MilestoneResult>(`/tracking/legs/${legId}/milestones`, { milestoneType, occurredAt }).then(r => r.data);
+    const form = new FormData();
+    form.set('milestoneType', milestoneType);
+    form.set('occurredAt', occurredAt);
+    photos.forEach(photo => form.append('photos', photo));
+    return api.post<MilestoneResult>(`/tracking/legs/${legId}/milestones`, form).then(r => r.data);
+  },
+  recordWaypointCheckin: (legId: string, waypointId: string, occurredAt: string, photos: File[] = []) => {
+    if (!photos.length) return api.post(`/tracking/legs/${legId}/waypoints/${waypointId}/checkin`, { occurredAt }).then(r => r.data);
+    const form = new FormData();
+    form.set('occurredAt', occurredAt);
+    photos.forEach(photo => form.append('photos', photo));
+    return api.post(`/tracking/legs/${legId}/waypoints/${waypointId}/checkin`, form).then(r => r.data);
+  },
   completeLeg: (legId: string, occurredAt: string) =>
     api.post(`/tracking/legs/${legId}/complete`, { occurredAt }).then(r => r.data),
   horseLogs: (tripId: string) => api.get<IHorseLog[]>(`/tracking/trips/${tripId}/horse-logs`).then(r => r.data),

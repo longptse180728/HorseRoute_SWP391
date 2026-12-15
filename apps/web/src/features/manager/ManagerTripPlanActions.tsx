@@ -7,8 +7,9 @@ import { api } from '../../lib/axios';
 import { isAxiosError } from 'axios';
 import { getTripAssignments, getTripDetail, reviewTripPlan } from '../../modules/trips/api/trips.api';
 import { RouteMap } from '../../modules/coordinator/maps/RouteMap';
-import { errorMessage } from '../tracking/tracking.api';
+import { errorMessage, trackingApi } from '../tracking/tracking.api';
 import OrderClearancePanel from '../documents/OrderClearancePanel';
+import CheckinPhotoStrip, { evidenceForWaypoint } from '../tracking/CheckinPhotoStrip';
 import { MANAGER_SCHEDULE_OVERDUE_WARNING } from '../orders/pickup-schedule.ui';
 import './manager-trip-plan.css';
 
@@ -35,6 +36,11 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
   const detail = useQuery({ queryKey: ['manager-trip-plan', tripId], queryFn: ({ signal }) => getTripDetail(tripId, signal) });
   const trip = detail.data;
   const assignments = useQuery({ queryKey: ['manager-trip-crew', tripId], queryFn: ({ signal }) => getTripAssignments(tripId, signal), enabled: !!contentTarget });
+  const evidenceTimeline = useQuery({
+    queryKey: ['trip-evidence-timeline', tripId],
+    queryFn: () => trackingApi.tripTimeline(tripId),
+    enabled: !!contentTarget && !!trip && trip.planStatus === 'APPROVED' && ['READY', 'IN_TRANSIT', 'DELIVERED'].includes(trip.orderStatus),
+  });
   const readiness = useQuery({ queryKey: ['manager-trip-readiness', tripId],
     queryFn: async ({ signal }) => (await api.get<Readiness>(`/trips/${tripId}/readiness`, { signal })).data,
     refetchOnWindowFocus: true,
@@ -125,7 +131,11 @@ export default function ManagerTripPlanActions({ tripId, onUpdated, contentTarge
           {readiness.data?.valid && <Alert className="mgr-plan-valid-alert" type="success" showIcon title="Kế hoạch hợp lệ tại thời điểm kiểm tra. Hệ thống sẽ kiểm tra lại khi duyệt hoặc chuyển chuyến." />}
           {route ? <>
             <div className="coordinator-scope"><RouteMap readOnly geometry={route.selectedRoute?.geometry} waypoints={route.waypoints.map(p => ({ id: p.id, label: p.label, kind: p.kind === 'ORIGIN' ? 'origin' : p.kind === 'DESTINATION' ? 'destination' : 'stop', position: [p.latitude, p.longitude] }))} /></div>
-            <ol>{route.waypoints.map(p => <li key={p.id} style={{ marginBottom: 12 }}><strong>{p.kind === 'ORIGIN' ? 'Điểm gửi' : p.kind === 'DESTINATION' ? 'Điểm nhận' : p.kind === 'BORDER' ? (p.borderStage === 'ARRIVED' ? 'Đến cửa khẩu' : 'Qua cửa khẩu') : 'Điểm nghỉ'}: </strong>{p.label}{p.note && <div>Ghi chú: {p.note}</div>}</li>)}</ol>
+            <ol>{route.waypoints.map(p => {
+              const ev = evidenceForWaypoint(evidenceTimeline.data, p);
+              const stopLabel = p.kind === 'ORIGIN' ? 'Điểm gửi' : p.kind === 'DESTINATION' ? 'Điểm nhận' : p.kind === 'BORDER' ? (p.borderStage === 'ARRIVED' ? 'Đến cửa khẩu' : 'Qua cửa khẩu') : 'Điểm nghỉ';
+              return <li key={p.id} style={{ marginBottom: 12 }}><strong>{stopLabel}: </strong>{p.label}{p.note && <div>Ghi chú: {p.note}</div>}<CheckinPhotoStrip photos={ev.photos} caption={`${stopLabel}: ${p.label}`} takenAt={ev.takenAt} place={p.label} /></li>;
+            })}</ol>
             <p><strong>Tổng quãng đường: </strong>{route.selectedRoute ? `${(route.selectedRoute.distanceM / 1000).toLocaleString('vi-VN')} km` : 'Chưa chọn tuyến'}<br />
               <strong>Thời gian lái xe dự kiến: </strong>{route.selectedRoute ? `${Math.floor(route.selectedRoute.durationS / 3600)} giờ ${Math.round(route.selectedRoute.durationS % 3600 / 60)} phút` : 'Chưa có'}</p>
           </> : <Alert type="warning" title="Chưa có lộ trình bản đồ đã lưu." />}

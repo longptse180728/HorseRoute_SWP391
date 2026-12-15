@@ -92,8 +92,13 @@ export default function CustomerTracking() {
       .customerOrders()
       .then(items => {
         setOrders(items);
-        // Ưu tiên đơn đang vận chuyển.
-        setSelected(items.find(o => o.status === 'IN_TRANSIT')?.id ?? items[0]?.id ?? null);
+        // Prefer an active journey, then a trip ready to depart, and only then history.
+        const preferred = items.find(o => o.status === 'IN_TRANSIT')
+          ?? items.find(o => o.status === 'READY')
+          ?? items.find(o => o.status === 'PREPARING')
+          ?? items.find(o => o.status === 'APPROVED')
+          ?? items[0];
+        setSelected(preferred?.id ?? null);
       })
       .catch(e => setError(errorMessage(e, 'Không tải được danh sách đơn.')))
       .finally(() => setLoading(false));
@@ -135,6 +140,12 @@ export default function CustomerTracking() {
 
   if (loading) return <p role="status">Đang tải…</p>;
 
+  const activeOrders = orders.filter(order => ['IN_TRANSIT', 'READY'].includes(order.status));
+  const inTransitCount = orders.filter(order => order.status === 'IN_TRANSIT').length;
+  const preparingOrders = orders.filter(order => ['APPROVED', 'PREPARING'].includes(order.status));
+  const deliveredOrders = orders.filter(order => order.status === 'DELIVERED');
+  const otherOrders = orders.filter(order => !['IN_TRANSIT', 'READY', 'APPROVED', 'PREPARING', 'DELIVERED'].includes(order.status));
+
   return (
     <div className="trk-customer">
       {error && <p className="error" role="alert">{error}</p>}
@@ -146,16 +157,19 @@ export default function CustomerTracking() {
         </div>
       ) : (
         <>
-          <label className="trk-field trk-order-picker">
-            Đơn hàng
-            <select value={selected ?? ''} onChange={event => setSelected(event.target.value)}>
-              {orders.map(order => (
-                <option key={order.id} value={order.id}>
-                  {order.order_code} · {statuses[order.status] ?? order.status}
-                </option>
-              ))}
+          <div className="trk-order-picker">
+            <div className="trk-picker-heading">
+              <label htmlFor="trk-order-select">Chọn chuyến hành trình</label>
+              <span>{inTransitCount ? `${inTransitCount} chuyến đang vận chuyển` : 'Không có chuyến đang vận chuyển'}</span>
+            </div>
+            <select id="trk-order-select" value={selected ?? ''} onChange={event => setSelected(event.target.value)}>
+              {!!activeOrders.length && <optgroup label="Đang vận chuyển / sẵn sàng">{activeOrders.map(order => <option key={order.id} value={order.id}>{order.order_code} · {statuses[order.status] ?? order.status}</option>)}</optgroup>}
+              {!!preparingOrders.length && <optgroup label="Đang chuẩn bị">{preparingOrders.map(order => <option key={order.id} value={order.id}>{order.order_code} · {statuses[order.status] ?? order.status}</option>)}</optgroup>}
+              {!!deliveredOrders.length && <optgroup label="Lịch sử đã giao">{deliveredOrders.map(order => <option key={order.id} value={order.id}>{order.order_code} · {statuses[order.status] ?? order.status}</option>)}</optgroup>}
+              {!!otherOrders.length && <optgroup label="Đơn hàng khác">{otherOrders.map(order => <option key={order.id} value={order.id}>{order.order_code} · {statuses[order.status] ?? order.status}</option>)}</optgroup>}
             </select>
-          </label>
+            {!inTransitCount && <p className="trk-no-active" role="status">{activeOrders.length || preparingOrders.length ? 'Chưa có chuyến nào đang di chuyển. Các đơn sẵn sàng hoặc đang chuẩn bị nằm trong nhóm đầu.' : 'Hiện không có chuyến đang vận chuyển. Bạn đang xem lịch sử đơn hàng.'}</p>}
+          </div>
 
           {loadingTimeline && !timeline && <p role="status">Đang tải tiến độ…</p>}
           {timeline && timeline.legs.length > 0 && <CustomerJourneyTimeline timeline={timeline} />}
