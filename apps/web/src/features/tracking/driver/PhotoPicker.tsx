@@ -9,7 +9,7 @@ export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
  * Chọn tối đa 3 ảnh JPG/PNG ≤ 5 MB (khớp giới hạn backend). Ảnh chỉ giữ trong bộ nhớ, không lưu vào localStorage.
  * `variant="tiles"` (màn D2): ô ảnh lớn, `renderCaption` chèn ô nhãn dưới mỗi ảnh, `onRemove` để cha xóa cả nhãn đi kèm.
  */
-export default function PhotoPicker({ files, onChange, onError, disabled, variant, renderCaption, onRemove }: {
+export default function PhotoPicker({ files, onChange, onError, disabled, variant, renderCaption, onRemove, maxPhotos = MAX_PHOTOS }: {
   files: File[];
   onChange: (files: File[]) => void;
   onError: (message: string) => void;
@@ -17,6 +17,7 @@ export default function PhotoPicker({ files, onChange, onError, disabled, varian
   variant?: 'tiles';
   renderCaption?: (index: number) => ReactNode;
   onRemove?: (index: number) => void;
+  maxPhotos?: number;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const urls = useMemo(() => files.map(file => URL.createObjectURL(file)), [files]);
@@ -25,22 +26,24 @@ export default function PhotoPicker({ files, onChange, onError, disabled, varian
   function add(list: FileList | null) {
     if (!list) return;
     const next = [...files];
+    let err = '';
     for (const file of Array.from(list)) {
       if (!['image/jpeg', 'image/png'].includes(file.type)) {
-        onError('Chỉ nhận ảnh JPG hoặc PNG.');
+        err = 'Chỉ nhận ảnh JPG hoặc PNG.';
         continue;
       }
       if (file.size > MAX_PHOTO_BYTES) {
-        onError(`Ảnh "${file.name}" lớn hơn 5 MB.`);
+        err = `Ảnh "${file.name}" lớn hơn 5 MB.`;
         continue;
       }
-      if (next.length >= MAX_PHOTOS) {
-        onError(`Tối đa ${MAX_PHOTOS} ảnh.`);
+      if (next.length >= maxPhotos) {
+        err = `Tối đa ${maxPhotos} ảnh.`;
         break;
       }
       next.push(file);
     }
     onChange(next);
+    if (err) onError(err);
     if (input.current) input.current.value = '';
   }
 
@@ -56,18 +59,18 @@ export default function PhotoPicker({ files, onChange, onError, disabled, varian
             {renderCaption && <figcaption>{renderCaption(index)}</figcaption>}
           </figure>
         ))}
-        {files.length < MAX_PHOTOS && (variant === 'tiles' ? (
-          <Button className="drv-photo-add" disabled={disabled} onClick={() => input.current?.click()} aria-label={`Chụp thêm ảnh (${files.length}/${MAX_PHOTOS})`}>
+        {files.length < maxPhotos && (variant === 'tiles' ? (
+          <Button className="drv-photo-add" disabled={disabled} onClick={() => input.current?.click()} aria-label={`Chụp thêm ảnh (${files.length}/${maxPhotos})`}>
             <UploadIcon />
             <span>Chụp thêm</span>
           </Button>
         ) : (
           <Button className="drv-photo-add" icon={<PictureIcon />} disabled={disabled} onClick={() => input.current?.click()}>
-            Thêm ảnh ({files.length}/{MAX_PHOTOS})
+            Thêm ảnh ({files.length}/{maxPhotos})
           </Button>
         ))}
       </div>
-      <span className="drv-muted">JPG hoặc PNG, tối đa {MAX_PHOTOS} ảnh, mỗi ảnh ≤ 5 MB.</span>
+      <span className="drv-muted">JPG hoặc PNG, tối đa {maxPhotos} ảnh, mỗi ảnh ≤ 5 MB.</span>
     </div>
   );
 }
