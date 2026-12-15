@@ -3,6 +3,7 @@ import type { ITripMap } from '@my-project/shared';
 import MapView from '../trackmap/MapView';
 import { CustomerRouteMap } from '../trackmap/lazy-maps';
 import { trackingApi } from '../tracking/tracking.api';
+import { formatDateTime } from '../tracking/tracking.format';
 
 /** Đủ để thấy mốc mới tài xế vừa ghi; vị trí không theo GPS nên không cần làm mới dày. */
 const REFRESH_MS = 60_000;
@@ -27,14 +28,18 @@ export default function CustomerTripMap({ orderId, from, to, height = 320, refre
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, REFRESH_MS);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [orderId, refreshKey]);
-  const status = map?.position?.label?.replace(/^Ước tính theo kế hoạch, không phải GPS: /, '');
+  const position = map?.position;
+  const status = position?.label?.replace(/^Ước tính theo kế hoạch, không phải GPS: /, '');
+  const sourceLabel = position?.source === 'GPS'
+    ? `Vị trí GPS ghi nhận lúc ${formatDateTime(position.asOf)}`
+    : position ? 'Vị trí ước tính theo kế hoạch, không phải GPS' : 'Chưa có dữ liệu vị trí xe';
   return (
     <div className={'cj-map customer-trip-map ' + (className ?? '')}>
-      <MapView height={height} label={`Bản đồ hành trình ${from} đến ${to}`} hint="Bấm “Theo dõi hành trình” để xem từng chặng.">
+      <MapView height={height} label={`Bản đồ hành trình ${from} đến ${to}`} hint="Bản đồ thể hiện tuyến và vị trí xe gần nhất được ghi nhận.">
         <CustomerRouteMap map={map} />
       </MapView>
       <span>{from} <b>→</b> {to}</span>
-      {status && <span className="customer-trip-map-status">{status.charAt(0).toUpperCase() + status.slice(1)}</span>}
+      <span className="customer-trip-map-status"><strong>{sourceLabel}</strong>{status && ` · ${status.charAt(0).toUpperCase() + status.slice(1)}`}</span>
     </div>
   );
 }

@@ -91,6 +91,7 @@
 .hr-dialog::backdrop { background: rgb(13 30 22 / 55%); backdrop-filter: blur(4px); }
 .hr-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 24px 14px; }
 .hr-dialog__title { margin: 0; font: 600 21px/1.4 var(--hr-font); letter-spacing: -.5px; }
+.hr-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .hr-dialog__body { padding: 0 24px 24px; font-size: 14px; line-height: 1.7; }
 .hr-dialog__body > p { margin: 0 0 20px; color: var(--hr-muted); overflow-wrap: anywhere; }
 .hr-dialog__body strong { color: var(--hr-ink); }

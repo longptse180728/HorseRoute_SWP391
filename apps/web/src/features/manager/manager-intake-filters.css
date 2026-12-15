@@ -1,0 +1,146 @@
+/* Keep search, date range and stage filters together as one toolbar. */
+.mi-reference .mi-toolbar {
+  align-items: flex-start;
+  gap: 18px;
+}
+.mi-reference .mi-toolbar-heading {
+  flex: 0 0 240px;
+  padding-top: 5px;
+}
+.mi-reference .mi-toolbar > .mi-filter-panel {
+  display: grid;
+  flex: 1 1 740px;
+  gap: 10px;
+  min-width: 0;
+  max-width: 1120px;
+  padding: 12px;
+  border: 1px solid #dce7ea;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 3px 12px #123b4307;
+}
+.mi-reference .mi-filter-panel .mi-reference-tools {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.mi-reference .mi-reference-tools .mi-search {
+  flex: 1 1 220px;
+  width: auto;
+  min-width: 180px;
+}
+.mi-reference .mi-date-filter {
+  display: flex;
+  flex: 1 1 145px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 138px;
+  margin: 0;
+  color: #61777e;
+  font: 600 10px/1.2 'Be Vietnam Pro', sans-serif;
+}
+.mi-reference .mi-date-filter .mi-date-input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid #cfdee1;
+  border-radius: 9px;
+  background: #fff;
+  color: #23464f;
+  font: 400 12px 'Be Vietnam Pro', sans-serif;
+}
+.mi-reference .mi-date-filter .mi-date-input:focus {
+  border-color: #397c87;
+  outline: 2px solid #397c871c;
+}
+.mi-reference .mi-filter-panel .mi-reference-tools > .hr-select {
+  flex: 0 0 130px;
+  width: 130px;
+  min-width: 130px;
+  height: 36px;
+}
+.mi-reference .mi-filter-panel .mi-reference-tools > .hr-select .hr-select-selector {
+  min-height: 36px;
+  height: 36px;
+  padding: 5px 10px;
+  border-color: #cfdee1;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.mi-reference .mi-filter-bottom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 1px solid #edf2f3;
+}
+.mi-reference .mi-filter-bottom .mi-category-filters {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 7px;
+  margin: 0;
+}
+.mi-reference .mi-clear-date {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #f2f6f7;
+  color: #49666e;
+  font: 500 11px/1.4 'Be Vietnam Pro', sans-serif;
+  cursor: pointer;
+}
+.mi-reference .mi-clear-date:hover {
+  background: #e8f0f1;
+  color: #173f49;
+}
+.mi-reference .mi-clear-date:focus-visible {
+  outline: 2px solid #397c87;
+  outline-offset: 2px;
+}
+@container(max-width: 1000px) {
+  .mi-reference .mi-toolbar-heading {
+    flex-basis: 100%;
+  }
+  .mi-reference .mi-toolbar > .mi-filter-panel {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+@container(max-width: 650px) {
+  .mi-reference .mi-toolbar > .mi-filter-panel {
+    gap: 9px;
+    padding: 10px;
+  }
+  .mi-reference .mi-filter-panel .mi-reference-tools .mi-search {
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .mi-reference .mi-date-filter {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+  .mi-reference .mi-filter-panel .mi-reference-tools > .hr-select {
+    flex: 1 1 140px;
+    width: auto;
+    min-width: 0;
+  }
+  .mi-reference .mi-filter-bottom {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .mi-reference .mi-filter-bottom .mi-category-filters {
+    flex: 1 1 100%;
+  }
+  .mi-reference .mi-filter-bottom .mi-category-filters button {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
