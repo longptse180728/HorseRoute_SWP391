@@ -18,3 +18,4 @@
 .hp-photo-tile img, .hp-photo-tile .trk-thumb { width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; }
 .hp-photo small { font-weight: 400; color: #52626d; }
 @media (max-width: 640px) { .hp-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#hp-photos { margin-top: 16px; }
