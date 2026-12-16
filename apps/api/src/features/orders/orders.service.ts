@@ -361,6 +361,11 @@ export class OrdersService {
           if(!owned||String(owned.passport_no).toLowerCase()!==h.passportNo.toLowerCase())throw fieldError({[`horses.${index}.passportNo`]:'Hồ sơ ngựa đã thay đổi hoặc không thuộc bạn. Hãy chọn lại.'});}
         if(profile&&String(profile.owner_id)!==String(user.id))throw fieldError({[`horses.${index}.passportNo`]:'Định danh này đã được sử dụng.'});
         if(!profile)await m.query('INSERT INTO customer_horse_profiles(owner_id,name,passport_no,payload) VALUES (?,?,?,?)',[user.id,h.name,h.passportNo,JSON.stringify(h)]);
+        // Chỉ chặn lần gửi đầu: đơn cũ bị yêu cầu bổ sung vẫn gửi lại được.
+        if(order.status==='DRAFT'){
+          const [photo]=await m.query("SELECT f.id FROM customer_profile_files f JOIN customer_horse_profiles p ON p.id=f.profile_id WHERE p.passport_no=? AND p.owner_id=? AND f.kind='PHOTO' LIMIT 1",[h.passportNo,user.id]);
+          if(!photo)throw fieldError({[`horses.${index}.name`]:`Ngựa ${h.name} chưa có ảnh. Hãy tải ít nhất một ảnh trong Hồ sơ ngựa trước khi gửi đơn.`});
+        }
         const [occupied]=await m.query(`SELECT o.order_code FROM horses h JOIN orders o ON o.id=h.order_id LEFT JOIN specialist_assessments a ON a.order_id=o.id WHERE h.passport_no=? AND h.owner_id=? AND h.order_status<>'REMOVED' AND o.id<>? AND o.status NOT IN ('DRAFT','DELIVERED','CANCELLED','REJECTED') AND (a.status IS NULL OR a.status<>'REJECTED') LIMIT 1 FOR UPDATE`,[h.passportNo,user.id,id]);
         if(occupied)throw new ConflictException('Ngựa '+h.name+' đang thuộc đơn '+occupied.order_code+'. Chỉ được đặt chuyến mới khi đơn trước đã hoàn thành, bị hủy hoặc từ chối.');
         if(current){

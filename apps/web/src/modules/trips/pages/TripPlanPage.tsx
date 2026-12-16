@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { isAxiosError } from "axios";
+import { vehicleClassNames, type VehicleClass } from "@my-project/shared";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -317,7 +318,7 @@ function LegForm({
                 )?.map((x: any) => (
                   <option key={x.id} value={x.id}>
                     {x.name ||
-                      `${x.plateOrCode} · ${x.vehicleType} · ${x.capacityStalls} chỗ`}
+                      `${x.plateOrCode} · ${vehicleClassNames[x.vehicleType as VehicleClass]} · ${x.capacityStalls} chỗ`}
                   </option>
                 ))}
               </select>

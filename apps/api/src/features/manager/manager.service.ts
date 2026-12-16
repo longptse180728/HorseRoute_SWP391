@@ -7,7 +7,7 @@ import { socketService, type PaymentEventPayload } from '../../shared/socket/soc
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '../../shared/core/error.response';
 import { parse } from '../../shared/utils/validation.util';
 import { quoteSchema, quoteReviewSchema, receiptSchema, reportSchema } from './manager.validation';
-import { tollScan } from '../trips/toll-scan';
+import { manualTollCountries, tollScan } from '../trips/toll-scan';
 import { TripsRepository } from '../trips/trips.repository';
 import { Logger, safeError } from '../../shared/utils/logger.util';
 import { quoteBasis, sameBasis } from './quote-basis';
@@ -58,8 +58,8 @@ export class ManagerService {
  async quotes(u:User,orderId:string){this.allow(u);const rows=await this.db.query('SELECT q.*,p.title pricing_title,u.full_name creator_name FROM order_quotes q JOIN pricing_versions p ON p.id=q.pricing_version_id JOIN users u ON u.id=q.created_by WHERE order_id=? ORDER BY q.id DESC',[orderId]);const receipts=await this.db.query('SELECT id,quote_id,amount,reference,method,source,received_at FROM order_receipts WHERE order_id=? ORDER BY received_at DESC,id DESC',[orderId]);return {quotes:rows.map((r:any)=>({...r,input:json(r.input),items:json(r.items)})),receipts};}
 /** Số liệu để lập báo giá: km, xe, số ngày theo kế hoạch đã duyệt và phí cầu đường gợi ý. */
  async basis(u:User,orderId:string){this.allow(u);const result=await quoteBasis(this.db,orderId);if(!('basis' in result))return {ready:false,...result};
-  const [scan,current]=await Promise.all([tollScan(this.db,result.basis.tripId),new PricingService(this.db).current()]);
-  return {ready:true,...result.basis,tollScanned:!!scan,tolls:suggestTolls(current.config.tolls,result.basis.fleet,scan?.passages??[])};
+  const [scan,current,tollManual]=await Promise.all([tollScan(this.db,result.basis.tripId),new PricingService(this.db).current(),manualTollCountries(this.db,result.basis.tripId)]);
+  return {ready:true,...result.basis,tollScanned:!!scan,tollManual,tolls:suggestTolls(current.config.tolls,result.basis.fleet,scan?.passages??[])};
  }
  async create(u:User,orderId:string,body:unknown){this.allow(u);const dto=parse(quoteSchema,body);return this.db.transaction(async m=>{
   const order=await this.lockOrder(m,orderId);if(!['APPROVED','PREPARING','READY','IN_TRANSIT'].includes(order.status))throw new ConflictException('Chỉ lập giá cho đơn đã duyệt và chưa hoàn tất.');

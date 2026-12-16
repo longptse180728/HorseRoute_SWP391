@@ -1,3 +1,4 @@
+import { vehicleClassNames } from '@my-project/shared';
 import { api } from '../../lib/axios';
 import type { VehiclePlace } from '../../modules/trips/types/trip.types';
 
@@ -25,9 +26,9 @@ export type Garage = { id: string; name: string; country: string; vehicleCount: 
 export type VehicleUpdateInput = VehicleInput & { status: VehicleStatus };
 
 export const VEHICLE_TYPES: { value: VehicleType; label: string }[] = [
-  { value: 'LIGHT', label: 'Xe nhẹ' },
-  { value: 'MEDIUM', label: 'Xe trung' },
-  { value: 'HEAVY', label: 'Xe nặng' },
+  { value: 'LIGHT', label: vehicleClassNames.LIGHT },
+  { value: 'MEDIUM', label: vehicleClassNames.MEDIUM },
+  { value: 'HEAVY', label: vehicleClassNames.HEAVY },
 ];
 export const vehicleTypeLabel = (type: VehicleType) => VEHICLE_TYPES.find(t => t.value === type)?.label ?? type;
 

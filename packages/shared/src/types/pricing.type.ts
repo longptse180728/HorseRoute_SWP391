@@ -1,4 +1,5 @@
 export type VehicleClass = 'LIGHT' | 'MEDIUM' | 'HEAVY';
+export const vehicleClassNames: Record<VehicleClass, string> = { LIGHT: 'Xe nhẹ', MEDIUM: 'Xe trung', HEAVY: 'Xe nặng' };
 export type InsuranceCode = 'NONE' | 'THOROUGHBRED' | 'ARABIAN' | 'QUARTER_HORSE' | 'WARMBLOOD' | 'APPALOOSA' | 'OTHER';
 export type ClassRates = { light: number; medium: number; heavy: number };
 /** Đơn giá cầu đường theo hạng xe: cao tốc thu theo km, trạm BOT thu theo lượt. */
@@ -63,7 +64,7 @@ export function calculateEstimate(config: PricingConfig, input: EstimateInput, v
   const base = index > 0 && input.distanceKm < band.km ? rates[index - 1] : band;
   for (const vehicleClass of [...new Set(fleet)]) {
     const vehicle = classKey(vehicleClass), count = fleet.filter(v => v === vehicleClass).length;
-    add('TRANSPORT', `Cước xe ${vehicleClass} · gồm ${base.km} km`, count, base[vehicle]);
+    add('TRANSPORT', `Cước ${vehicleClassNames[vehicleClass].toLowerCase()} · gồm ${base.km} km`, count, base[vehicle]);
     if (input.distanceKm <= base.km) continue;
     const excessKm = input.distanceKm - base.km;
     const from = beyond ? rates[rates.length - 2] : base, to = beyond ? last : band;

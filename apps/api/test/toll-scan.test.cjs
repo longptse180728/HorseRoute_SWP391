@@ -51,3 +51,14 @@ test('báo giá cũ có dòng nhiên liệu vẫn gộp được cho khách', ()
   const shown = customerQuoteItems([{ code: 'TRANSPORT', label: 'x', amount: 5 }, { code: 'FUEL', label: 'x', amount: 3 }, { code: 'INSURANCE', label: 'Bảo hiểm', amount: 2 }]);
   assert.deepEqual(shown, { items: [{ code: 'PACKAGE', label: 'Cước vận chuyển trọn gói', amount: 8 }, { code: 'INSURANCE', label: 'Bảo hiểm', amount: 2 }], toll: null, included: [] });
 });
+
+test('tuyến qua Campuchia báo phải nhập tay phí cầu đường', async () => {
+  const { manualTollCountries } = require('../src/features/trips/toll-scan');
+  const point = (kind, more = {}) => ({ id: kind, kind, label: kind, note: '', latitude: 11, longitude: 106, ...more });
+  const db = waypoints => ({ query: async () => [{ routePlan: JSON.stringify({ version: 1, waypoints, selectedRoute: null }), origin: 'VN' }] });
+  const ends = [point('ORIGIN'), point('DESTINATION')];
+  assert.deepEqual(await manualTollCountries(db(ends), '1'), []);
+  const { BORDER_GATES } = require('../src/features/trips/border-gates');
+  const gateCode = Object.values(BORDER_GATES).find(g => [g.entry, g.exit].some(side => ['KH', 'Campuchia', 'Cambodia'].includes(side.country))).code;
+  assert.deepEqual(await manualTollCountries(db([ends[0], point('BORDER', { borderStage: 'CLEARED', gateCode }), ends[1]]), '1'), ['KH']);
+});

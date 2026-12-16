@@ -15,6 +15,7 @@ import {
 } from '../../../components/ui/icons';
 import dayjs from "dayjs";
 import { useEffect, useRef, useState } from "react";
+import { vehicleClassNames, type VehicleClass } from "@my-project/shared";
 import { useOutletContext, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Card, DatePicker, TimePicker, Empty, Input, InputNumber, Modal, Pagination, Select, Tag, Typography,  } from "../../../components/ui";
@@ -123,6 +124,9 @@ function validateCrewRoleSelection(
     return `Tối đa ${vehicleCount * 2} ${label} cho ${vehicleCount} xe.`;
   return "";
 }
+
+/** Xếp xe cùng khoảng cách: xe vừa đủ chỗ trước, rồi xe thừa chỗ ít; không xe nào đủ thì xe lớn trước. */
+const spareStalls = (horses: number) => (capacity: number) => capacity >= horses ? capacity - horses : 1000 - capacity;
 
 function TripWorkspace({ id }: { id: string }) {
   const [legs, setLegs] = useState<TripPlanLegInput[]>([]);
@@ -346,7 +350,8 @@ function TripWorkspace({ id }: { id: string }) {
   const garageOptions = [...new Map(vehicles.flatMap((v) => (v.departGarage ? [[v.departGarage.id, v.departGarage.name] as const] : [])))]
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label, "vi"));
-  // Xe rảnh trong khung giờ của chuyến lên trước, rồi tới xe gần điểm lấy ngựa nhất.
+  const spare = spareStalls(options.data?.requiredHorseCount ?? 1);
+  // Xe rảnh trong khung giờ của chuyến lên trước, rồi tới xe gần điểm lấy ngựa nhất, rồi xe vừa đủ chỗ.
   const filteredVehicles = vehicles.filter(
     (vehicle) =>
       vehicle.plateOrCode.toLocaleLowerCase("vi").includes(normalizedSearch) &&
@@ -354,7 +359,7 @@ function TripWorkspace({ id }: { id: string }) {
       (vehicleGarage === "ALL" || vehicle.departGarage?.id === vehicleGarage) &&
       (vehicleType === "ALL" || vehicle.vehicleType === vehicleType) &&
       (vehicleCapacity === null || vehicle.capacityStalls >= vehicleCapacity),
-  ).sort((a, b) => Number(b.selectable) - Number(a.selectable) || (a.approachKm ?? Infinity) - (b.approachKm ?? Infinity) || 0);
+  ).sort((a, b) => Number(b.selectable) - Number(a.selectable) || (a.approachKm ?? Infinity) - (b.approachKm ?? Infinity) || spare(a.capacityStalls) - spare(b.capacityStalls));
   const knownCrew = [...(crew.options.data?.items ?? [])];
   for (const assigned of crew.assignments.data?.items ?? []) {
     if (!knownCrew.some((person) => person.id === assigned.userId))
@@ -1077,9 +1082,9 @@ function TripWorkspace({ id }: { id: string }) {
               value={vehicleType}
               options={[
                 { value: "ALL", label: "Tất cả loại xe" },
-                { value: "LIGHT", label: "Xe Light" },
-                { value: "MEDIUM", label: "Xe Medium" },
-                { value: "HEAVY", label: "Xe Heavy" },
+                { value: "LIGHT", label: vehicleClassNames.LIGHT },
+                { value: "MEDIUM", label: vehicleClassNames.MEDIUM },
+                { value: "HEAVY", label: vehicleClassNames.HEAVY },
               ]}
               onChange={(value) => {
                 setVehicleType(value);
@@ -1158,9 +1163,7 @@ function TripWorkspace({ id }: { id: string }) {
                     <span className="resource-card-heading">
                       <strong>{v.plateOrCode}</strong>
                       <span>
-                        Xe{" "}
-                        {v.vehicleType.charAt(0) +
-                          v.vehicleType.slice(1).toLowerCase()}
+                        {vehicleClassNames[v.vehicleType as VehicleClass]}
                       </span>
                     </span>
                     <span className="resource-card-info">

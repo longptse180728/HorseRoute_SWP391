@@ -34,6 +34,12 @@ export function legCountries(waypoints: RouteWaypoint[], origin: string): string
     return country;
   });
 }
+/** Nước trên tuyến mà hệ thống chưa có dữ liệu cao tốc và trạm thu phí (Campuchia): quản lý phải nhập tay. */
+export async function manualTollCountries(db: DataSource | EntityManager, tripId: string): Promise<string[]> {
+  const [trip] = await db.query('SELECT t.route_plan routePlan,o.origin_country origin FROM trips t JOIN orders o ON o.id=t.order_id WHERE t.id=?', [tripId]);
+  const waypoints = json<RoutePlan>(trip?.routePlan)?.waypoints ?? [];
+  return [...new Set(legCountries(waypoints, countryCode(trip?.origin) ?? 'VN'))].filter(country => country !== 'VN' && country !== 'CN');
+}
 function stationsOn(step: Step): string[] {
   const line = decodePolyline(step.geometry);
   if (line.length < 2) return [];

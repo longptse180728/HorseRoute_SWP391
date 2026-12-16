@@ -87,6 +87,7 @@ function createOrderHarness({ status = 'DRAFT', payload = makeOrderPayload(), su
         return latest ? [latest] : [];
       }
       if (sql.startsWith('SELECT * FROM customer_horse_profiles WHERE passport_no=?')) return [];
+      if (sql.startsWith('SELECT f.id FROM customer_profile_files')) return [{ id: 1 }];
       if (sql.startsWith('INSERT INTO customer_horse_profiles')) return { insertId: 1 };
       if (sql.includes('FROM horses h JOIN orders o ON o.id=h.order_id')) return [];
       if (sql.startsWith('UPDATE horses SET')) return { affectedRows: 1 };
