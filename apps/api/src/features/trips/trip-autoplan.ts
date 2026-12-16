@@ -12,7 +12,6 @@ import {
   AutoplanParams, CatalogStop, LngLat, Schedule, computeSchedule, customerDeparture, distanceM, routeTimeline,
 } from './route-autoplan';
 import { FoundStop, isFound, placeRealRestStops } from './rest-stop-finder';
-import { isSameVietnamCalendarDate } from './trips.validation';
 import { firstExit, ql1Anchors, westOfVietnam } from './vn-territory';
 
 const position = z.object({ latitude: z.number().finite().min(-90).max(90), longitude: z.number().finite().min(-180).max(180) }).strict();
@@ -269,10 +268,7 @@ export async function buildAutoRoutePlan(tripId: string, input: AutoRoutePlanInp
   const route = await routeWithLegs(tripId, waypoints);
   if (outsideVietnam(waypoints, route.geometry.coordinates as LngLat[])) warnings.push('Tuyến tìm được có đoạn trong nước đi qua lãnh thổ Lào hoặc Campuchia. Hãy thêm hoặc kéo điểm nghỉ dọc Quốc lộ 1 để tuyến đi trong nước.');
   const schedule = departureAt ? computeSchedule(waypoints, route.legs.map(leg => leg.durationS * params.truckFactor / 60), departureAt, params) : null;
-  if (schedule) {
-    warnings.push(...schedule.warnings);
-    if (isSameVietnamCalendarDate(schedule.departureAt, schedule.arrivalAt)) warnings.push('Giờ đến dự kiến cùng ngày với giờ xuất phát, nhưng quy định hiện tại yêu cầu ngày giao khác ngày đi. Hãy chỉnh giờ đến trước khi lưu kế hoạch.');
-  }
+  if (schedule) warnings.push(...schedule.warnings);
   return { waypoints, route, schedule, departure, locate, corridor, warnings };
 }
 

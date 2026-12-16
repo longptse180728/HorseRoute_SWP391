@@ -59,6 +59,16 @@ const HCM={latitude:10.78,longitude:106.70},HN={latitude:21.03,longitude:105.85}
  await drive('DELIVERED');assert.equal(await status(20),'RESERVED','vẫn còn chuyến 101 và 104');moving=(await vehicles.list(co,{})).items.find(v=>v.id==='20');
  assert.equal(moving.place.kind,'RETURNING');assert.equal(moving.garageName,'Gara Bắc Ninh');assert.ok(moving.place.at);console.log('PASS vị trí xe: GPS khi chạy, đang về gara sau khi giao');
  await drive('IN_TRANSIT');assert.equal((await q('SELECT current_garage_id g FROM vehicles WHERE id=20'))[0].g,garage['TP.HCM']);await drive('DELIVERED');
+ {// Chuyến chưa lưu giờ: phân công kèm giờ đang nhập, dù xe và tổ lái đã có chuyến khác ngày.
+  await trip(106,HN,HCM,0,0);await q("UPDATE trips SET planned_departure_at=NULL,planned_arrival_at=NULL,route_plan_revision=1,route_plan=JSON_SET(route_plan,'$.selectedRoute',CAST(? AS JSON)) WHERE id=106",[JSON.stringify({provider:'osrm',calculatedAt:'2030-12-01T00:00:00.000Z',inputKey:'a'.repeat(64),distanceM:1700000,durationS:90000,geometry:{type:'LineString',coordinates:[[105.85,21.03],[106.7,10.78]]}})]);
+  const at=(d,a)=>({plannedDepartureAt:d,plannedArrivalAt:a,routePlanRevision:1}),used=team('20','10','11');
+  await assert.rejects(()=>svc.saveAssignments(co,'106',used));
+  await assert.rejects(()=>svc.saveAssignments(co,'106',{...used,schedule:at('2031-01-21T01:00:00Z','2031-01-21T12:00:00Z')}),e=>e.getStatus()===409);
+  assert.equal((await q('SELECT planned_departure_at d FROM trips WHERE id=106'))[0].d,null,'trùng lịch thì giờ cũng không được ghi');
+  await svc.saveAssignments(co,'106',{...used,schedule:at('2031-06-01T01:00:00Z','2031-06-01T12:00:00Z')});
+  const [leg]=await q('SELECT planned_arrival_at a FROM legs WHERE trip_id=106');assert.equal(leg.a.toISOString(),'2031-06-01T12:00:00.000Z');
+  await svc.saveAssignments(co,'106',{...used,schedule:at('2031-06-01T01:00:00Z','2031-06-01T12:00:00Z')});
+  await q('DELETE FROM trip_assignments WHERE trip_id=106');await q('DELETE FROM trip_vehicles WHERE trip_id=106');console.log('PASS chuyến chưa lưu giờ nhận xe và người đã có chuyến khác ngày');}
  const body={plateOrCode:'V-21',vehicleType:'HEAVY',capacityStalls:9,status:await status(21)};
  await vehicles.update(co,'21',{...body,garageId:garage['Nam Ninh']});assert.equal((await q('SELECT depart_garage_id g FROM trip_vehicles WHERE trip_id=105'))[0].g,garage['Nam Ninh']);
  await assert.rejects(()=>vehicles.update(co,'21',{...body,garageId:'1'}),e=>e.getStatus()===400);

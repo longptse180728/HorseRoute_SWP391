@@ -70,7 +70,9 @@ export async function getTripAssignments(tripId: string, signal?: AbortSignal) {
 }
 export async function saveTripAssignments(
   tripId: string,
-  input: import("../types/trip.types").TripAssignmentsInput,
+  input: import("../types/trip.types").TripAssignmentsInput & {
+    schedule?: { plannedDepartureAt: string; plannedArrivalAt: string; routePlanRevision: number };
+  },
 ) {
   const { data } = await api.put<import("../types/trip.types").TripAssignments>(
     `/trips/${encodeURIComponent(tripId)}/assignments`,

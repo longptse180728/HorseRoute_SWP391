@@ -1,6 +1,6 @@
 import { tripFleetSchema, TripFleetInput } from './trip-fleet.schema';
 import { parse } from '../../shared/utils/validation.util';
-import { isSameVietnamCalendarDate, legacyTripPlanSchema, tripIdSchema, tripPlanSchema, submitTripPlanSchema, startTransportSchema, LegacyTripPlanInput, reviewTripPlanSchema, tripAssignmentsSchema, routePlanWriteSchema, routePreviewSchema } from './trips.validation';
+import { legacyTripPlanSchema, tripIdSchema, tripPlanSchema, tripScheduleSchema, TripScheduleInput, submitTripPlanSchema, startTransportSchema, LegacyTripPlanInput, reviewTripPlanSchema, tripAssignmentsSchema, routePlanWriteSchema, routePreviewSchema } from './trips.validation';
 import type { TripQuery } from './trips.validation';
 import { Role, getEarliestAllowedPickupAt, normalizePickupTimeSlot } from '@my-project/shared';
 import { User } from '../users/users.model';
@@ -151,25 +151,11 @@ export class TripsService {
     return this.repository.transaction(async repo => {
       const { existing, order, orderId, trip } = await this.lockEditablePlan(repo, account, id);
       if (!('legs' in input)) {
-        const routePlan = parseStoredRoutePlan(trip.routePlan);
-        if (!routePlan?.selectedRoute) throw new ConflictException('Hãy tính, chọn và lưu tuyến đường trước khi lưu lịch.');
-        if (Number(trip.routePlanRevision) !== input.routePlanRevision) {
-          throw new ConflictException('Lộ trình đã thay đổi. Hãy tải lại và xác nhận lịch theo phiên bản mới.');
-        }
-        this.validatePlannedDeparture(order, input.plannedDepartureAt, trip.plannedDepartureAt ?? null);
+        this.checkSchedule(order, trip, input);
         if ((await repo.fleet(id)).length) {
           await this.validateSavedFleet(repo,id,orderId,input.plannedDepartureAt,input.plannedArrivalAt);
         }
-        const service = new TripsService(repo, this.now), before = await service.detail(account,id);
-        await repo.writeRepresentativeLeg(id,account.id,existing,input.plannedDepartureAt,input.plannedArrivalAt);
-        await repo.updatePlanTimes(id,input.plannedDepartureAt,input.plannedArrivalAt);
-        await repo.settleFleet(id);
-        const after = await service.detail(account,id);
-        const snapshot = (detail: TripDetail) => JSON.stringify({ id:detail.id,routePlanRevision:detail.routePlanRevision,
-          plannedDepartureAt:detail.plannedDepartureAt,plannedArrivalAt:detail.plannedArrivalAt,
-          representativeLegId:detail.legs[0]?.id ?? null });
-        await repo.audit(account.id,id,snapshot(before),snapshot(after));
-        return after;
+        return this.writeSchedule(repo, account, id, existing, input, () => repo.settleFleet(id));
       }
       // Chuyến legacy chưa dùng route_plan vẫn được phép lưu theo cấu trúc legs cũ.
       if (trip.routePlan) throw new ConflictException('Chuyến dùng lộ trình mới chỉ nhận thời gian tổng và routePlanRevision.');
@@ -204,6 +190,26 @@ export class TripsService {
       await repo.audit(account.id, id, snapshot(before), snapshot(after));
       return after;
     });
+  }
+  private checkSchedule(order: Parameters<TripsService['validatePlannedDeparture']>[0], trip: { routePlan: unknown; routePlanRevision: number; plannedDepartureAt?: Date | null }, input: TripScheduleInput) {
+    if (!parseStoredRoutePlan(trip.routePlan)?.selectedRoute) throw new ConflictException('Hãy tính, chọn và lưu tuyến đường trước khi lưu lịch.');
+    if (Number(trip.routePlanRevision) !== input.routePlanRevision) {
+      throw new ConflictException('Lộ trình đã thay đổi. Hãy tải lại và xác nhận lịch theo phiên bản mới.');
+    }
+    this.validatePlannedDeparture(order, input.plannedDepartureAt, trip.plannedDepartureAt ?? null);
+  }
+  /** Ghi giờ đi, giờ giao vào chuyến và chặng đại diện, kèm nhật ký. `settle` xếp lại xe theo giờ mới. */
+  private async writeSchedule(repo: TripsRepository, account: User, id: string, existing: { id: string }[], input: TripScheduleInput, settle?: () => Promise<void>) {
+    const service = new TripsService(repo, this.now), before = await service.detail(account, id);
+    await repo.writeRepresentativeLeg(id, account.id, existing, input.plannedDepartureAt, input.plannedArrivalAt);
+    await repo.updatePlanTimes(id, input.plannedDepartureAt, input.plannedArrivalAt);
+    await settle?.();
+    const after = await service.detail(account, id);
+    const snapshot = (detail: TripDetail) => JSON.stringify({ id: detail.id, routePlanRevision: detail.routePlanRevision,
+      plannedDepartureAt: detail.plannedDepartureAt, plannedArrivalAt: detail.plannedArrivalAt,
+      representativeLegId: detail.legs[0]?.id ?? null });
+    await repo.audit(account.id, id, snapshot(before), snapshot(after));
+    return after;
   }
   private async lockEditablePlan(repo: TripsRepository, account: User, id: string) {
     // Probe only to locate the Order. Recheck the association and owner after locking.
@@ -268,8 +274,7 @@ export class TripsService {
       const leg = detail.legs[0];
       if (!detail.plannedDepartureAt || !detail.plannedArrivalAt ||
         detail.plannedDepartureAt !== leg.plannedDepartureAt || detail.plannedArrivalAt !== leg.plannedArrivalAt ||
-        Date.parse(leg.plannedArrivalAt) <= Date.parse(leg.plannedDepartureAt) ||
-        isSameVietnamCalendarDate(leg.plannedDepartureAt, leg.plannedArrivalAt)) {
+        Date.parse(leg.plannedArrivalAt) <= Date.parse(leg.plannedDepartureAt)) {
         throw new ConflictException('Thời gian dự kiến chưa hợp lệ hoặc chưa khớp chặng vận hành. Hãy lưu lại kế hoạch.');
       }
       if (approval) await repo.lockTransportHorses(orderId);
@@ -477,10 +482,14 @@ export class TripsService {
   }
   async saveAssignments(account: User, rawId: string, body: unknown): Promise<TripAssignments> {
     if (account.role !== Role.COORDINATOR) throw new ForbiddenException('Chỉ điều phối viên phụ trách được phân công.');
-    const id = parse(tripIdSchema, rawId), input = parse(tripFleetSchema, body);
+    // Giờ đang nhập đi kèm phân công: xét xe, người rảnh theo đúng giờ điều phối viên thấy trên màn hình.
+    const { schedule: rawSchedule, ...fleetBody } = (body && typeof body === 'object' ? body : {}) as { schedule?: unknown };
+    const id = parse(tripIdSchema, rawId), input = parse(tripFleetSchema, fleetBody);
+    const schedule = rawSchedule === undefined ? undefined : parse(tripScheduleSchema, rawSchedule);
     await this.warmGarages(id);
     return this.repository.transaction(async repo => {
-      const {orderId, trip} = await this.lockEditablePlan(repo,account,id);
+      const {orderId, trip, order, existing} = await this.lockEditablePlan(repo,account,id);
+      if (schedule) this.checkSchedule(order, trip, schedule);
       await repo.lockFleetResources(id,input);
       const before = await new TripsService(repo).assignments(account,id);
       // Lưu lại đúng đội xe đang có (kể cả khác thứ tự) không ghi gì, không audit, không báo lại tổ lái.
@@ -488,6 +497,7 @@ export class TripsService {
         [...vehicles].map(v => ({vehicleId:v.vehicleId,horseCount:v.horseCount,crew:[...v.crew].map(p => ({userId:p.userId,role:p.role}))
           .sort((a,b) => a.userId.localeCompare(b.userId))})).sort((a,b) => a.vehicleId.localeCompare(b.vehicleId)));
       if (before.vehicles?.length && roster(before.vehicles) === roster(input.vehicles)) return before;
+      if (schedule) await this.writeSchedule(repo, account, id, existing, schedule);
       const window = await repo.tripWindow(id);
       // A draft may lack a schedule; submit/approval require and recheck the complete window.
       await this.validateFleet(repo,id,orderId,input,window?.departure.toISOString() ?? null,window?.arrival.toISOString() ?? null);

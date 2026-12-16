@@ -1,9 +1,7 @@
 import { z } from 'zod';
-import { vietnamCalendarDate } from '@my-project/shared';
 import { paginationSchema } from '../../shared/utils/pagination.util';
 import { idSchema } from '../../shared/utils/validation.util';
 export { routePlanWriteSchema, routePreviewSchema } from './trip-route-plan';
-export { vietnamCalendarDate };
 export const tripIdSchema = idSchema.refine(id => id.length < 20 || (id.length === 20 && id <= '18446744073709551615'), 'ID vượt giới hạn BIGINT UNSIGNED.');
 /** Khung giờ đang nhập trên màn lập kế hoạch, để xét xe và người rảnh trước khi lưu. Bỏ trống thì dùng giờ đã lưu. */
 export const resourceWindowSchema = z.object({ departure: z.string().datetime({ offset: true }), arrival: z.string().datetime({ offset: true }) })
@@ -25,9 +23,6 @@ const planTime = z.string().datetime({ offset: false }).refine(value => {
   return Number.isFinite(date.getTime()) && date.toISOString() === value.replace(/(?<!\.000)Z$/, '.000Z');
 }, 'Ngày giờ phải tồn tại, UTC có Z, chính xác đến giây (có thể dùng .000Z).');
 
-export function isSameVietnamCalendarDate(first: string, second: string): boolean {
-  return vietnamCalendarDate(first) === vietnamCalendarDate(second);
-}
 export const legacyTripPlanSchema = z.object({
   legs: z.array(z.object({
     id: tripIdSchema.optional(), fromLocationId: tripIdSchema, toLocationId: tripIdSchema,
@@ -52,9 +47,6 @@ export const tripScheduleSchema = z.object({
   plannedArrivalAt: planTime,
   routePlanRevision: z.number().int().min(0).max(2_147_483_647),
 }).strict().superRefine((value, context) => {
-  if (isSameVietnamCalendarDate(value.plannedDepartureAt, value.plannedArrivalAt)) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ['plannedArrivalAt'], message: 'Ngày giao dự kiến không được trùng với Ngày khởi hành dự kiến.' });
-  }
   if (Date.parse(value.plannedArrivalAt) <= Date.parse(value.plannedDepartureAt)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['plannedArrivalAt'], message: 'Ngày giờ giao dự kiến phải sau ngày giờ khởi hành dự kiến.' });
   }

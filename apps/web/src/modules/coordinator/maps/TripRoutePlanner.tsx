@@ -17,8 +17,8 @@ const MAX_WAYPOINTS = 25;
 const newId = () => `wp-${crypto.randomUUID()}`;
 type SearchState = { loading: boolean; items?: AddressResult[]; error?: string };
 
-export default function TripRoutePlanner({ tripId, originAddress, destinationAddress, initialPlan, initialRevision, readOnly = false, onDirtyChange, onSaved, onSchedule }:
-  { tripId: string; originAddress: string; destinationAddress: string; initialPlan: RoutePlan | null; initialRevision: number; readOnly?: boolean; onDirtyChange: (dirty: boolean) => void; onSaved: (plan: RoutePlan, revision: number) => void; onSchedule?: (departureAt: string, arrivalAt: string) => void }) {
+export default function TripRoutePlanner({ tripId, originAddress, destinationAddress, initialPlan, initialRevision, readOnly = false, needsSchedule = false, onDirtyChange, onSaved, onSchedule }:
+  { tripId: string; originAddress: string; destinationAddress: string; initialPlan: RoutePlan | null; initialRevision: number; readOnly?: boolean; needsSchedule?: boolean; onDirtyChange: (dirty: boolean) => void; onSaved: (plan: RoutePlan, revision: number) => void; onSchedule?: (departureAt: string, arrivalAt: string, onlyIfEmpty?: boolean) => void }) {
   // Deliberately initialize once per TripWorkspace key; cache refetches must never replace a local draft.
   const [points, setPoints] = useState<RoutePlanWaypoint[]>(() => initialPlan?.waypoints ?? [
     { id: newId(), kind: 'ORIGIN', label: originAddress || 'Điểm gửi', latitude: NaN, longitude: NaN, note: '' },
@@ -165,7 +165,22 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
     finally { if (mounted.current && autoRequest.current === request) { autoRequest.current = undefined; setAutoBusy(false); } }
   };
   // Chuyến chưa có lộ trình: mở trang là tự lập luôn, điều phối viên không phải nhập tay điểm gửi, điểm nhận, điểm nghỉ.
-  useEffect(() => { if (!readOnly && !initialPlan) void runAuto('full'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Đã lưu lộ trình mà chưa lưu giờ: tính lại giờ gợi ý cho đúng tuyến đã lưu, không đụng tới tuyến và giờ người dùng đã nhập.
+  const suggestSchedule = async (waypoints: RoutePlanWaypoint[]) => {
+    const request = new AbortController(); autoRequest.current = request;
+    try {
+      const { data } = await api.post<AutoPlanResult>(`/trips/${encodeURIComponent(tripId)}/route-plan/auto`, { waypoints }, { signal: request.signal });
+      if (!mounted.current || request.signal.aborted) return;
+      if (data.departure.at) setDeparture(current => current || utcToInput(data.departure.at!));
+      if (data.schedule) onSchedule?.(data.schedule.departureAt, data.schedule.arrivalAt, true);
+    } catch { /* Chỉ là gợi ý: lỗi bản đồ thì điều phối viên vẫn nhập giờ bằng tay. */ }
+    finally { if (autoRequest.current === request) autoRequest.current = undefined; }
+  };
+  useEffect(() => {
+    if (readOnly) return;
+    if (!initialPlan) void runAuto('full');
+    else if (needsSchedule && initialPlan.selectedRoute) void suggestSchedule(initialPlan.waypoints);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const moveStop = (index: number, direction: -1 | 1) => {
     const target = index + direction;
     // Không đổi chỗ với điểm cửa khẩu: hai phía cửa khẩu phải liền nhau.

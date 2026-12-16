@@ -14,7 +14,7 @@ import {
   CheckCircleIcon,
 } from '../../../components/ui/icons';
 import dayjs from "dayjs";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Card, DatePicker, TimePicker, Empty, Input, InputNumber, Modal, Pagination, Select, Tag, Typography,  } from "../../../components/ui";
@@ -126,6 +126,8 @@ function validateCrewRoleSelection(
 
 function TripWorkspace({ id }: { id: string }) {
   const [legs, setLegs] = useState<TripPlanLegInput[]>([]);
+  const legsRef = useRef(legs);
+  legsRef.current = legs;
   // Xe và người rảnh xét theo giờ đang nhập, không đợi lưu kế hoạch.
   const departure = inputToUtc(legs[0]?.plannedDepartureAt || ""), arrival = inputToUtc(legs[legs.length - 1]?.plannedArrivalAt || "");
   const hours = Date.parse(arrival) > Date.parse(departure) ? { departure, arrival } : undefined;
@@ -266,9 +268,16 @@ function TripWorkspace({ id }: { id: string }) {
     let planSaved = false;
     let assignmentSaved = false;
     try {
-      // Lưu phân công trước để lịch tổng được backend kiểm tra trên đúng đội xe/tổ mới nhất.
+      // Lưu phân công kèm giờ đang nhập: backend xét xe, người rảnh theo đúng giờ này.
       if (assignmentChanged) {
-        const savedCrew = await saveTripAssignments(id, { vehicles: arranged });
+        const savedCrew = await saveTripAssignments(id, {
+          vehicles: arranged,
+          schedule: {
+            plannedDepartureAt: inputToUtc(schedule.plannedDepartureAt),
+            plannedArrivalAt: inputToUtc(schedule.plannedArrivalAt),
+            routePlanRevision: currentTrip!.routePlanRevision,
+          },
+        });
         qc.setQueryData(tripQueryKeys.assignments(account?.id, id), savedCrew);
         setAssignmentChanged(false);
         assignmentSaved = true;
@@ -448,19 +457,15 @@ function TripWorkspace({ id }: { id: string }) {
     { key: "ESCORT", label: "Hộ tống" },
   ];
   const schedule = legs[0];
-  const scheduleDatesMatch = Boolean(
-    schedule?.plannedDepartureAt &&
-      schedule?.plannedArrivalAt &&
-      schedule.plannedDepartureAt.split("T")[0] ===
-        schedule.plannedArrivalAt.split("T")[0],
-  );
+  const scheduleReversed =
+    !!schedule &&
+    Date.parse(schedule.plannedArrivalAt) <=
+      Date.parse(schedule.plannedDepartureAt);
   const scheduleComplete =
     !!schedule &&
     Number.isFinite(Date.parse(schedule.plannedDepartureAt)) &&
     Number.isFinite(Date.parse(schedule.plannedArrivalAt)) &&
-    !scheduleDatesMatch &&
-    Date.parse(schedule.plannedArrivalAt) >
-      Date.parse(schedule.plannedDepartureAt);
+    !scheduleReversed;
 
   const serverBlockers = assignmentChanged
     ? []
@@ -478,11 +483,11 @@ function TripWorkspace({ id }: { id: string }) {
           },
         ]
       : []),
-    ...(scheduleDatesMatch
+    ...(scheduleReversed
       ? [
           {
-            key: "SCHEDULE_SAME_DATE",
-            text: "Ngày giao dự kiến không được trùng với Ngày khởi hành dự kiến.",
+            key: "SCHEDULE_REVERSED",
+            text: "Ngày giờ giao dự kiến phải sau ngày giờ khởi hành dự kiến.",
           },
         ]
       : !scheduleComplete
@@ -624,7 +629,9 @@ function TripWorkspace({ id }: { id: string }) {
               initialRevision={trip.routePlanRevision}
               readOnly={!editable}
               onDirtyChange={setRouteChanged}
-              onSchedule={(departureAt, arrivalAt) => {
+              needsSchedule={!trip.plannedDepartureAt || !trip.plannedArrivalAt}
+              onSchedule={(departureAt, arrivalAt, onlyIfEmpty) => {
+                if (onlyIfEmpty && (legsRef.current[0]?.plannedDepartureAt || legsRef.current[0]?.plannedArrivalAt)) return;
                 // Lịch tự lập điền sẵn vào thời gian dự kiến; điều phối viên vẫn sửa được trước khi lưu kế hoạch.
                 setLegs((current) => {
                   const first = current[0] ?? { fromLocationId: "", toLocationId: "", plannedDepartureAt: "", plannedArrivalAt: "" };
@@ -754,7 +761,7 @@ function TripWorkspace({ id }: { id: string }) {
                         disabledDate={(date) =>
                           Boolean(
                             leg.plannedArrivalAt &&
-                              !date.isBefore(dayjs(leg.plannedArrivalAt), "day"),
+                              date.isAfter(dayjs(leg.plannedArrivalAt), "day"),
                           )
                         }
                         onChange={(v) =>
@@ -817,7 +824,7 @@ function TripWorkspace({ id }: { id: string }) {
                         disabledDate={(date) =>
                           Boolean(
                             leg.plannedDepartureAt &&
-                              !date.isAfter(dayjs(leg.plannedDepartureAt), "day"),
+                              date.isBefore(dayjs(leg.plannedDepartureAt), "day"),
                           )
                         }
                         onChange={(v) =>
