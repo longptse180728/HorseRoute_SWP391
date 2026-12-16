@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { vehicleClassNames, type VehicleClass } from "@my-project/shared";
 import { useOutletContext, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Card, DatePicker, TimePicker, Empty, Input, InputNumber, Modal, Pagination, Select, Tag, Typography,  } from "../../../components/ui";
+import { Alert, Button, Card, DatePicker, TimePicker, Empty, Input, InputNumber, Modal, Select, Tag, Typography,  } from "../../../components/ui";
 import { useTripDetailQuery } from "../../trips/hooks/use-trip-detail-query";
 import { useTripPlanOptionsQuery } from "../../trips/hooks/use-trip-plan-options-query";
 import { useTripAssignmentsQuery } from "../../trips/hooks/use-trip-assignments-query";
@@ -158,7 +158,7 @@ function TripWorkspace({ id }: { id: string }) {
   const [selectedCrew, setSelectedCrew] = useState<SelectedCrew>([]);
   const [pendingCrew, setPendingCrew] = useState<SelectedCrew>([]);
   const [vehiclePage, setVehiclePage] = useState(1);
-  const [vehiclePageSize, setVehiclePageSize] = useState(12);
+  const vehiclePageSize = 12;
   const [vehicleStatus, setVehicleStatus] = useState("ALL");
   const [vehicleGarage, setVehicleGarage] = useState("ALL");
   const [vehicleType, setVehicleType] = useState("ALL");
@@ -168,7 +168,7 @@ function TripWorkspace({ id }: { id: string }) {
     "DRIVER",
   );
   const [crewStatus, setCrewStatus] = useState("ALL");
-  const [crewPageSize, setCrewPageSize] = useState(12);
+  const crewPageSize = 12;
   const dirty = changed || assignmentChanged || routeChanged;
   useEffect(() => {
     setDirty(dirty);
@@ -369,6 +369,7 @@ function TripWorkspace({ id }: { id: string }) {
         crewType: assigned.crewType,
         workStatus: assigned.workStatus,
         selectable: false,
+        lastLocation: null,
       });
   }
   const filteredCrew = knownCrew.filter((person) =>
@@ -531,8 +532,6 @@ function TripWorkspace({ id }: { id: string }) {
     setSearch("");
     setVehiclePage(1);
     setCrewPages({ DRIVER: 1, ESCORT: 1 });
-    setVehiclePageSize(12);
-    setCrewPageSize(12);
     setVehicleStatus("ALL");
     setVehicleGarage("ALL");
     setVehicleType("ALL");
@@ -733,7 +732,7 @@ function TripWorkspace({ id }: { id: string }) {
               <div>
                 <Typography.Title level={3}>Thời gian dự kiến</Typography.Title>
                 <Typography.Text type="secondary">
-                  Giờ Việt Nam (UTC+7).
+                  Giờ Việt Nam (UTC+7). Cùng ngày vẫn hợp lệ nếu giờ giao sau giờ khởi hành.
                 </Typography.Text>
               </div>
             </div>
@@ -1219,19 +1218,12 @@ function TripWorkspace({ id }: { id: string }) {
           </div>
         </div>
         <div className="vehicle-picker-pagination">
-          <span>{filteredVehicles.length} xe</span>
-          <Pagination
-            current={vehiclePage}
-            pageSize={vehiclePageSize}
-            total={filteredVehicles.length}
-            showSizeChanger
-            pageSizeOptions={[12, 24, 48]}
-            locale={{ items_per_page: "/ trang" }}
-            onChange={(page, pageSize) => {
-              setVehiclePage(pageSize === vehiclePageSize ? page : 1);
-              setVehiclePageSize(pageSize);
-            }}
-          />
+          <span>{filteredVehicles.length ? `${(vehiclePage - 1) * vehiclePageSize + 1}–${Math.min(vehiclePage * vehiclePageSize, filteredVehicles.length)} / ${filteredVehicles.length} xe` : "0 xe"}</span>
+          {filteredVehicles.length > vehiclePageSize && <div className="assignment-page-controls" aria-label="Phân trang phương tiện">
+            <Button type="text" aria-label="Trang trước" disabled={vehiclePage <= 1} onClick={() => setVehiclePage(page => Math.max(1, page - 1))}>‹</Button>
+            <span>{vehiclePage} / {Math.ceil(filteredVehicles.length / vehiclePageSize)}</span>
+            <Button type="text" aria-label="Trang sau" disabled={vehiclePage >= Math.ceil(filteredVehicles.length / vehiclePageSize)} onClick={() => setVehiclePage(page => Math.min(Math.ceil(filteredVehicles.length / vehiclePageSize), page + 1))}>›</Button>
+          </div>}
         </div>
         </>}
         {(assignmentStep === "DRIVER" || assignmentStep === "ESCORT") && <>
@@ -1284,6 +1276,7 @@ function TripWorkspace({ id }: { id: string }) {
             />
           </label>
         </div>
+        <p className="crew-location-note" role="note">Vị trí GPS gần nhất trong 24 giờ sẽ hiện khi nhân sự bật chia sẻ ở một chuyến đang chạy.</p>
         <div className="crew-picker-results">
           <div className="resource-grid">
             {!visibleCrew.length && (
@@ -1305,16 +1298,16 @@ function TripWorkspace({ id }: { id: string }) {
                 const disabled =
                   !crewEditable || (!selected && (used || roleMismatch || unavailable));
                 return (
-                  <button
-                    type="button"
-                    key={p.id}
-                    disabled={disabled}
-                    aria-pressed={selected}
-                    className={`resource-card ${selected ? "is-selected" : ""} ${disabled ? "is-disabled" : ""}`}
-                    onClick={() => {
-                      setPendingCrew(current => selected ? current.filter(person=>person.userId!==p.id) : [...current,{userId:p.id,role:activeCrewRole}]);
-                    }}
-                  >
+                  <div key={p.id} className={`resource-card ${selected ? "is-selected" : ""} ${disabled ? "is-disabled" : ""}`}>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={selected}
+                      className="crew-select-card"
+                      onClick={() => {
+                        setPendingCrew(current => selected ? current.filter(person=>person.userId!==p.id) : [...current,{userId:p.id,role:activeCrewRole}]);
+                      }}
+                    >
                     <span className="resource-card-top">
                       <span className="resource-card-icon">
                         <UserIcon />
@@ -1343,28 +1336,25 @@ function TripWorkspace({ id }: { id: string }) {
                       </span>
                       {disabled ? "Không thể chọn" : "Chọn nhân sự"}
                     </span>
-                  </button>
+                    </button>
+                    <span className="resource-card-busy crew-last-location">
+                      {p.lastLocation ? <>
+                        <span>GPS gần nhất: {new Date(p.lastLocation.recordedAt).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                        <a href={`https://www.openstreetmap.org/?mlat=${p.lastLocation.latitude}&mlon=${p.lastLocation.longitude}#map=16/${p.lastLocation.latitude}/${p.lastLocation.longitude}`} target="_blank" rel="noreferrer">Xem bản đồ</a>
+                      </> : <span>Chưa có GPS chia sẻ gần đây</span>}
+                    </span>
+                  </div>
                 );
               })}
           </div>
         </div>
         <div className="crew-picker-pagination">
-          <span>{visibleCrew.length} người</span>
-          <Pagination
-            current={crewPages[activeCrewRole]}
-            pageSize={crewPageSize}
-            total={visibleCrew.length}
-            showSizeChanger
-            pageSizeOptions={[12, 24, 48]}
-            locale={{ items_per_page: "/ trang" }}
-            onChange={(page, pageSize) => {
-              setCrewPages((pages) => ({
-                ...pages,
-                [activeCrewRole]: pageSize === crewPageSize ? page : 1,
-              }));
-              setCrewPageSize(pageSize);
-            }}
-          />
+          <span>{visibleCrew.length ? `${(crewPages[activeCrewRole] - 1) * crewPageSize + 1}–${Math.min(crewPages[activeCrewRole] * crewPageSize, visibleCrew.length)} / ${visibleCrew.length} người` : "0 người"}</span>
+          {visibleCrew.length > crewPageSize && <div className="assignment-page-controls" aria-label="Phân trang nhân sự">
+            <Button type="text" aria-label="Trang trước" disabled={crewPages[activeCrewRole] <= 1} onClick={() => setCrewPages(pages => ({ ...pages, [activeCrewRole]: Math.max(1, pages[activeCrewRole] - 1) }))}>‹</Button>
+            <span>{crewPages[activeCrewRole]} / {Math.ceil(visibleCrew.length / crewPageSize)}</span>
+            <Button type="text" aria-label="Trang sau" disabled={crewPages[activeCrewRole] >= Math.ceil(visibleCrew.length / crewPageSize)} onClick={() => setCrewPages(pages => ({ ...pages, [activeCrewRole]: Math.min(Math.ceil(visibleCrew.length / crewPageSize), pages[activeCrewRole] + 1) }))}>›</Button>
+          </div>}
         </div>
         </>}
       </Modal>

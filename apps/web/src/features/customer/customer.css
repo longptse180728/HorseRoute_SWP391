@@ -54,6 +54,59 @@
 /* Explicit icon sizing prevents caption typography from shrinking SVG icons. */
 .customer .customer-stats article>i{width:48px;height:48px;flex-shrink:0;border-radius:14px;font-style:normal}
 .customer .customer-stats article>i>.hr-icon{display:inline-flex;font-size:24px;line-height:1;color:inherit}
+
+/* Keep the transaction history on one clear type scale. */
+.customer-history { --history-font: 'Be Vietnam Pro', sans-serif; }
+.customer-history .history-tabs .hr-tabs-tab,
+.customer-history .history-filters label {
+  font-family: var(--history-font);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.customer-history .history-filters label { font-weight: 500; }
+.customer-history .customer-table th {
+  font-family: var(--history-font);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: .035em;
+}
+.customer-history .customer-table td {
+  font-family: var(--history-font);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.customer-history .history-transaction-id {
+  color: #0c3e47;
+  font-family: var(--history-font);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.customer-history .customer-table .history-order-code {
+  font-family: var(--history-font);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.customer-history .history-amount {
+  color: #059669;
+  font-family: var(--history-font);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.customer-history .history-meta-tag {
+  font-family: var(--history-font);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.customer .hr-tag.customer-payment-success { font-family: 'Be Vietnam Pro', sans-serif; }
 .customer .customer-stats i.tone-0{background:#fff3cf;color:#a66b00}
 .customer .customer-stats i.tone-1{background:#e4f2f5;color:#237180}
 .customer .customer-stats i.tone-2{background:#e0f5e9;color:#168357}

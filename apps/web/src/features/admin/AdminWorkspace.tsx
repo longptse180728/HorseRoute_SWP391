@@ -297,6 +297,7 @@ export default function AdminWorkspace({ account, logout }: WorkspaceProps) {
           onHome={() => go('overview')}
           onSelect={id => go(id as AdminView)}
           onLogout={handleLogout}
+          collapsible
         />
       </aside>
 

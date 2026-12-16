@@ -6,6 +6,10 @@
 .esc-horses { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; align-items: start; }
 .drs .esc .drv-card { border-color: var(--drs-line); border-radius: var(--drs-radius-card); padding: 18px; }
 .esc-empty p { margin: 0; color: var(--drs-muted); }
+.esc-gps-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; }
+.esc-gps-card h3 { margin: 0 0 4px; color: var(--drs-ink); font-size: 15px; }
+.esc-gps-card p, .esc-gps-card small { margin: 0; color: var(--drs-muted); font-size: 12px; line-height: 1.5; }
+.esc-gps-card small { grid-column: 1 / -1; }
 
 /* Thẻ ngựa */
 .esc-horse { display: grid; gap: 12px; }

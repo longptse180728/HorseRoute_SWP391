@@ -255,10 +255,28 @@ export class TripsRepository {
       [`${await this.tripLabel(id)}: kế hoạch đã được gửi, chờ quản lý duyệt.`, id]);
   }
   async assignmentOptions(tripId: string, window?: TripWindow): Promise<CrewOption[]> {
-    const rows: {id:string;fullName:string;crewType:CrewOption['crewType'];workStatus:CrewOption['workStatus']}[] = await this.db.query(`SELECT CAST(u.id AS CHAR) id,u.full_name fullName,cp.crew_type crewType,cp.work_status workStatus
+    const rows: {id:string;fullName:string;crewType:CrewOption['crewType'];workStatus:CrewOption['workStatus'];latitude:number|string|null;longitude:number|string|null;recordedAt:Date|string|null}[] = await this.db.query(`SELECT CAST(u.id AS CHAR) id,u.full_name fullName,cp.crew_type crewType,cp.work_status workStatus,
+        latest.latitude,latest.longitude,latest.recordedAt
       FROM users u LEFT JOIN crew_profiles cp ON cp.user_id=u.id
+      LEFT JOIN (
+        SELECT ranked.user_id,ranked.latitude,ranked.longitude,ranked.recorded_at recordedAt
+        FROM (SELECT p.user_id,p.latitude,p.longitude,p.recorded_at,
+            ROW_NUMBER() OVER (PARTITION BY p.user_id ORDER BY p.recorded_at DESC,p.id DESC) rowNo
+          FROM trip_positions p WHERE p.recorded_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR) ranked
+        WHERE ranked.rowNo=1
+      ) latest ON latest.user_id=u.id
       WHERE u.role='DRIVER_ESCORT' AND u.account_status='ACTIVE' ORDER BY u.full_name,u.id`);
-    return Promise.all(rows.map(async row => ({...row, selectable: !!row.crewType && await this.crewAvailable(row.id,tripId,row.workStatus,window)})));
+    return Promise.all(rows.map(async row => {
+      const { latitude, longitude, recordedAt, ...person } = row;
+      return {
+        ...person,
+        selectable: !!person.crewType && await this.crewAvailable(person.id,tripId,person.workStatus,window),
+        lastLocation: latitude === null || longitude === null || recordedAt === null ? null : {
+          latitude: Number(latitude), longitude: Number(longitude),
+          recordedAt: new Date(recordedAt).toISOString(),
+        },
+      };
+    }));
   }
 
   assignments(id: string): Promise<AssignmentRow[]> {

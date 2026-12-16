@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { IUser } from '@my-project/shared';
 import AccountProfile from '../AccountProfile';
 import BrandLogo from '../BrandLogo';
-import { LogoutIcon } from '../ui/icons';
+import { Button, Tooltip } from '../ui';
+import { LogoutIcon, MenuFoldIcon, MenuUnfoldIcon } from '../ui/icons';
 import './staff-sidebar.css';
 
 export type StaffSidebarItem = {
@@ -21,8 +22,9 @@ type StaffSidebarProps = {
   onHome: () => void;
   onSelect: (id: string) => void;
   onLogout?: () => void;
+  collapsible?: boolean;
   collapsed?: boolean;
-  toggle?: ReactNode;
+  onCollapsedChange?: (collapsed: boolean) => void;
 };
 
 export default function StaffSidebar({
@@ -33,21 +35,51 @@ export default function StaffSidebar({
   onHome,
   onSelect,
   onLogout,
-  collapsed = false,
-  toggle,
+  collapsible = false,
+  collapsed,
+  onCollapsedChange,
 }: StaffSidebarProps) {
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+  const isControlled = collapsed !== undefined;
+  const isCollapsed = collapsed ?? internalCollapsed;
+
+  useEffect(() => {
+    if (!collapsible || isControlled) return;
+    const desktop = window.matchMedia('(min-width: 901px)');
+    const resetOnMobile = () => { if (!desktop.matches) setInternalCollapsed(false); };
+    resetOnMobile();
+    desktop.addEventListener('change', resetOnMobile);
+    return () => desktop.removeEventListener('change', resetOnMobile);
+  }, [collapsible, isControlled]);
+
+  const toggleCollapsed = () => {
+    const next = !isCollapsed;
+    if (onCollapsedChange) onCollapsedChange(next);
+    else setInternalCollapsed(next);
+  };
+
   return (
-    <div className={`staff-sidebar${collapsed ? ' is-collapsed' : ''}`}>
+    <div className={`staff-sidebar${isCollapsed ? ' is-collapsed' : ''}`}>
       <div className="staff-sidebar-top">
         <button className="staff-sidebar-brand" type="button" onClick={onHome} aria-label="HorseRoute">
           <span className="staff-sidebar-mark"><BrandLogo size={32} /></span>
-          {!collapsed && <span className="staff-sidebar-wordmark">HorseRoute</span>}
+          {!isCollapsed && <span className="staff-sidebar-wordmark">HorseRoute</span>}
         </button>
-        {toggle && <div className="staff-sidebar-toggle">{toggle}</div>}
+        {collapsible && <div className="staff-sidebar-toggle">
+          <Tooltip title={isCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'} placement="right">
+            <Button
+              type="text"
+              className={`staff-sidebar-collapse-button${isCollapsed ? ' is-collapsed' : ''}`}
+              icon={isCollapsed ? <MenuUnfoldIcon /> : <MenuFoldIcon />}
+              onClick={toggleCollapsed}
+              aria-label={isCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            />
+          </Tooltip>
+        </div>}
       </div>
 
-      {!collapsed && <div className="staff-sidebar-role"><span aria-hidden="true" />{roleLabel}</div>}
-      {!collapsed && <div className="staff-sidebar-section">ĐIỀU HƯỚNG</div>}
+      {!isCollapsed && <div className="staff-sidebar-role"><span aria-hidden="true" />{roleLabel}</div>}
+      {!isCollapsed && <div className="staff-sidebar-section">ĐIỀU HƯỚNG</div>}
 
       <nav className="staff-sidebar-nav" aria-label={`Điều hướng ${roleLabel.toLowerCase()}`}>
         {items.map(item => (
@@ -56,20 +88,20 @@ export default function StaffSidebar({
             type="button"
             className={activeItem === item.id ? 'is-active' : undefined}
             aria-current={activeItem === item.id ? 'page' : undefined}
-            aria-label={collapsed ? item.ariaLabel ?? (typeof item.label === 'string' ? item.label : item.id) : undefined}
-            title={collapsed ? item.ariaLabel ?? (typeof item.label === 'string' ? item.label : item.id) : undefined}
+            aria-label={isCollapsed ? item.ariaLabel ?? (typeof item.label === 'string' ? item.label : item.id) : undefined}
+            title={isCollapsed ? item.ariaLabel ?? (typeof item.label === 'string' ? item.label : item.id) : undefined}
             onClick={() => onSelect(item.id)}
           >
             <span className="staff-sidebar-icon" aria-hidden="true">{item.icon}</span>
-            {!collapsed && <span className="staff-sidebar-label">{item.label}</span>}
-            {!collapsed && item.count != null && <span className="staff-sidebar-count">{item.count}</span>}
+            {!isCollapsed && <span className="staff-sidebar-label">{item.label}</span>}
+            {!isCollapsed && item.count != null && <span className="staff-sidebar-count">{item.count}</span>}
           </button>
         ))}
       </nav>
 
       {account && (
         <div className="staff-sidebar-account">
-          <AccountProfile account={account} roleName={roleLabel} compact={collapsed}>
+          <AccountProfile account={account} roleName={roleLabel} compact={isCollapsed}>
             {onLogout && (
               <button className="staff-sidebar-logout" type="button" aria-label="Đăng xuất" title="Đăng xuất" onClick={onLogout}>
                 <LogoutIcon />

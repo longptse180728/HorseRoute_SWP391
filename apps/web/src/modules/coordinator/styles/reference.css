@@ -55,20 +55,14 @@
 .coordinator-scope .table-card .hr-table-wrapper { max-width: 100%; }
 .coordinator-scope .table-card .hr-table-thead > tr > th { text-transform: uppercase; letter-spacing: .04em; font-size: 12px; }
 .coordinator-scope .table-card .hr-pagination { padding: 0 18px; }
-.coordinator-scope .trip-status-navigation { display: flex; gap: 8px; padding: 0 18px; border-bottom: 1px solid #e7eeee; background: #fff; overflow-x: auto; }
-.coordinator-scope .trip-status-option { position: relative; flex: 0 0 auto; min-height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; border-radius: 0; background: transparent; color: #52676b; font: inherit; white-space: nowrap; cursor: pointer; transition: color .18s ease, background .18s ease; }
-.coordinator-scope .trip-status-option:hover { background: #f7f9f9; }
-.coordinator-scope .trip-status-option:focus-visible { outline: 2px solid var(--navy); outline-offset: -4px; }
-.coordinator-scope .trip-status-option.active { color: var(--navy); }
-.coordinator-scope .trip-status-option.active::after { content: ''; position: absolute; bottom: 0; left: 14px; right: 14px; height: 3px; border-radius: 3px 3px 0 0; background: var(--navy); }
-.coordinator-scope .trip-status-option-label { font-size: 14px; font-weight: 600; }
-.coordinator-scope .trip-status-option strong { min-width: 28px; padding: 2px 7px; border-radius: 6px; background: #f0f2f3; color: #52676b; font-size: 12px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.coordinator-scope .trip-status-option.active strong { background: #e4f1ef; color: var(--navy); }
-.coordinator-scope .trip-table-toolbar { min-height: 76px; display: flex; align-items: center; justify-content: flex-start; gap: 20px; padding: 15px 18px; border-bottom: 1px solid #e7eeee; background: #fff; }
-.coordinator-scope .trip-table-filters { display: flex; align-items: stretch; justify-content: flex-start; width: min(100%, 760px); min-width: 0; }
-.coordinator-scope .trip-code-search { width: min(100%, 330px); }
-.coordinator-scope .trip-table-filters .hr-input-affix-wrapper { min-height: 42px; }
+.coordinator-scope .trip-table-toolbar { padding: 18px; border-bottom: 1px solid #e7eeee; background: #fff; }
+.coordinator-scope .trip-table-filters { display: grid; grid-template-columns: minmax(240px, 1fr) 220px max-content; gap: 12px; align-items: center; width: 100%; min-width: 0; }
+.coordinator-scope .trip-code-search { width: 100%; min-width: 0; }
+.coordinator-scope .trip-table-filters > .trip-status-select { width: 100%; }
+.coordinator-scope .trip-table-filters .hr-input-search > .hr-input-affix-wrapper,
+.coordinator-scope .trip-table-filters > .hr-select { min-height: 46px; }
 .coordinator-scope .trip-table-filters .hr-input-prefix { margin-right: 9px; color: #71898d; }
+.coordinator-scope .trip-table-filters .trip-refresh-button { min-height: 46px; border-radius: 10px; white-space: nowrap; }
 
 .coordinator-scope .ops-column { min-height: 430px; }
 .coordinator-scope .ops-item { border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 13px; padding: 14px; background: #fff; }
@@ -345,9 +339,9 @@
   .coordinator-scope .trip-decision-bar { padding: 14px 16px; }
   .coordinator-scope .incident-item, .coordinator-scope .notice-item { grid-template-columns: 44px minmax(0, 1fr); }
   .coordinator-scope .incident-item > .hr-tag, .coordinator-scope .notice-item > .hr-typography { grid-column: 2; width: fit-content; }
-  .coordinator-scope .trip-table-toolbar { align-items: stretch; flex-direction: column; gap: 12px; }
-  .coordinator-scope .trip-status-navigation { gap: 0; padding-inline: 8px; }
-  .coordinator-scope .trip-table-filters, .coordinator-scope .trip-code-search { width: 100%; }
+  .coordinator-scope .trip-table-toolbar { padding: 16px; }
+  .coordinator-scope .trip-table-filters { grid-template-columns: 1fr; }
+  .coordinator-scope .trip-table-filters .trip-refresh-button { justify-self: start; }
 }
 
 @media (max-width: 520px) {
@@ -368,6 +362,5 @@
   .coordinator-scope .decision-actions .hr-btn { min-width: 0; width: 100%; padding-inline: 6px; font-size: 12px; }
   .coordinator-scope .decision-actions .decision-submit { gap: 5px; }
   .coordinator-scope .hr-modal { max-width: calc(100vw - 24px); }
-  .coordinator-scope .trip-status-option { padding-inline: 12px; }
 }
 

@@ -4,6 +4,8 @@ import { useId, useState, type ReactNode } from 'react';
 export default function ValidatedField({label,className,children}:{label:string;className:string;children:ReactNode}) {
   const errorId=useId();
   const [error,setError]=useState('');
+  const required=label.endsWith(' *');
+  const visibleLabel=required?label.slice(0,-2):label;
   return <label className={className}
     onInvalid={event=>{
       const field=event.target as HTMLInputElement;
@@ -17,6 +19,6 @@ export default function ValidatedField({label,className,children}:{label:string;
       const ids=(field.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&id!==errorId);
       if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');
     }}>
-    <span>{label}</span>{children}{error&&<small id={errorId} className="error" role="alert">{error}</small>}
+    <span>{visibleLabel}{required&&<> <span className="hr-required-mark" aria-hidden="true">*</span></>}</span>{children}{error&&<small id={errorId} className="error" role="alert">{error}</small>}
   </label>;
 }

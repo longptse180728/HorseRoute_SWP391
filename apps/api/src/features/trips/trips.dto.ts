@@ -33,7 +33,9 @@ export interface TripPlanOptions {
 }
 
 export interface CrewOption { id: string; fullName: string; crewType: 'DRIVER' | 'ESCORT' | null;
-  workStatus: 'AVAILABLE' | 'RESERVED' | 'IN_TRIP' | null; selectable: boolean }
+  workStatus: 'AVAILABLE' | 'RESERVED' | 'IN_TRIP' | null; selectable: boolean;
+  /** GPS mới nhất trong 24 giờ qua, chỉ có khi nhân sự đã bật chia sẻ ở một chuyến đang chạy. */
+  lastLocation: { latitude: number; longitude: number; recordedAt: string } | null }
 export interface TripAssignment {
   tripVehicleId?: string | null; id: string; userId: string; fullName: string; role: 'DRIVER' | 'ESCORT';
   assignedBy: string; assignedAt: string; crewType: 'DRIVER' | 'ESCORT' | null; workStatus: 'AVAILABLE' | 'RESERVED' | 'IN_TRIP' | null;

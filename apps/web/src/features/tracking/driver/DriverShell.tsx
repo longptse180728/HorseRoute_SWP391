@@ -112,6 +112,7 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
           onHome={() => onNavigate(nav[0]?.id ?? 'trip')}
           onSelect={onNavigate}
           onLogout={() => setConfirmLogout(true)}
+          collapsible
         />
       </aside>
 

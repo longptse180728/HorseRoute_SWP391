@@ -26,9 +26,6 @@
 .coordinator-sider .hr-layout-sider-children,
 .coordinator-mobile-drawer .hr-drawer-body { display: flex; flex-direction: column; background: var(--coordinator-navy); }
 .coordinator-mobile-drawer .hr-drawer-content { background: var(--coordinator-navy); }
-.coordinator-sider-toggle { flex: 0 0 32px; width: 32px !important; height: 32px; padding: 0 !important; border: 0 !important; border-radius: 8px; color: #d4e5e7 !important; background: transparent !important; }
-.coordinator-sider-toggle:hover { color: #fff !important; background: rgba(255,255,255,.1) !important; }
-
 .coordinator-header {
   display: flex; height: auto; min-height: 104px; align-items: center; justify-content: space-between; gap: 24px;
   padding: 22px 40px 14px; line-height: normal; background: var(--coordinator-bg) !important;

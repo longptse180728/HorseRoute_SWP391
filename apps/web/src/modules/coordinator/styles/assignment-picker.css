@@ -476,6 +476,15 @@
 .coordinator-scope .assignment-wizard .crew-picker-tabs button { padding-block: 8px 9px; font-size: 13px; }
 .coordinator-scope .assignment-wizard .crew-picker-pagination,
 .coordinator-scope .assignment-wizard .vehicle-picker-pagination { min-height: 42px; padding-block: 4px; }
+.coordinator-scope .assignment-wizard .crew-last-location { display: grid; gap: 3px; }
+.coordinator-scope .assignment-wizard .crew-last-location a { width: fit-content; color: var(--navy); font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+.coordinator-scope .assignment-wizard .crew-select-card { display:flex; flex:1 1 auto; flex-direction:column; gap:16px; width:100%; min-height:0; padding:0; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.coordinator-scope .assignment-wizard .crew-select-card:disabled { cursor:not-allowed; }
+.coordinator-scope .assignment-wizard :is(.crew-picker-pagination, .vehicle-picker-pagination) { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--muted); font-size:12px; }
+.coordinator-scope .assignment-wizard .assignment-page-controls { display:inline-flex; align-items:center; gap:6px; color:var(--ink); font-size:12px; font-weight:650; }
+.coordinator-scope .assignment-wizard .assignment-page-controls .hr-btn { display:grid; width:32px; min-width:32px; height:32px; min-height:32px; padding:0; place-items:center; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--navy); font-size:23px; line-height:1; box-shadow:none; }
+.coordinator-scope .assignment-wizard .assignment-page-controls .hr-btn:disabled { color:#aab6b3; background:#f6f8f7; }
+.coordinator-scope .assignment-wizard .crew-location-note { margin:10px 0 0; color:var(--muted); font-size:12px; line-height:1.5; }
 
 /* The legacy crew-picker rules are more specific, so restate the wizard's
    fixed-shell/scrolling-results layout at matching specificity. */

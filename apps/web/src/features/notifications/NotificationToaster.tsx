@@ -9,7 +9,7 @@ import { getAccessToken } from '../../lib/auth-storage';
 import { isIncidentNotice, noticeLink, noticeTitle, publishNoticeChange, type LiveNotice } from './notice-meta';
 import './notification-toaster.css';
 
-const NORMAL_SECONDS = 6;
+const NORMAL_SECONDS = 5;
 const clock = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** Cảnh báo điều phối gửi tổ lái: giữ tới khi tắt như sự cố, nhưng tông xanh. */
