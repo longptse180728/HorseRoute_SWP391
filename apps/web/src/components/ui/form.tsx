@@ -71,7 +71,7 @@ function FormItem({ name, label, children, rules = [], extra, dependencies, valu
   const error = name ? form._errors[name]?.[0] : undefined;
   const child = isValidElement(children) ? children as ReactElement<any> : null;
   return <div className={`hr-form-item${error ? ' hr-form-item-has-error' : ''}`} data-field={name}>
-    {label && <div className="hr-form-item-label"><label htmlFor={child?.props.id || id}>{label}{rules.some(r => typeof r !== 'function' && r.required) && <span aria-hidden="true"> *</span>}</label></div>}
+    {label && <div className="hr-form-item-label"><label htmlFor={child?.props.id || id}>{label}{rules.some(r => typeof r !== 'function' && r.required) && <span className="hr-required-mark" aria-hidden="true"> *</span>}</label></div>}
     <div className="hr-form-item-control">{name && child ? cloneElement(child, {
       id: child.props.id || id, disabled: child.props.disabled || disabled, [valuePropName]: form.getFieldValue(name) ?? (valuePropName === 'checked' ? false : ''),
       'aria-invalid': !!error, 'aria-describedby': error || help || extra ? `${id}-help` : undefined,

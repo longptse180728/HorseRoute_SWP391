@@ -7,7 +7,7 @@ import type { IAlert } from '@my-project/shared';
 import { ALERT_LABEL } from '../tracking.format';
 
 export const SUCCESS_SECONDS = 5;
-export const INFO_SECONDS = 8;
+export const INFO_SECONDS = 5;
 
 export type AlertCard = Pick<IAlert, 'id' | 'alertType' | 'content' | 'sentByName' | 'sentAt'> & {
   more: number;
@@ -34,24 +34,25 @@ export const useDriverNotice = () => useContext(Context);
 const clock = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 export function DriverNoticeProvider({ children }: { children: ReactNode }) {
-  const [api, holder] = notification.useNotification({ placement: 'bottomRight', bottom: 24, maxCount: 3, stack: false, showProgress: false, pauseOnHover: true });
+  // Dùng cùng notification region toàn cục với các role khác để giữ một vị trí và một kiểu hiển thị.
+  const api = notification;
   const value = useMemo<DriverNotice>(() => ({
-    success: content => api.open({ key: 'ok:' + content, message: content, duration: SUCCESS_SECONDS, icon: <CheckCircleSolidIcon className="drv-toast-ok" />, className: 'drv-toast is-success', role: 'status' }),
-    info: (title, description) => api.open({ key: 'info:' + title, message: title, description, duration: INFO_SECONDS, icon: <InfoCircleSolidIcon className="drv-toast-info" />, className: 'drv-toast', role: 'status' }),
+    success: content => api.open({ key: 'driver:ok:' + content, message: content, duration: SUCCESS_SECONDS, icon: <CheckCircleSolidIcon className="hr-toast-icon is-success" />, className: 'hr-toast', role: 'status' }),
+    info: (title, description) => api.open({ key: 'driver:info:' + title, message: title, description, duration: INFO_SECONDS, icon: <InfoCircleSolidIcon className="hr-toast-icon" />, className: 'hr-toast', role: 'status' }),
     alert: card => api.open({
-      key: 'alert:' + card.id, duration: 0, onClose: card.onClose, className: 'drv-toast is-alert', role: 'alert',
+      key: 'driver:alert:' + card.id, duration: 0, onClose: card.onClose, className: 'hr-toast is-incident', role: 'alert',
       onClick: card.onOpen,
-      icon: <WarningSolidIcon className="drv-toast-warn" />,
+      icon: <WarningSolidIcon className="hr-toast-icon is-incident" />,
       message: `Cảnh báo ${(ALERT_LABEL[card.alertType] ?? card.alertType).toLowerCase()}`,
       description: (
         <>
-          <span className="drv-toast-text">{card.content}</span>
-          <small className="drv-toast-meta">{clock.format(new Date(card.sentAt))} · {card.sentByName}</small>
-          {card.more > 0 && <button type="button" className="drv-toast-more" onClick={event => { event.stopPropagation(); card.onMore(); }}>+{card.more} cảnh báo khác</button>}
+          <span className="hr-toast-text">{card.content}</span>
+          <small className="hr-toast-time">{clock.format(new Date(card.sentAt))} · {card.sentByName}</small>
+          {card.more > 0 && <button type="button" className="hr-toast-action" onClick={event => { event.stopPropagation(); card.onMore(); }}>+{card.more} cảnh báo khác</button>}
         </>
       ),
     }),
-    dismissAlert: id => api.destroy('alert:' + id),
+    dismissAlert: id => api.destroy('driver:alert:' + id),
   }), [api]);
-  return <Context.Provider value={value}>{holder}{children}</Context.Provider>;
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }

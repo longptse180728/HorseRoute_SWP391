@@ -140,7 +140,7 @@ export default function HorseProfiles({profiles,types,ownerName,reload,onDirty,s
               <Field label="Chủ sở hữu"><input maxLength={120} value={editing.ownerName} onChange={e=>change({ownerName:e.target.value})}/></Field>
             </div>
             <Field label="Đặc điểm nhận dạng & lưu ý sức khỏe"><textarea rows={2} maxLength={255} value={editing.note} placeholder="Đốm trắng ở trán, tính cách, dị ứng hoặc lưu ý chăm sóc…" onChange={e=>change({note:e.target.value})}/></Field>
-            <div id="hp-photos" className="hp-field" role="group" aria-label="Ảnh ngựa"><span>Ảnh ngựa *</span><p className="hp-help">Cần ít nhất một ảnh, JPG hoặc PNG, tối đa 5 MB. Chụp rõ toàn thân để nhận dạng khi đón và giao ngựa.</p>
+            <div id="hp-photos" className="hp-field" role="group" aria-label="Ảnh ngựa"><span>Ảnh ngựa <span className="hr-required-mark" aria-hidden="true">*</span></span><p className="hp-help">Cần ít nhất một ảnh, JPG hoặc PNG, tối đa 5 MB. Chụp rõ toàn thân để nhận dạng khi đón và giao ngựa.</p>
               <HorsePhotoFields stored={editing.files} disabled={busy} pending={slot=>pending['PHOTO:'+slot]?.file} onChoose={(file,slot)=>choose(file,'PHOTO',slot)}/></div>
           </fieldset>
           <fieldset className="hp-form-section" hidden={step!==1}><legend>Giấy tờ sức khỏe & kiểm dịch</legend><p className="hp-help">Có thể lưu hồ sơ và bổ sung giấy tờ sau.</p>

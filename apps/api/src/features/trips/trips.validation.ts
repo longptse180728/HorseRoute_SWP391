@@ -35,7 +35,7 @@ export const legacyTripPlanSchema = z.object({
     if (leg.id && seen.has(leg.id)) issue(index, 'id', 'ID chặng bị trùng.');
     if (leg.id) seen.add(leg.id);
     if (leg.fromLocationId === leg.toLocationId) issue(index, 'toLocationId', 'Điểm đến phải khác điểm đi.');
-    if (Date.parse(leg.plannedArrivalAt) < Date.parse(leg.plannedDepartureAt)) issue(index, 'plannedArrivalAt', 'Giờ đến không được trước giờ đi.');
+    if (Date.parse(leg.plannedArrivalAt) <= Date.parse(leg.plannedDepartureAt)) issue(index, 'plannedArrivalAt', 'Giờ đến phải sau giờ đi. Cùng ngày vẫn được nếu giờ đến muộn hơn.');
     if (index > 0) {
       if (legs[index - 1].toLocationId !== leg.fromLocationId) issue(index, 'fromLocationId', 'Điểm đi phải bằng điểm đến chặng trước.');
       if (Date.parse(leg.plannedDepartureAt) < Date.parse(legs[index - 1].plannedArrivalAt)) issue(index, 'plannedDepartureAt', 'Giờ đi không được trước giờ đến chặng trước.');

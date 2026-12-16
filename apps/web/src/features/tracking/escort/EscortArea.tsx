@@ -52,7 +52,7 @@ export default function EscortArea({ account, logout, data: all }: { account: IU
         </Button>
       )}
     >
-      <EscortWorkspace data={data} view={view} historyTripId={tripId} search={search} viewedEvent={viewed} onNavigate={go} />
+      <EscortWorkspace data={data} userId={String(account.id)} view={view} historyTripId={tripId} search={search} viewedEvent={viewed} onNavigate={go} />
     </DriverShell>
   );
 }

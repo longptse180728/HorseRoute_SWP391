@@ -43,6 +43,21 @@
 }
 .staff-sidebar-wordmark { overflow: hidden; font-size: 22px; font-weight: 800; letter-spacing: -.35px; text-overflow: ellipsis; white-space: nowrap; }
 .staff-sidebar-toggle { display: flex; flex: 0 0 auto; align-items: center; }
+.staff-sidebar-collapse-button {
+  display: grid !important; flex: 0 0 36px; width: 36px !important; min-width: 36px; height: 36px; min-height: 36px;
+  place-items: center; padding: 0 !important; border: 1px solid rgb(205 236 223 / 24%) !important; border-radius: 12px;
+  color: #d6eee2 !important; background: rgb(205 236 223 / 11%) !important;
+  box-shadow: inset 0 1px rgb(255 255 255 / 7%), 0 3px 10px rgb(5 30 23 / 16%);
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.staff-sidebar-collapse-button .hr-icon { font-size: 17px; transition: transform .2s ease; }
+.staff-sidebar-collapse-button.is-collapsed .hr-icon { transform: rotate(180deg); }
+.staff-sidebar-collapse-button:hover {
+  transform: translateY(-1px); border-color: rgb(255 210 122 / 60%) !important; color: #173d32 !important;
+  background: #ffd27a !important; box-shadow: 0 5px 14px rgb(5 30 23 / 24%);
+}
+.staff-sidebar-collapse-button:focus-visible { outline: 2px solid #ffd27a; outline-offset: 3px; }
+.staff-sidebar-collapse-button:active { transform: translateY(0); }
 .staff-sidebar-role {
   display: flex;
   min-height: 36px;
@@ -169,11 +184,15 @@
   overflow: hidden;
   color: #fff;
   background: var(--staff-sidebar-background, #193e32);
+  transition: width .2s ease, flex-basis .2s ease;
 }
 .staff-sidebar-frame > .staff-sidebar { height: 100%; }
+.staff-sidebar-frame:has(> .staff-sidebar.is-collapsed) { width: 76px; flex-basis: 76px; }
 .drs-sidebar > .staff-sidebar { min-height: 100dvh; }
 
 @media (max-width: 900px) {
+  .staff-sidebar-toggle { display: none; }
+  .staff-sidebar-frame:has(> .staff-sidebar.is-collapsed) { width: 100%; flex-basis: auto; }
   .mgr > .staff-sidebar-frame,
   .adm > .staff-sidebar-frame { position: relative; width: 100%; height: auto; flex: 0 0 auto; }
   .mgr > .staff-sidebar-frame > .staff-sidebar,
@@ -217,5 +236,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .staff-sidebar .staff-sidebar-nav button { transition: none; }
+  .staff-sidebar .staff-sidebar-nav button,
+  .staff-sidebar-frame,
+  .staff-sidebar-collapse-button,
+  .staff-sidebar-collapse-button .hr-icon { transition: none; }
 }

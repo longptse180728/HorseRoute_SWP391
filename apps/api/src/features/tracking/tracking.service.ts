@@ -2114,7 +2114,10 @@ export class TrackingService {
     const tripId = parse(legIdSchema, rawTripId);
     const input = parse(positionsBatchSchema, body);
     const trip = await this.authorizeTrip(this.repository, account, tripId, [Role.DRIVER_ESCORT]);
-    if ((await this.repository.getDriverAssignment(tripId, String(account.id)))?.role !== CrewRole.DRIVER) throw new ForbiddenException(DRIVER_ONLY);
+    const assignment = await this.repository.getDriverAssignment(tripId, String(account.id));
+    if (assignment?.role !== CrewRole.DRIVER && assignment?.role !== CrewRole.ESCORT) {
+      throw new ForbiddenException('Chỉ tài xế hoặc hộ tống được phân công mới gửi vị trí chuyến này.');
+    }
     if (trip.orderStatus !== OrderStatus.IN_TRANSIT) {
       throw new ConflictException('Chỉ nhận vị trí khi chuyến đang vận chuyển (IN_TRANSIT).');
     }

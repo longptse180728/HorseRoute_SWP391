@@ -164,6 +164,7 @@ function History({orders,receipts,onOpen}:{orders:CustomerOrder[];receipts:Custo
       </div>
 
       <Tabs
+        className="history-tabs"
         activeKey={activeTab}
         onChange={k => { setActiveTab(k as any); setPage(1); }}
         items={[
@@ -174,7 +175,7 @@ function History({orders,receipts,onOpen}:{orders:CustomerOrder[];receipts:Custo
 
       {activeTab === 'receipts' ? (
         <>
-          <div className="customer-filters">
+          <div className="customer-filters history-filters">
             <label>
               Tìm kiếm
               <Input
@@ -200,7 +201,7 @@ function History({orders,receipts,onOpen}:{orders:CustomerOrder[];receipts:Custo
           </div>
 
           <div className="customer-table">
-            <table style={{ width: '100%' }}>
+            <table className="history-receipts-table" style={{ width: '100%' }}>
               <thead>
                 <tr>
                   <th style={{ width: '28%' }}>Mã GD</th>
@@ -216,27 +217,27 @@ function History({orders,receipts,onOpen}:{orders:CustomerOrder[];receipts:Custo
                 {filteredReceipts.slice((page - 1) * 10, page * 10).map(r => (
                   <tr key={r.id}>
                     <td>
-                      <strong style={{ color: '#0c3e47', fontFamily: 'monospace', fontSize: 12, wordBreak: 'break-all' }}>
+                      <strong className="history-transaction-id">
                         {r.reference}
                       </strong>
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <button onClick={() => onOpen(String(r.order_id))}>
+                      <button className="history-order-code" onClick={() => onOpen(String(r.order_id))}>
                         {r.order_code}
                       </button>
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <b style={{ color: '#059669', fontSize: 14, whiteSpace: 'nowrap' }}>
+                      <b className="history-amount">
                         {money(r.amount)}
                       </b>
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <Tag color="cyan" style={{ margin: 0 }}>
+                      <Tag className="history-meta-tag" color="cyan" style={{ margin: 0 }}>
                         {paymentMethods[r.method] || r.method || 'Chuyển khoản QR'}
                       </Tag>
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <Tag color={r.source === 'ONLINE_SIMULATION' ? 'blue' : 'orange'} style={{ margin: 0 }}>
+                      <Tag className="history-meta-tag" color={r.source === 'ONLINE_SIMULATION' ? 'blue' : 'orange'} style={{ margin: 0 }}>
                         {r.source === 'ONLINE_SIMULATION' ? 'Thanh toán mô phỏng' : 'Quản lý thu'}
                       </Tag>
                     </td>

@@ -513,8 +513,8 @@ Gửi: \`sent_at\`, thông báo IN_APP cho khách (\`HORSE_REPORT\`, liên kết
 - Không reverse geocode. Giới hạn 60 request/phút/người dùng.`,
     responses: { ...ok(200, ref('TripMap'), tripMap), ...errors([400, 401, 403, 404, 429, 500]) } } },
   '/api/v1/tracking/trips/{tripId}/positions': {
-    post: { ...common, operationId: 'recordPositions', summary: 'Tài xế (crew DRIVER của chuyến): gửi lô vị trí GPS; hộ tống nhận 403', parameters: [tripId],
-      description: 'Chỉ người được phân công; Order IN_TRANSIT, có chặng MOVING/AT_STOP và không phải chặng bay (409). Lô 1–20 điểm; gửi lại cùng `recordedAt` không tạo bản ghi trùng (`duplicates`). Tự xóa sau TRACK_POSITION_RETENTION_DAYS. Giới hạn 30 request/phút/người dùng.',
+    post: { ...common, operationId: 'recordPositions', summary: 'Tài xế hoặc hộ tống được phân công gửi lô vị trí GPS', parameters: [tripId],
+      description: 'Chỉ tài xế/hộ tống được phân công; Order IN_TRANSIT, có chặng MOVING/AT_STOP và không phải chặng bay (409). Lô 1–20 điểm; gửi lại cùng `recordedAt` không tạo bản ghi trùng (`duplicates`). Tự xóa sau TRACK_POSITION_RETENTION_DAYS. Giới hạn 30 request/phút/người dùng.',
       requestBody: json('PositionsInput', { points: [{ latitude: 10.9733, longitude: 106.4933, recordedAt: t1, accuracyM: 12, speedMps: 17.8, headingDeg: 310 }] }),
       responses: { ...ok(201, ref('PositionsResult'), { legId: '301', accepted: 1, duplicates: 0 }, 'Đã nhận vị trí.'), ...errors([400, 401, 403, 404, 409, 429, 500]) } },
     get: { ...common, operationId: 'getTrackPoints', summary: 'Vệt đường đã đi (tối đa 500 điểm mới nhất)', parameters: [tripId, { name: 'since', in: 'query', required: false, description: 'Chỉ lấy điểm sau thời điểm này (UTC ISO).', schema: time }],

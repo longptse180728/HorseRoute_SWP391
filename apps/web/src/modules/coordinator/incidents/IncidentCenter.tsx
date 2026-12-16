@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Modal, Spin, notification } from '../../../components/ui';
+import { Button, Modal, Spin } from '../../../components/ui';
 import { ExclamationCircleSolidIcon } from '../../../components/ui/icons';
 import type { ICoordinatorIncident } from '@my-project/shared';
 import { connectSocket } from '../../../lib/socket';
@@ -52,7 +52,6 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
   const navigate = useNavigate();
   const notifications = useNotifications(accountId);
   const { addNotice, refresh: refreshNotices } = notifications;
-  const [toast, holder] = notification.useNotification({ placement: 'bottomRight', bottom: 24, maxCount: 4, stack: { threshold: 3 } });
   const [openCount, setOpenCount] = useState(0);
   const [version, setVersion] = useState(0);
   const [latest, setLatest] = useState<ICoordinatorIncident | null>(null);
@@ -64,9 +63,8 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
 
   const goHandle = useCallback((incidentId: string) => {
     setDetail(null);
-    toast.destroy('incident:' + incidentId);
     navigate(`${coordinatorPaths.incidents}?incident=${incidentId}`);
-  }, [navigate, toast]);
+  }, [navigate]);
 
   const showDetail = useCallback((value: ICoordinatorIncident | string) => {
     setDetailError('');
@@ -147,7 +145,6 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
   const modalOpen = detailLoading || !!detail || !!detailError;
   return (
     <Context.Provider value={value}>
-      {holder}
       {children}
       <Modal
         open={modalOpen} centered width={680} title={null} footer={null} destroyOnHidden rootClassName="coordinator-scope coord-inc-modal coord-inc-detail-modal"

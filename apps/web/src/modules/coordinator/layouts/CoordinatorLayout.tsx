@@ -3,9 +3,7 @@ import {
   CalendarIcon,
   CarIcon,
   InboxIcon,
-  MenuFoldIcon,
   MenuIcon,
-  MenuUnfoldIcon,
   UserIcon,
   WarningIcon,
 } from '../../../components/ui/icons';
@@ -86,18 +84,9 @@ export default function CoordinatorLayout() {
       onHome={() => go(coordinatorPaths.trips)}
       onSelect={go}
       onLogout={() => setLogoutOpen(true)}
+      collapsible={isDesktop}
       collapsed={compact}
-      toggle={isDesktop && (
-          <Tooltip title={compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'} placement="right">
-            <Button
-              type="text"
-              className="coordinator-sider-toggle"
-              icon={compact ? <MenuUnfoldIcon /> : <MenuFoldIcon />}
-              onClick={() => setCollapsed(value => !value)}
-              aria-label={compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-            />
-          </Tooltip>
-        )}
+      onCollapsedChange={setCollapsed}
     />
   );
 

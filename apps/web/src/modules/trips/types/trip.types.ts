@@ -59,7 +59,7 @@ export interface TripPlanOptions { requiredHorseCount:number; locations: { id:st
 export interface TripPlanLegInput { id?:string; fromLocationId:string; toLocationId:string; vehicleId?:string; plannedDepartureAt:string; plannedArrivalAt:string }
 export interface TripPlanInput { legs:TripPlanLegInput[] }
 export interface TripScheduleInput { plannedDepartureAt:string; plannedArrivalAt:string; routePlanRevision:number }
-export interface CrewOption { id:string; fullName:string; crewType:'DRIVER'|'ESCORT'|null; workStatus:'AVAILABLE'|'RESERVED'|'IN_TRIP'|null; selectable:boolean }
+export interface CrewOption { id:string; fullName:string; crewType:'DRIVER'|'ESCORT'|null; workStatus:'AVAILABLE'|'RESERVED'|'IN_TRIP'|null; selectable:boolean; lastLocation:{latitude:number;longitude:number;recordedAt:string}|null }
 export interface TripAssignment { tripVehicleId?:string|null; id:string; userId:string; fullName:string; role:'DRIVER'|'ESCORT'; assignedBy:string; assignedAt:string; crewType:'DRIVER'|'ESCORT'|null; workStatus:'AVAILABLE'|'RESERVED'|'IN_TRIP'|null }
 export interface TripAssignments { vehicles?: {id:string;vehicleId:string;plateNumber:string;capacityStalls:number;horseCount:number|null;crew:TripAssignment[]}[]; tripId:string; items:TripAssignment[]; crewReadiness:{complete:boolean;blockers:{code:string;message:string;userId?:string}[]} }
 export interface TripAssignmentsInput { vehicles:{vehicleId:string;horseCount:number;crew:{userId:string;role:'DRIVER'|'ESCORT'}[]}[] }

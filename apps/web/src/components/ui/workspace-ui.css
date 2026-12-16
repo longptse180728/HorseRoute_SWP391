@@ -7,6 +7,7 @@ button, input, textarea, select { font: inherit; }
 .hr-btn-small { min-height: 36px; padding: 7px 12px; font-size: 12px; }
 .hr-btn-large { min-height: 50px; padding: 12px 22px; }
 .hr-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; line-height: 1; vertical-align: -.15em; }
+.hr-required-mark { color: var(--hr-error, #c74343) !important; }
 .hr-icon > svg { display: block; width: 1em; height: 1em; }
 .hr-icon.is-spinning { animation: hr-ui-spin 1s linear infinite; }
 .hr-input-affix-wrapper { display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--hr-line); border-radius: var(--hr-radius); background: var(--hr-surface); }

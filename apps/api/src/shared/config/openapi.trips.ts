@@ -41,7 +41,7 @@ export const tripSchemas = {
   RoutePreviewResult: object({ inputKey: { type: 'string', pattern: '^[a-f0-9]{64}$' }, routes: { type: 'array', maxItems: 3, items: ref('RouteCandidate') }, attribution: { type: 'string', enum: ['OpenStreetMap'] } }),
   MapSearchResult: object({ id: { type: 'string' }, label: { type: 'string' }, latitude: { type: 'number' }, longitude: { type: 'number' } }),
   MapSearchResults: object({ items: { type: 'array', maxItems: 5, items: ref('MapSearchResult') }, attribution: { type: 'string', enum: ['OpenStreetMap'] } }),
-  CrewOption: object({ id, fullName: { type: 'string' }, crewType: { type: 'string', enum: ['DRIVER','ESCORT'], nullable: true }, workStatus: { type: 'string', enum: ['AVAILABLE','RESERVED','IN_TRIP'], nullable: true }, selectable: { type: 'boolean' } }),
+  CrewOption: object({ id, fullName: { type: 'string' }, crewType: { type: 'string', enum: ['DRIVER','ESCORT'], nullable: true }, workStatus: { type: 'string', enum: ['AVAILABLE','RESERVED','IN_TRIP'], nullable: true }, selectable: { type: 'boolean' }, lastLocation: { ...object({ latitude: { type: 'number' }, longitude: { type: 'number' }, recordedAt: time }), nullable: true, description: 'GPS nhân sự ghi trong 24 giờ gần nhất, nếu có.' } }),
   AssignmentOptions: object({ items: { type: 'array', items: ref('CrewOption') } }),
   TripAssignment: object({ tripVehicleId: {...id,nullable:true}, id, userId: id, fullName: { type: 'string' }, role: { type: 'string', enum: ['DRIVER','ESCORT'] }, assignedBy: id, assignedAt: time, crewType: { type: 'string', enum: ['DRIVER','ESCORT'], nullable: true }, workStatus: { type: 'string', enum: ['AVAILABLE','RESERVED','IN_TRIP'], nullable: true } }),
   CrewBlocker: object({ code: { type: 'string', enum: ['MISSING_DRIVER','MISSING_ESCORT','INELIGIBLE_CREW'] }, message: { type: 'string' }, userId: id }, ['code','message']),
@@ -187,7 +187,7 @@ export const tripPaths = {
   '/api/v1/trips/{id}/assignment-options': { get: {
     ...readCommon, 'x-contract-status': 'accepted', operationId: 'getTripAssignmentOptions', summary: '[Đã triển khai] Nhân sự để phân công', parameters: [pathId],
     description: 'Manager hoặc Coordinator phụ trách. Kiểm tra quyền Trip trước khi trả các tài khoản DRIVER_ESCORT đang ACTIVE. items gồm id chuỗi, fullName; sắp fullName rồi id. Không khẳng định người đang rảnh lịch. Không phân trang trong bản đầu.',
-    responses: { 200: response('AssignmentOptions', { available: { value: { items: [{ id: '7', fullName: 'Tài xế mẫu', crewType: 'DRIVER', workStatus: 'AVAILABLE', selectable: true }, { id: '8', fullName: 'Người hộ tống mẫu', crewType: 'ESCORT', workStatus: 'AVAILABLE', selectable: true }] } }, empty: { value: { items: [] } } }), ...errors('/api/v1/trips/{id}/assignment-options', [400,401,403,404,429,500]) },
+    responses: { 200: response('AssignmentOptions', { available: { value: { items: [{ id: '7', fullName: 'Tài xế mẫu', crewType: 'DRIVER', workStatus: 'AVAILABLE', selectable: true, lastLocation: { latitude: 10.77, longitude: 106.7, recordedAt: '2026-12-16T08:00:00.000Z' } }, { id: '8', fullName: 'Người hộ tống mẫu', crewType: 'ESCORT', workStatus: 'AVAILABLE', selectable: true, lastLocation: null }] } }, empty: { value: { items: [] } } }), ...errors('/api/v1/trips/{id}/assignment-options', [400,401,403,404,429,500]) },
   } },
   '/api/v1/trips/{id}/assignments': {
     get: { ...readCommon, 'x-contract-status': 'accepted', operationId: 'getTripAssignments', summary: '[Đã triển khai] Xem phân công Driver/Escort', parameters: [pathId],

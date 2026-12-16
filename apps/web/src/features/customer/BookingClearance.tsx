@@ -29,7 +29,7 @@ export default function BookingClearance({ origin, destination, files, onChange,
     <ol className="bcl-list">{items.map(item => {
       const file = files[item.kind], id = 'clearance-' + item.kind;
       return <li key={item.kind} className={file ? 'is-ready' : ''}>
-        <div className="bcl-copy"><strong>{item.label} <span aria-hidden="true">*</span></strong><small>{item.hint}</small>
+        <div className="bcl-copy"><strong>{item.label} <span className="hr-required-mark" aria-hidden="true">*</span></strong><small>{item.hint}</small>
           {file && <span className="bcl-file"><FileDoneIcon /> {file.name}</span>}</div>
         <input id={id} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden
           onChange={event => { pick(item.kind, event.target.files?.[0]); event.target.value = ''; }} />

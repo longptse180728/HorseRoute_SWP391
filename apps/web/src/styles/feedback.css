@@ -31,3 +31,17 @@ body .hr-result .hr-result-title{font:600 18px/1.6 'Be Vietnam Pro',sans-serif;c
 @media(max-width:540px){body .hr-alert{flex-wrap:wrap;gap:8px}body .hr-alert .hr-alert-action{margin-inline-start:26px}body .hr-notification-topRight{inset-inline-end:16px!important}}
 body .hr-notification .hr-notification-notice{box-sizing:border-box}
 @media(max-width:540px){body .hr-notification.hr-notification-topRight{width:calc(100vw - 32px);max-width:360px;right:16px!important;inset-inline-end:16px!important}body .hr-notification .hr-notification-notice{width:100%;max-width:100%}}
+/* One toast surface for routine feedback, realtime notices, and driver/escort alerts. */
+body .hr-notification .hr-notification-notice.hr-toast{box-sizing:border-box;width:360px;max-width:calc(100vw - 32px);padding:16px 42px 16px 18px;border:1px solid var(--feedback-line);border-left:4px solid var(--feedback-info);border-radius:12px;background:#fff;color:var(--feedback-text);box-shadow:0 8px 28px #173f4917;font-family:'Be Vietnam Pro',sans-serif}
+body .hr-notification .hr-toast .hr-notification-notice-message{margin:0;color:var(--feedback-text);font-size:14px;font-weight:700;line-height:1.5}
+body .hr-notification .hr-toast .hr-notification-notice-description{margin-top:4px;color:var(--feedback-muted);font-size:13px;line-height:1.65}
+body .hr-notification .hr-toast-icon{flex:none;margin-top:1px;color:var(--feedback-info)}
+body .hr-notification .hr-toast-icon.is-success{color:var(--feedback-success)}
+body .hr-notification .hr-toast-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+body .hr-notification .hr-toast-time{display:block;margin-top:4px;color:var(--feedback-muted);font-size:12px}
+body .hr-notification .hr-toast-action{display:block;margin-top:7px;padding:0;border:0;background:transparent;color:#216b78;font:600 12px 'Be Vietnam Pro',sans-serif;cursor:pointer}
+body .hr-notification .hr-toast-action:hover{text-decoration:underline}
+body .hr-notification .hr-notification-notice.hr-toast.is-incident{border-color:#f0d9d7;border-left-color:var(--feedback-error);background:#fff4f3}
+body .hr-notification .hr-toast.is-incident .hr-toast-icon{color:var(--feedback-error)}
+body .hr-notification .hr-toast.is-incident .hr-notification-notice-message{color:#8f3030}
+@media(max-width:540px){body .hr-notification .hr-notification-notice.hr-toast{width:100%;max-width:100%}}
