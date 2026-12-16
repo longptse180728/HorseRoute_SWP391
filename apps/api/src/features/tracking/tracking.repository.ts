@@ -1,4 +1,4 @@
-import { syncTripResources, resourceOwners, lockResources } from '../trips/trip-resources';
+import { syncTripResources, resourceConflicts, resourceFree, lockResources } from '../trips/trip-resources';
 import { DataSource, EntityManager } from 'typeorm';
 import { LegStatus, MilestoneType, CrewRole, OrderStatus, PlanStatus } from '@my-project/shared';
 import { checkCrewReadiness } from '../trips/trips.crew';
@@ -744,9 +744,9 @@ export class TrackingRepository {
     for(const person of crew) {
       const [profile] = await this.db.query('SELECT cp.work_status workStatus,cp.crew_type crewType,u.account_status accountStatus,u.role accountRole FROM users u LEFT JOIN crew_profiles cp ON cp.user_id=u.id WHERE u.id=?',[person.userId]);
       Object.assign(person,profile);
-      const owners = await resourceOwners(this.db,'crew',person.userId);
-      person.reservedHere = owners.some(o=>o.tripId===tripId) && !owners.some(o=>o.tripId!==tripId);
-      if(owners.some(o=>o.tripId!==tripId)) person.workStatus='IN_TRIP';
+      const busy = !!person.workStatus && !await resourceFree(this.db,'crew',person.userId,tripId,person.workStatus);
+      person.reservedHere = !busy;
+      if(person.workStatus) person.workStatus = busy ? 'IN_TRIP' : 'RESERVED';
     }
     blockers.push(...checkCrewReadiness(crew).blockers);
 
@@ -760,17 +760,15 @@ export class TrackingRepository {
       blockers.push({ code: 'HORSE_FLAGGED', message: 'Có ngựa đang bị đánh dấu, cần xử lý trước khi xuất phát.', horseId: horse.id });
     }
 
-    const fleet: {id:string;vehicleStatus:string;capacity:number;horseCount:number|null;busy:number}[] = await this.db.query(
-      `SELECT CAST(tv.id AS CHAR) id,v.status vehicleStatus,v.capacity_stalls capacity,tv.horse_count horseCount,
-        EXISTS(SELECT 1 FROM trip_vehicles other JOIN trips t ON t.id=other.trip_id JOIN orders o ON o.id=t.order_id
-          WHERE other.vehicle_id=tv.vehicle_id AND other.trip_id<>tv.trip_id AND o.status NOT IN ('DELIVERED','CANCELLED')) busy
+    const fleet: {id:string;vehicleStatus:string;capacity:number;horseCount:number|null;vehicleId:string}[] = await this.db.query(
+      `SELECT CAST(tv.id AS CHAR) id,v.status vehicleStatus,v.capacity_stalls capacity,tv.horse_count horseCount,CAST(tv.vehicle_id AS CHAR) vehicleId
         FROM trip_vehicles tv JOIN vehicles v ON v.id=tv.vehicle_id WHERE tv.trip_id=?`, [tripId]);
     if (!fleet.length) blockers.push({code:'VEHICLE_MISSING',message:'Chưa phân công xe.'});
     if (fleet.reduce((n,v)=>n+Number(v.horseCount || 0),0)!==normal) blockers.push({code:'VEHICLE_CAPACITY',message:'Số ngựa bố trí không khớp số ngựa NORMAL.'});
     for (const vehicle of fleet) {
       if (!vehicle.horseCount || vehicle.horseCount>vehicle.capacity) blockers.push({code:'VEHICLE_CAPACITY',message:'Số ngựa của xe vượt sức chứa hoặc chưa được phân bổ.'});
       if (!['AVAILABLE','RESERVED'].includes(vehicle.vehicleStatus)) blockers.push({code:'VEHICLE_BUSY',message:'Xe không sẵn sàng xuất phát.'});
-      if (Number(vehicle.busy)) blockers.push({code:'VEHICLE_BUSY',message:'Xe đang vận hành chuyến khác.'});
+      if ((await resourceConflicts(this.db,'vehicle',vehicle.vehicleId,tripId)).length) blockers.push({code:'VEHICLE_BUSY',message:'Xe đang vận hành chuyến khác.'});
       for (const role of ['DRIVER','ESCORT']) {
         const count=crew.filter((p: {tripVehicleId:string;role:string})=>p.tripVehicleId===vehicle.id && p.role===role).length;
         if(count<1 || count>2) blockers.push({code:'INELIGIBLE_CREW',message:`Mỗi xe cần 1–2 ${role==='DRIVER'?'tài xế':'hộ tống'}.`});

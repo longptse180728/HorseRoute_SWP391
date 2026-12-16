@@ -107,6 +107,14 @@ test('private storage integration', async t => {
       assert.deepEqual(await fs.readdir(dir), []);
       await assert.rejects(loadFile('supabase:wdp-documents/12345678-1234-1234-1234-123456789abc'), e => e.getStatus() === 503);
     });
+    await t.test('missing bucket or object is a 404 asking to re-upload, not a 503', async () => {
+      for (const message of ['Bucket not found', 'Object not found']) {
+        handler = () => json({ statusCode: '404', error: 'not_found', message }, 400);
+        await assert.rejects(loadFile('supabase:wdp/12345678-1234-1234-1234-123456789abc'), e => e.getStatus() === 404 && e.message.includes('tải lên lại'));
+      }
+      handler = () => json({ message: 'Internal error' }, 500);
+      await assert.rejects(loadFile('supabase:wdp-documents/12345678-1234-1234-1234-123456789abc'), e => e.getStatus() === 503);
+    });
     await t.test('local files remain readable after switching to Supabase', async () => {
       process.env.DOCUMENT_STORAGE_PROVIDER = 'local';
       const saved = await saveFile(pdf);

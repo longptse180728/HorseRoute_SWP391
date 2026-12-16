@@ -87,6 +87,7 @@ function createOrderHarness({ status = 'DRAFT', payload = makeOrderPayload(), su
         return latest ? [latest] : [];
       }
       if (sql.startsWith('SELECT * FROM customer_horse_profiles WHERE passport_no=?')) return [];
+      if (sql.startsWith('SELECT f.id FROM customer_profile_files')) return [{ id: 1 }];
       if (sql.startsWith('INSERT INTO customer_horse_profiles')) return { insertId: 1 };
       if (sql.includes('FROM horses h JOIN orders o ON o.id=h.order_id')) return [];
       if (sql.startsWith('UPDATE horses SET')) return { affectedRows: 1 };
@@ -366,6 +367,7 @@ test('TripsService.savePlan blocks early pickup, past new schedules, invalid slo
       find: async () => row,
       legs: async () => [],
       writeRepresentativeLeg: async (_id, _actor, _ex, dep, arr) => { writes.leg = { dep, arr }; },
+      settleFleet: async () => {},
       updatePlanTimes: async (_id, dep, arr) => { writes.trip = { dep, arr }; },
       audit: async () => {},
     };
@@ -640,6 +642,9 @@ test('Decision A & A+: Driver may depart before planned_departure_at inside requ
       crewOverlaps: async () => false,
       depositStatus: async () => ({ deposit: 1000, paid: 1000 }),
       customsStatus: async () => ({ international: false, customsCode: '', importPermit: '', border: '' }),
+      // F-01, F-13: hồ sơ đã được chuyên viên duyệt, giấy thông quan đủ.
+      assessmentGate: async () => ({ status: 'APPROVED', badDocuments: 0 }),
+      clearanceProblems: async () => [],
       markOrderReady: async () => { tripRow.orderStatus = 'READY'; return true; },
       auditOrderReady: async () => {},
       notifyOrderReady: async (oid, tid, at) => { notifyCalls.push({ oid, tid, at }); },

@@ -20,3 +20,10 @@ test('expired, malformed and structurally incomplete drafts are discarded', () =
     assert.equal(values.has(bookingDraftKey('1')), false);
     assert.equal(readBookingDraft({ getItem: () => { throw Error('blocked') }, removeItem() { } }, '1', now), null);
 });
+test('F-14: draft without border, customs code and import permit (customer no longer enters them) survives reload',()=>{
+ const value=snapshot();for(const key of ['border','customsCode','importPermit'])delete value.draft.booking[key];
+ value.draft.booking.sender={...contact,country:'CN'};
+ values.set(bookingDraftKey('1'),JSON.stringify(value));
+ const restored=readBookingDraft(storage,'1',now);
+ assert.ok(restored,'draft must not be discarded');assert.equal(restored.draft.booking.sender.country,'CN');assert.equal(restored.draft.date,'2026-12-20');
+});

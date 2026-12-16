@@ -16,7 +16,7 @@ const name='wdp_flow3_test_'+crypto.randomBytes(8).toString('hex');let admin,db;
 (async()=>{try{
  admin=await new DataSource({...options,database:'mysql'}).initialize();await admin.query('CREATE DATABASE `'+name+'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
  db=await new DataSource({...options,database:name}).initialize();await require('./load-schema.cjs')(db, { except: ['TripRoutePlan1800000013000','TripFleet1800000015000','RepresentativeTripLeg1800000016000'] });
- const q=(s,p)=>db.query(s,p); const runner=db.createQueryRunner();await new TripRoutePlan1800000013000().up(runner);await new TripFleet1800000015000().up(runner);await new RepresentativeTripLeg1800000016000().up(runner);await runner.release();
+ const q=(s,p)=>db.query(s,p); const runner=db.createQueryRunner();await new TripRoutePlan1800000013000().up(runner);await new TripFleet1800000015000().up(runner);await new RepresentativeTripLeg1800000016000().up(runner);await new (require('../src/database/migrations/1800000099000-VehicleGarages').VehicleGarages1800000099000)().up(runner);await runner.release();
  await q(`INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES
  (1,'customer@test','x','Customer','CUSTOMER','ACTIVE'),(3,'coord@test','x','Coordinator','COORDINATOR','ACTIVE'),
  (4,'manager@test','x','Manager','MANAGER','ACTIVE'),(10,'d1@test','x','D1','DRIVER_ESCORT','ACTIVE'),(11,'e1@test','x','E1','DRIVER_ESCORT','ACTIVE'),(12,'d2@test','x','D2','DRIVER_ESCORT','ACTIVE'),(13,'e2@test','x','E2','DRIVER_ESCORT','ACTIVE')`);
@@ -24,6 +24,7 @@ const name='wdp_flow3_test_'+crypto.randomBytes(8).toString('hex');let admin,db;
  await q(`INSERT INTO vehicles(id,vehicle_type,capacity_stalls,license_plate,status) VALUES(20,'HEAVY',9,'TEST20','AVAILABLE'),(21,'HEAVY',9,'TEST21','AVAILABLE')`);
  await q(`INSERT INTO locations(id,name,location_type,country,timezone) VALUES(1,'A','REST_STOP','VN','Asia/Ho_Chi_Minh'),(2,'B','REST_STOP','VN','Asia/Ho_Chi_Minh')`);
  await q(`INSERT INTO orders(id,order_code,customer_id,status) VALUES(100,'TEST100',1,'APPROVED'),(101,'TEST101',1,'APPROVED')`);
+ await q("INSERT INTO specialist_assessments(order_id,specialist_id,status) VALUES (100,1,'APPROVED'),(101,1,'APPROVED')");
  await q(`INSERT INTO trips(id,order_id,plan_status,planned_by) VALUES(100,100,'DRAFT',3),(101,101,'DRAFT',3)`);
  for(let i=0;i<18;i++) for(const order of [100,101]) await q(`INSERT INTO horses(order_id,owner_id,name,passport_no) VALUES(?,1,'H',?)`,[order,`${order}-${i}`]);
  const svc=new TripsService(new TripsRepository(db)), actor={id:'3',role:'COORDINATOR'},manager={id:'4',role:'MANAGER'};

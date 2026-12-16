@@ -33,16 +33,30 @@ const name='wdp_flow1_test_'+require('crypto').randomBytes(8).toString('hex');
  const contact={name:'Sender',phone:'0900000000',address:'Farm',city:'Hanoi',country:'VN'};
  const booking={sender:contact,recipient:{...contact,name:'Receiver'},pickupTime:'08:00 – 10:00',vehicleClass:'LIGHT',distanceKm:50,durationDays:1,insurance:'NONE',feed:'STANDARD',extraStall:false,water:'EVERY_2_HOURS',waterRounds:0,border:'',documentLanguage:'',customsCode:'',importPermit:'',paymentMethod:'BANK',termsAccepted:true};
  const payload={originAddress:'Farm A',destinationAddress:'Farm B',originCountry:'VN',destinationCountry:'VN',desiredDepartureDate:new Date(Date.now()+86400000*30).toISOString().slice(0,10),horses:[{profileId:p.id,name:'Moon',passportNo:'FEI-TEST'}],booking};
- const a=await orders.save(customer,payload);await orders.submit(customer,a.id);assert.equal((await orders.detail(customer,a.id)).status,'PENDING');
+ const a=await orders.save(customer,payload);await assert.rejects(()=>orders.submit(customer,a.id),e=>e.getStatus()===400&&/chưa có ảnh/.test(JSON.stringify(e.getResponse())));
+ const photo=await db.query("INSERT INTO customer_profile_files(profile_id,kind,slot,original_name,file_type,size_bytes,storage_path) VALUES (?,'PHOTO','other','a.png','PNG',1,'test/a.png')",[p.id]);
+ await orders.submit(customer,a.id);assert.equal((await orders.detail(customer,a.id)).status,'PENDING');
  const b=await orders.save(customer,payload);
  await assert.rejects(()=>orders.submit(customer,b.id),e=>e.getStatus()===409);
  assert.equal((await s.list(customer))[0].activeOrderId,String(a.id));
  await db.query("UPDATE orders SET status='IN_TRANSIT' WHERE id=?",[a.id]);assert.equal((await s.list(customer)).length,0);
  await db.query("UPDATE orders SET status='DELIVERED' WHERE id=?",[a.id]);assert.equal((await s.list(customer))[0].activeOrderId,null);
- await orders.submit(customer,b.id);
+ // Đơn trước giao tại Farm B, đơn này đón ở Farm A: khách phải xác nhận ngựa đang ở điểm đón.
+ assert.equal((await s.list(customer))[0].lastDelivery.address,'Farm B');
+ await assert.rejects(()=>orders.submit(customer,b.id),e=>e.getStatus()===409&&e.getResponse().code==='HORSE_LOCATION_UNCONFIRMED');
+ assert.equal((await orders.detail(customer,b.id)).horse_location_check,null);
+ await orders.submit(customer,b.id,true);
+ const check=(await orders.detail(customer,b.id)).horse_location_check;assert.equal(check.origin.address,'Farm A');assert.equal(check.horses[0].address,'Farm B');
+ // Gửi lại cùng điểm đón thì không hỏi nữa; đổi điểm đón thì hỏi lại; đón đúng nơi đã giao thì không cần xác nhận.
+ const {checkHorseLocation}=require('../src/features/orders/horse-location');
+ const ask=(address,saved=check)=>checkHorseLocation(db,{ownerId:'1',origin:{address,country:'VN'},horses:[{name:'Moon',passportNo:'FEI-TEST'}],saved,confirmed:false});
+ assert.equal((await ask('Farm A')).confirmedAt,check.confirmedAt);
+ await assert.rejects(()=>ask('Farm C'),e=>e.getStatus()===409);
+ assert.equal(await ask('farm b.'),null);
  await db.query("UPDATE orders SET status='CANCELLED' WHERE id=?",[b.id]);
  await db.query("UPDATE orders SET status='PENDING' WHERE id=?",[a.id]);const [n]=await db.query("SELECT COUNT(*) n FROM horses WHERE passport_no='FEI-TEST'");assert.equal(Number(n.n),2);
  const foreign=await orders.save(other,payload);await assert.rejects(()=>orders.submit(other,foreign.id),e=>e.getStatus()===400);
+ await db.query('DELETE FROM customer_profile_files WHERE id=?',[photo.insertId]);
  const noTerms=await orders.save(customer,{...payload,booking:{...booking,termsAccepted:false}});await assert.rejects(()=>orders.submit(customer,noTerms.id),e=>e.getStatus()===400);
  await orders.review(manager,a.id,{decision:'APPROVED',coordinatorId:'4'});
  assert.equal((await db.query('SELECT d.id FROM documents d JOIN horses h ON h.id=d.horse_id WHERE h.order_id=?',[a.id])).length,3);
@@ -65,5 +79,18 @@ const name='wdp_flow1_test_'+require('crypto').randomBytes(8).toString('hex');
  assert.deepEqual(await db.query('SELECT * FROM document_versions WHERE document_id=?',[approved.id]),versionsBefore);
  assert.equal((await db.query('SELECT status FROM documents WHERE id=?',[approved.id]))[0].status,'VALID');
  const [stored]=await db.query('SELECT booking_details FROM orders WHERE id=?',[a.id]);const details=typeof stored.booking_details==='string'?JSON.parse(stored.booking_details):stored.booking_details;assert.equal(details.recipient.name,'Receiver');
+ {// Ảnh ngựa trong đơn: ảnh mới nhất mỗi góc, chỉ người liên quan tới đơn xem được, ngựa đã gỡ thì không hiện.
+  const photos=new (require('../src/features/orders/horse-photos').HorsePhotosService)(db),png={originalname:'left.png',mimetype:'image/png',size:8,buffer:Buffer.from([137,80,78,71,13,10,26,10])};
+  assert.deepEqual(await photos.list(customer,a.id),[]);
+  await s.upload(customer,p.id,'PHOTO','left',png);const left=await s.upload(customer,p.id,'PHOTO','left',png),front=await s.upload(customer,p.id,'PHOTO','front',png);
+  const seen=await photos.list(customer,a.id);assert.deepEqual(seen.map(h=>h.photos.map(f=>[f.id,f.slot])),[[[left.id,'left'],[front.id,'front']]]);
+  await db.query("INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES(8,'d1@test.local','!','Driver','DRIVER_ESCORT','ACTIVE'),(9,'d2@test.local','!','Other driver','DRIVER_ESCORT','ACTIVE'),(10,'co2@test.local','!','Other coordinator','COORDINATOR','ACTIVE')");
+  const [trip]=await db.query('SELECT id FROM trips WHERE order_id=?',[a.id]);await db.query("INSERT INTO trip_assignments(trip_id,user_id,role,assigned_by,assigned_at) VALUES(?,8,'DRIVER',4,UTC_TIMESTAMP())",[trip.id]);
+  for(const reader of [manager,{id:'4',role:'COORDINATOR'},{id:'8',role:'DRIVER_ESCORT'}])assert.equal((await photos.list(reader,a.id)).length,1);
+  for(const stranger of [other,{id:'10',role:'COORDINATOR'},{id:'9',role:'DRIVER_ESCORT'},{id:'3',role:'SPECIALIST'}]){await assert.rejects(()=>photos.list(stranger,a.id),e=>e.getStatus()===404);await assert.rejects(()=>photos.file(stranger,a.id,left.id),e=>e.getStatus()===404);}
+  const image=await photos.file({id:'8',role:'DRIVER_ESCORT'},a.id,left.id);assert.equal(image.type,'image/png');assert.deepEqual(image.buffer,png.buffer);
+  await assert.rejects(()=>photos.file(customer,a.id,uploaded.id),e=>e.getStatus()===404);
+  await db.query("UPDATE horses SET order_status='REMOVED' WHERE order_id=?",[a.id]);assert.deepEqual(await photos.list(customer,a.id),[]);await db.query("UPDATE horses SET order_status='NORMAL' WHERE order_id=?",[a.id]);
+ }
  console.log('PASS Customer migration, profile ownership, optimistic edits, file ownership/type, reusable horse identity, foreign identity rejection, consent validation, persisted contacts and staged documents entering review.');
  }finally{if(db?.isInitialized)await db.destroy();if(admin){if(created&&/^wdp_flow1_test_[0-9a-f]{16}$/.test(name))await admin.query('DROP DATABASE `'+name+'`');await admin.end();}if(dir&&path.dirname(dir)===os.tmpdir()&&path.basename(dir).startsWith('wdp-customer-test-'))await fs.rm(dir,{recursive:true,force:true});}})().catch(e=>{console.error(e.message);process.exitCode=1;});

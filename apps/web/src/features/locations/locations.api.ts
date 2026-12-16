@@ -1,6 +1,6 @@
 import { api } from '../../lib/axios';
 
-export type LocationType = 'BORDER' | 'QUARANTINE_STATION' | 'REST_STOP' | 'AIRPORT' | 'FUEL_STOP';
+export type LocationType = 'BORDER' | 'QUARANTINE_STATION' | 'REST_STOP' | 'AIRPORT' | 'FUEL_STOP' | 'GARAGE';
 export type CatalogLocation = {
   id: string;
   name: string;
@@ -30,6 +30,7 @@ export const LOCATION_TYPES: { value: LocationType; label: string; color: string
   { value: 'AIRPORT', label: 'Sân bay', color: 'blue' },
   { value: 'REST_STOP', label: 'Điểm dừng nghỉ', color: 'green' },
   { value: 'FUEL_STOP', label: 'Trạm nhiên liệu', color: 'default' },
+  { value: 'GARAGE', label: 'Gara xe', color: 'default' },
 ];
 export const locationTypeInfo = (type: LocationType) => LOCATION_TYPES.find(t => t.value === type) ?? { value: type, label: type, color: 'default' };
 

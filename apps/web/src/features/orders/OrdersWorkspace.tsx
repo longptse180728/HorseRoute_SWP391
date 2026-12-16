@@ -1,3 +1,4 @@
+import { submitOrder } from '../customer/horse-location';
 import {useFeedback} from '../../components/useFeedback';
 import CustomerOrderDetail from '../customer/CustomerOrderDetail';
 import OrderCodeCopy, { ORDER_CODE_SHARE_HELPER } from '../customer/OrderCodeCopy';
@@ -32,7 +33,7 @@ const statusColors:Record<string,string>={DRAFT:'default',PENDING:'gold',NEED_IN
 function StatusTag({status,label}:{status:string;label?:string}){return <Tag className={`order-status-tag order-status-tag--${status.toLowerCase()}`} color={statusColors[status]}>{label||statuses[status]||status}</Tag>;}
 export default function OrdersWorkspace({role, refreshNotifications,onLeaveGuardChange,initialCreate=false,initialOrderId,initialHorseId,initialDocumentId,onBack}:{onBack?:()=>void;initialHorseId?:string;initialDocumentId?:string;initialCreate?:boolean;initialOrderId?:string;role:string;refreshNotifications:()=>void;onLeaveGuardChange?:(guard:(()=>Promise<boolean>)|null)=>void}) {
   const customer=role==='CUSTOMER'; const manager=role==='MANAGER';
-  const {message:messageApi}=useFeedback();
+  const {message:messageApi,modal}=useFeedback();
   const [documentPending,setDocumentPending]=useState(false);
   function canLeaveDocuments(){if(documentPending){void messageApi.warning('Vui lòng gửi hoặc bỏ tệp giấy tờ đã chọn trước khi rời đơn.');return false;}return true;}
   const [showSaveDialog,setShowSaveDialog]=useState(false);
@@ -107,7 +108,7 @@ export default function OrdersWorkspace({role, refreshNotifications,onLeaveGuard
     const {data}=detail?await api.put('/orders/'+detail.id,cleanPayload):await api.post('/orders',{...cleanPayload,requestId:requestId.current});
     const saved=await read(data.id);setDirty(false);
     if(submit){
-      try{await api.post('/orders/'+data.id+'/submit');}
+      try{if(!await submitOrder(data.id,modal.confirm)){setDraft(draftFrom(saved));setEditing(true);return;}}
       catch(e){setDraft(draftFrom(saved));setEditing(true);throw e;}
     }
     await open(data.id);await load();refreshNotifications();void messageApi.success({key:'orders-feedback',content:submit?'Đơn đã gửi đến quản lý.':'Đã lưu nháp. Bạn có thể tiếp tục chỉnh sửa sau.'});

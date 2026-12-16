@@ -74,3 +74,4 @@
 
 /* Modal content is portaled outside the manager workspace. */
 .order-intake-sheet :is(h1,h2,h3,h4,h5,h6){font-family:inherit;letter-spacing:normal;line-height:1.5}
+.ois-route + .hr-alert { margin-top: 12px; }

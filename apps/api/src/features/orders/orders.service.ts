@@ -1,3 +1,4 @@
+import { customerQuoteItems } from '@my-project/shared';
 import { Requirements } from '../readiness/requirements';
 import {requiredHorseDocuments} from '../documents/required-horse-documents';
 import { OrdersRepository } from './orders.repository';
@@ -17,7 +18,9 @@ import { DraftOrderDto, OrderDto, OrderQueryDto, ReviewDto } from './orders.dto'
 import { parse } from '../../shared/utils/validation.util';
 import { orderSchema } from './orders.validation';
 import { cancelOrder } from './order-cancel';
-import { updateCustoms } from './order-customs';
+import { clearanceProblems } from '../clearance/clearance.gate';
+import { checkHorseLocation } from './horse-location';
+import { customsOf, updateCustoms } from './order-customs';
 
 type Row = Record<string, any>;
 const editable = ['DRAFT','NEED_INFO'];
@@ -96,9 +99,9 @@ export class OrdersService {
 
   async quote(user:User,id:string){
     await this.owned(this.db.manager,user,id);
-    const [q]=await this.db.query("SELECT q.id,q.input,q.items,q.subtotal,q.adjustment,q.adjustment_reason,q.vat_percent,q.vat_amount,q.total,q.deposit,q.deposit_percent,q.expires_at,(SELECT COALESCE(SUM(amount),0) FROM order_receipts r WHERE r.order_id=q.order_id) paid,o.status order_status,EXISTS(SELECT 1 FROM legs l JOIN trips t ON t.id=l.trip_id WHERE t.order_id=o.id AND t.plan_status='APPROVED' AND l.status='AT_STOP' AND l.seq_no=(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=l.trip_id)) arrived_at_delivery FROM order_quotes q JOIN orders o ON o.id=q.order_id WHERE q.order_id=? AND q.status='APPROVED' ORDER BY q.id DESC LIMIT 1",[id]);
+    const [q]=await this.db.query("SELECT q.id,q.items,q.subtotal,q.adjustment,q.adjustment_reason,q.vat_percent,q.vat_amount,q.total,q.deposit,q.deposit_percent,q.expires_at,(SELECT COALESCE(SUM(amount),0) FROM order_receipts r WHERE r.order_id=q.order_id) paid,o.status order_status,EXISTS(SELECT 1 FROM legs l JOIN trips t ON t.id=l.trip_id WHERE t.order_id=o.id AND t.plan_status='APPROVED' AND l.status='AT_STOP' AND l.seq_no=(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=l.trip_id)) arrived_at_delivery FROM order_quotes q JOIN orders o ON o.id=q.order_id WHERE q.order_id=? AND q.status='APPROVED' ORDER BY q.id DESC LIMIT 1",[id]);
     const receipts = await this.db.query(`SELECT id, quote_id, amount, reference, method, source, received_at FROM order_receipts WHERE order_id=? ORDER BY received_at DESC, id DESC`, [id]);
-    return q?{...q,arrived_at_delivery:Number(q.arrived_at_delivery)===1,input:typeof q.input==='string'?JSON.parse(q.input):q.input,items:typeof q.items==='string'?JSON.parse(q.items):q.items, receipts}:null;
+    return q?{...q,arrived_at_delivery:Number(q.arrived_at_delivery)===1,...customerQuoteItems(typeof q.items==='string'?JSON.parse(q.items):q.items), receipts}:null;
   }
 
   /** A4: khách hủy đơn chưa duyệt; quản lý hủy đơn chưa xuất phát và quyết định số tiền hoàn. */
@@ -237,7 +240,10 @@ export class OrdersService {
         const date=payload.desiredDepartureDate||'';
         const validDate=/^[1-9]\d{3}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0,10)===date;
         await this.repository.updateDraft(m, [payload.originAddress?.trim()||null,payload.originCountry||null,payload.destinationAddress?.trim()||null,payload.destinationCountry||null,validDate?date:null,payload.specialRequirements||null,JSON.stringify(payload),id]);
-        await m.query('UPDATE orders SET booking_details=? WHERE id=?',[payload.booking?JSON.stringify(payload.booking):null,id]);
+        // Khách không tự điền thông quan: giữ số tờ khai, cửa khẩu do chuyên viên, điều phối đã nhập (nếu có).
+        const [kept]=await m.query('SELECT booking_details FROM orders WHERE id=?',[id]);
+        const keep=customsOf(kept?.booking_details);
+        await m.query('UPDATE orders SET booking_details=? WHERE id=?',[payload.booking?JSON.stringify({...payload.booking,...keep}):null,id]);
         await this.audit(m,user,id!,old?'EDIT':'CREATE',previous,payload);
         return {id};
       });
@@ -324,7 +330,7 @@ export class OrdersService {
     return dto;
   }
 
-  async submit(user: User,id: string) {
+  async submit(user: User,id: string,confirmHorseLocation=false) {
     try {return await this.db.transaction(async m=>{
       const order=await this.owned(m,user,id,true);
       if(!editable.includes(order.status))throw new ConflictException('Đơn không ở trạng thái được gửi.');
@@ -342,6 +348,11 @@ export class OrdersService {
         if(dto.horses.length>capacity)throw fieldError({booking:'Số ngựa vượt sức chứa của hạng xe.'});
         await m.query('UPDATE orders SET booking_details=? WHERE id=?',[JSON.stringify(dto.booking),id]);
       }
+      // F-13: chuyến quốc tế phải nộp đủ giấy tờ thông quan nhóm A trước khi gửi đơn.
+      const clearance=await clearanceProblems(m,id,'submitted',new Date().toISOString().slice(0,10),true);
+      if(clearance.length)throw new ConflictException({code:'CLEARANCE_REQUIRED',message:clearance.join(' ')});
+      const location=await checkHorseLocation(m,{ownerId:String(user.id),origin:{address:dto.originAddress,country:dto.originCountry},horses:dto.horses,saved:order.horse_location_check,confirmed:confirmHorseLocation});
+      if(location||order.horse_location_check)await m.query('UPDATE orders SET horse_location_check=? WHERE id=?',[location&&JSON.stringify(location),id]);
       const kept=new Set<string>();
       for(const [index,h] of dto.horses.entries()) {
         // IDs belong to this order only. Never accept another customer's horse ID.
@@ -353,6 +364,11 @@ export class OrdersService {
           if(!owned||String(owned.passport_no).toLowerCase()!==h.passportNo.toLowerCase())throw fieldError({[`horses.${index}.passportNo`]:'Hồ sơ ngựa đã thay đổi hoặc không thuộc bạn. Hãy chọn lại.'});}
         if(profile&&String(profile.owner_id)!==String(user.id))throw fieldError({[`horses.${index}.passportNo`]:'Định danh này đã được sử dụng.'});
         if(!profile)await m.query('INSERT INTO customer_horse_profiles(owner_id,name,passport_no,payload) VALUES (?,?,?,?)',[user.id,h.name,h.passportNo,JSON.stringify(h)]);
+        // Chỉ chặn lần gửi đầu: đơn cũ bị yêu cầu bổ sung vẫn gửi lại được.
+        if(order.status==='DRAFT'){
+          const [photo]=await m.query("SELECT f.id FROM customer_profile_files f JOIN customer_horse_profiles p ON p.id=f.profile_id WHERE p.passport_no=? AND p.owner_id=? AND f.kind='PHOTO' LIMIT 1",[h.passportNo,user.id]);
+          if(!photo)throw fieldError({[`horses.${index}.name`]:`Ngựa ${h.name} chưa có ảnh. Hãy tải ít nhất một ảnh trong Hồ sơ ngựa trước khi gửi đơn.`});
+        }
         const [occupied]=await m.query(`SELECT o.order_code FROM horses h JOIN orders o ON o.id=h.order_id LEFT JOIN specialist_assessments a ON a.order_id=o.id WHERE h.passport_no=? AND h.owner_id=? AND h.order_status<>'REMOVED' AND o.id<>? AND o.status NOT IN ('DRAFT','DELIVERED','CANCELLED','REJECTED') AND (a.status IS NULL OR a.status<>'REJECTED') LIMIT 1 FOR UPDATE`,[h.passportNo,user.id,id]);
         if(occupied)throw new ConflictException('Ngựa '+h.name+' đang thuộc đơn '+occupied.order_code+'. Chỉ được đặt chuyến mới khi đơn trước đã hoàn thành, bị hủy hoặc từ chối.');
         if(current){

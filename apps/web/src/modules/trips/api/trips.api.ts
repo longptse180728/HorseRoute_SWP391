@@ -18,10 +18,12 @@ export async function getTrips(
   });
   return data;
 }
-export async function getTripPlanOptions(tripId: string, signal?: AbortSignal) {
+/** Khung giờ đang nhập (UTC); bỏ trống thì máy chủ dùng giờ đã lưu. */
+export type ResourceWindow = { departure: string; arrival: string };
+export async function getTripPlanOptions(tripId: string, signal?: AbortSignal, window?: ResourceWindow) {
   const { data } = await api.get<TripPlanOptions>(
     `/trips/${encodeURIComponent(tripId)}/plan-options`,
-    { signal },
+    { signal, params: window },
   );
   return data;
 }
@@ -52,10 +54,11 @@ export async function reviewTripPlan(
 export async function getAssignmentOptions(
   tripId: string,
   signal?: AbortSignal,
+  window?: ResourceWindow,
 ) {
   const { data } = await api.get<{
     items: import("../types/trip.types").CrewOption[];
-  }>(`/trips/${encodeURIComponent(tripId)}/assignment-options`, { signal });
+  }>(`/trips/${encodeURIComponent(tripId)}/assignment-options`, { signal, params: window });
   return data;
 }
 export async function getTripAssignments(tripId: string, signal?: AbortSignal) {
@@ -67,7 +70,9 @@ export async function getTripAssignments(tripId: string, signal?: AbortSignal) {
 }
 export async function saveTripAssignments(
   tripId: string,
-  input: import("../types/trip.types").TripAssignmentsInput,
+  input: import("../types/trip.types").TripAssignmentsInput & {
+    schedule?: { plannedDepartureAt: string; plannedArrivalAt: string; routePlanRevision: number };
+  },
 ) {
   const { data } = await api.put<import("../types/trip.types").TripAssignments>(
     `/trips/${encodeURIComponent(tripId)}/assignments`,

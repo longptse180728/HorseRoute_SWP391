@@ -14,7 +14,8 @@ import {
   CheckCircleIcon,
 } from '../../../components/ui/icons';
 import dayjs from "dayjs";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { vehicleClassNames, type VehicleClass } from "@my-project/shared";
 import { useOutletContext, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Card, DatePicker, TimePicker, Empty, Input, InputNumber, Modal, Pagination, Select, Tag, Typography,  } from "../../../components/ui";
@@ -26,6 +27,7 @@ import {
   saveTripAssignments,
   submitTripPlan,
 } from "../../trips/api/trips.api";
+import { vehiclePlaceText } from "../../trips/utils/vehicle-place";
 import { inputToUtc, utcToInput } from "../../trips/utils/trip-time.utils";
 import { tripScheduleSchema } from "../../trips/schemas/trip-plan.schema";
 import { tripQueryKeys } from "../../trips/constants/trip-query-keys";
@@ -123,10 +125,19 @@ function validateCrewRoleSelection(
   return "";
 }
 
+/** Xếp xe cùng khoảng cách: xe vừa đủ chỗ trước, rồi xe thừa chỗ ít; không xe nào đủ thì xe lớn trước. */
+const spareStalls = (horses: number) => (capacity: number) => capacity >= horses ? capacity - horses : 1000 - capacity;
+
 function TripWorkspace({ id }: { id: string }) {
+  const [legs, setLegs] = useState<TripPlanLegInput[]>([]);
+  const legsRef = useRef(legs);
+  legsRef.current = legs;
+  // Xe và người rảnh xét theo giờ đang nhập, không đợi lưu kế hoạch.
+  const departure = inputToUtc(legs[0]?.plannedDepartureAt || ""), arrival = inputToUtc(legs[legs.length - 1]?.plannedArrivalAt || "");
+  const hours = Date.parse(arrival) > Date.parse(departure) ? { departure, arrival } : undefined;
   const detail = useTripDetailQuery(id),
-    options = useTripPlanOptionsQuery(id),
-    crew = useTripAssignmentsQuery(id);
+    options = useTripPlanOptionsQuery(id, hours, detail.data?.routePlanRevision),
+    crew = useTripAssignmentsQuery(id, hours);
   const { account } = useAuth();
   const qc = useQueryClient();
   const { message } = useFeedback();
@@ -134,7 +145,6 @@ function TripWorkspace({ id }: { id: string }) {
     setDirty: (v: boolean) => void;
     go: (p: string) => void;
   }>();
-  const [legs, setLegs] = useState<TripPlanLegInput[]>([]);
   const [fleet, setFleet] = useState<FleetDraft>([]);
   const [changed, setChanged] = useState(false),
     [assignmentChanged, setAssignmentChanged] = useState(false),
@@ -150,6 +160,7 @@ function TripWorkspace({ id }: { id: string }) {
   const [vehiclePage, setVehiclePage] = useState(1);
   const [vehiclePageSize, setVehiclePageSize] = useState(12);
   const [vehicleStatus, setVehicleStatus] = useState("ALL");
+  const [vehicleGarage, setVehicleGarage] = useState("ALL");
   const [vehicleType, setVehicleType] = useState("ALL");
   const [vehicleCapacity, setVehicleCapacity] = useState<number | null>(null);
   const [crewPages, setCrewPages] = useState({ DRIVER: 1, ESCORT: 1 });
@@ -261,9 +272,16 @@ function TripWorkspace({ id }: { id: string }) {
     let planSaved = false;
     let assignmentSaved = false;
     try {
-      // Lưu phân công trước để lịch tổng được backend kiểm tra trên đúng đội xe/tổ mới nhất.
+      // Lưu phân công kèm giờ đang nhập: backend xét xe, người rảnh theo đúng giờ này.
       if (assignmentChanged) {
-        const savedCrew = await saveTripAssignments(id, { vehicles: arranged });
+        const savedCrew = await saveTripAssignments(id, {
+          vehicles: arranged,
+          schedule: {
+            plannedDepartureAt: inputToUtc(schedule.plannedDepartureAt),
+            plannedArrivalAt: inputToUtc(schedule.plannedArrivalAt),
+            routePlanRevision: currentTrip!.routePlanRevision,
+          },
+        });
         qc.setQueryData(tripQueryKeys.assignments(account?.id, id), savedCrew);
         setAssignmentChanged(false);
         assignmentSaved = true;
@@ -329,13 +347,19 @@ function TripWorkspace({ id }: { id: string }) {
     key;
   const vehicles = options.data?.vehicles || [];
   const normalizedSearch = search.trim().toLocaleLowerCase("vi");
+  const garageOptions = [...new Map(vehicles.flatMap((v) => (v.departGarage ? [[v.departGarage.id, v.departGarage.name] as const] : [])))]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, "vi"));
+  const spare = spareStalls(options.data?.requiredHorseCount ?? 1);
+  // Xe rảnh trong khung giờ của chuyến lên trước, rồi tới xe gần điểm lấy ngựa nhất, rồi xe vừa đủ chỗ.
   const filteredVehicles = vehicles.filter(
     (vehicle) =>
       vehicle.plateOrCode.toLocaleLowerCase("vi").includes(normalizedSearch) &&
-      (vehicleStatus === "ALL" || vehicle.status === vehicleStatus) &&
+      (vehicleStatus === "ALL" || (vehicleStatus === "FREE") === vehicle.selectable) &&
+      (vehicleGarage === "ALL" || vehicle.departGarage?.id === vehicleGarage) &&
       (vehicleType === "ALL" || vehicle.vehicleType === vehicleType) &&
       (vehicleCapacity === null || vehicle.capacityStalls >= vehicleCapacity),
-  );
+  ).sort((a, b) => Number(b.selectable) - Number(a.selectable) || (a.approachKm ?? Infinity) - (b.approachKm ?? Infinity) || spare(a.capacityStalls) - spare(b.capacityStalls));
   const knownCrew = [...(crew.options.data?.items ?? [])];
   for (const assigned of crew.assignments.data?.items ?? []) {
     if (!knownCrew.some((person) => person.id === assigned.userId))
@@ -353,7 +377,7 @@ function TripWorkspace({ id }: { id: string }) {
   const visibleCrew = filteredCrew.filter(
     (person) =>
       person.crewType === activeCrewRole &&
-      (crewStatus === "ALL" || person.workStatus === crewStatus),
+      (crewStatus === "ALL" || (crewStatus === "FREE") === person.selectable),
   );
   const pendingRoster = pendingCrew;
   const allPendingCrew = pendingCrew;
@@ -438,19 +462,15 @@ function TripWorkspace({ id }: { id: string }) {
     { key: "ESCORT", label: "Hộ tống" },
   ];
   const schedule = legs[0];
-  const scheduleDatesMatch = Boolean(
-    schedule?.plannedDepartureAt &&
-      schedule?.plannedArrivalAt &&
-      schedule.plannedDepartureAt.split("T")[0] ===
-        schedule.plannedArrivalAt.split("T")[0],
-  );
+  const scheduleReversed =
+    !!schedule &&
+    Date.parse(schedule.plannedArrivalAt) <=
+      Date.parse(schedule.plannedDepartureAt);
   const scheduleComplete =
     !!schedule &&
     Number.isFinite(Date.parse(schedule.plannedDepartureAt)) &&
     Number.isFinite(Date.parse(schedule.plannedArrivalAt)) &&
-    !scheduleDatesMatch &&
-    Date.parse(schedule.plannedArrivalAt) >
-      Date.parse(schedule.plannedDepartureAt);
+    !scheduleReversed;
 
   const serverBlockers = assignmentChanged
     ? []
@@ -468,11 +488,11 @@ function TripWorkspace({ id }: { id: string }) {
           },
         ]
       : []),
-    ...(scheduleDatesMatch
+    ...(scheduleReversed
       ? [
           {
-            key: "SCHEDULE_SAME_DATE",
-            text: "Ngày giao dự kiến không được trùng với Ngày khởi hành dự kiến.",
+            key: "SCHEDULE_REVERSED",
+            text: "Ngày giờ giao dự kiến phải sau ngày giờ khởi hành dự kiến.",
           },
         ]
       : !scheduleComplete
@@ -514,6 +534,7 @@ function TripWorkspace({ id }: { id: string }) {
     setVehiclePageSize(12);
     setCrewPageSize(12);
     setVehicleStatus("ALL");
+    setVehicleGarage("ALL");
     setVehicleType("ALL");
     setVehicleCapacity(null);
     setCrewStatus("ALL");
@@ -613,7 +634,9 @@ function TripWorkspace({ id }: { id: string }) {
               initialRevision={trip.routePlanRevision}
               readOnly={!editable}
               onDirtyChange={setRouteChanged}
-              onSchedule={(departureAt, arrivalAt) => {
+              needsSchedule={!trip.plannedDepartureAt || !trip.plannedArrivalAt}
+              onSchedule={(departureAt, arrivalAt, onlyIfEmpty) => {
+                if (onlyIfEmpty && (legsRef.current[0]?.plannedDepartureAt || legsRef.current[0]?.plannedArrivalAt)) return;
                 // Lịch tự lập điền sẵn vào thời gian dự kiến; điều phối viên vẫn sửa được trước khi lưu kế hoạch.
                 setLegs((current) => {
                   const first = current[0] ?? { fromLocationId: "", toLocationId: "", plannedDepartureAt: "", plannedArrivalAt: "" };
@@ -743,7 +766,7 @@ function TripWorkspace({ id }: { id: string }) {
                         disabledDate={(date) =>
                           Boolean(
                             leg.plannedArrivalAt &&
-                              !date.isBefore(dayjs(leg.plannedArrivalAt), "day"),
+                              date.isAfter(dayjs(leg.plannedArrivalAt), "day"),
                           )
                         }
                         onChange={(v) =>
@@ -806,7 +829,7 @@ function TripWorkspace({ id }: { id: string }) {
                         disabledDate={(date) =>
                           Boolean(
                             leg.plannedDepartureAt &&
-                              !date.isAfter(dayjs(leg.plannedDepartureAt), "day"),
+                              date.isBefore(dayjs(leg.plannedDepartureAt), "day"),
                           )
                         }
                         onChange={(v) =>
@@ -1032,13 +1055,23 @@ function TripWorkspace({ id }: { id: string }) {
             <Select
               value={vehicleStatus}
               options={[
-                { value: "AVAILABLE", label: "Đang rảnh" },
-                { value: "RESERVED", label: "Đã giữ chỗ" },
-                { value: "IN_TRANSIT", label: "Đang vận chuyển" },
-                { value: "ALL", label: "Tất cả trạng thái" },
+                { value: "ALL", label: "Tất cả xe" },
+                { value: "FREE", label: "Rảnh cho chuyến này" },
+                { value: "BUSY", label: "Bận trong khung giờ" },
               ]}
               onChange={(value) => {
                 setVehicleStatus(value);
+                setVehiclePage(1);
+              }}
+            />
+          </label>
+          <label>
+            <span>Gara xuất phát</span>
+            <Select
+              value={vehicleGarage}
+              options={[{ value: "ALL", label: "Tất cả gara" }, ...garageOptions]}
+              onChange={(value) => {
+                setVehicleGarage(value);
                 setVehiclePage(1);
               }}
             />
@@ -1049,9 +1082,9 @@ function TripWorkspace({ id }: { id: string }) {
               value={vehicleType}
               options={[
                 { value: "ALL", label: "Tất cả loại xe" },
-                { value: "LIGHT", label: "Xe Light" },
-                { value: "MEDIUM", label: "Xe Medium" },
-                { value: "HEAVY", label: "Xe Heavy" },
+                { value: "LIGHT", label: vehicleClassNames.LIGHT },
+                { value: "MEDIUM", label: vehicleClassNames.MEDIUM },
+                { value: "HEAVY", label: vehicleClassNames.HEAVY },
               ]}
               onChange={(value) => {
                 setVehicleType(value);
@@ -1123,28 +1156,14 @@ function TripWorkspace({ id }: { id: string }) {
                       <span className="resource-card-icon">
                         <CarIcon />
                       </span>
-                      <Tag
-                        color={
-                          v.status === "AVAILABLE"
-                            ? "success"
-                            : v.status === "RESERVED"
-                              ? "warning"
-                              : "processing"
-                        }
-                      >
-                        {v.status === "AVAILABLE"
-                          ? "Đang rảnh"
-                          : v.status === "RESERVED"
-                            ? "Đã giữ chỗ"
-                            : "Đang vận chuyển"}
+                      <Tag color={v.selectable ? "success" : "warning"}>
+                        {v.selectable ? "Rảnh cho chuyến này" : "Bận trong khung giờ"}
                       </Tag>
                     </span>
                     <span className="resource-card-heading">
                       <strong>{v.plateOrCode}</strong>
                       <span>
-                        Xe{" "}
-                        {v.vehicleType.charAt(0) +
-                          v.vehicleType.slice(1).toLowerCase()}
+                        {vehicleClassNames[v.vehicleType as VehicleClass]}
                       </span>
                     </span>
                     <span className="resource-card-info">
@@ -1152,6 +1171,10 @@ function TripWorkspace({ id }: { id: string }) {
                         <span>Sức chứa</span>
                         <strong>{v.capacityStalls} ngựa</strong>
                       </span>
+                      {v.approachKm != null && <span className="resource-card-field">
+                        <span>Cách điểm lấy ngựa</span>
+                        <strong>{v.approachKm.toLocaleString("vi-VN")} km</strong>
+                      </span>}
                       {selectedVehicle && (
                         <span
                           className="resource-card-field"
@@ -1178,9 +1201,12 @@ function TripWorkspace({ id }: { id: string }) {
                         </span>
                       )}
                     </span>
-                    {v.status !== 'AVAILABLE' && v.currentTrips?.map(owner=><span className="resource-card-busy" key={owner.tripId}>
-                      {v.status==='RESERVED'?'Chuyến đang giữ':'Đang vận chuyển chuyến'}: {owner.orderCode} · #{owner.tripId}
-                    </span>)}
+                    <span className="resource-card-busy">
+                      {vehiclePlaceText(v.place)}
+                      {v.departGarage && v.departGarage.id !== v.place?.garageId && <>. Tới ngày đi sẽ ở {v.departGarage.name}</>}
+                      {v.returnGarage && <>. Giao xong về {v.returnGarage.name}</>}
+                    </span>
+                    {v.conflicts?.map(owner=><span className="resource-card-busy" key={owner.tripId}>Trùng giờ với đơn {owner.orderCode}</span>)}
                     <span className="resource-card-choice">
                       <span className="resource-card-check">
                         {selected && <CheckIcon />}
@@ -1247,10 +1273,9 @@ function TripWorkspace({ id }: { id: string }) {
             <Select
               value={crewStatus}
               options={[
-                { value: "AVAILABLE", label: "Đang rảnh" },
-                { value: "RESERVED", label: "Đã phân công" },
-                { value: "IN_TRIP", label: "Đang trong chuyến" },
-                { value: "ALL", label: "Tất cả trạng thái" },
+                { value: "ALL", label: "Tất cả nhân sự" },
+                { value: "FREE", label: "Rảnh cho chuyến này" },
+                { value: "BUSY", label: "Bận trong khung giờ" },
               ]}
               onChange={(value) => {
                 setCrewStatus(value);
@@ -1296,12 +1321,10 @@ function TripWorkspace({ id }: { id: string }) {
                       </span>
                       <Tag
                         color={
-                          p.workStatus === "AVAILABLE" ? "success" : "default"
+                          p.selectable ? "success" : "default"
                         }
                       >
-                        {p.workStatus === "AVAILABLE"
-                          ? "Đang rảnh"
-                          : p.workStatus === "RESERVED" ? "Đã phân công" : "Đang trong chuyến"}
+                        {p.selectable ? "Rảnh cho chuyến này" : "Bận trong khung giờ"}
                       </Tag>
                     </span>
                     <span className="resource-card-heading">

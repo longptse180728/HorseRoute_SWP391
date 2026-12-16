@@ -40,10 +40,14 @@ async function main() {
   for (const [id, status] of [[10, 'PENDING'], [11, 'NEED_INFO'], [12, 'APPROVED'], [13, 'PREPARING'], [14, 'IN_TRANSIT'], [15, 'DRAFT'], [16, 'READY']]) await order(id, status);
   // Đơn 13 đã cọc và có chuyến giữ xe 7, tài xế 5, hộ tống 6.
   const manager = new ManagerService(db), m = { id: ids.manager, role: 'MANAGER' };
-  const input = { distanceKm: 50, vehicleClass: 'LIGHT', horseCount: 1, durationDays: 1, insurance: 'NONE', feed: 'STANDARD', extraStall: false, international: false, water: 'EVERY_2_HOURS', waterRounds: 0 };
+  const input = { distanceKm: 50, vehicleClass: 'LIGHT', horseCount: 1, durationDays: 1, insurance: 'NONE', feed: 'STANDARD', extraStall: false, international: false, water: 'EVERY_2_HOURS', waterRounds: 0, tolls: [] };
   await q("UPDATE orders SET status='APPROVED' WHERE id=13");
+  const planId = await require('./approved-plan.cjs')(db, 13, { plannedBy: ids.manager });
   const quote = await manager.create(m, '13', { input, adjustment: 0, reason: '', vatPercent: 8 });
   await manager.review(m, quote.id, { revision: 1, decision: 'APPROVED', note: '' });
+  // Phần dưới dựng chuyến riêng cho đơn 13.
+  for (const table of ['trip_assignments', 'trip_vehicles']) await q(`DELETE FROM ${table} WHERE trip_id=?`, [planId]);
+  await q('DELETE FROM trips WHERE id=?', [planId]);
   const [approved] = await q("SELECT id,deposit FROM order_quotes WHERE order_id=13 AND status='APPROVED'");
   await manager.receipt(m, String(approved.id), { amount: Number(approved.deposit), reference: 'CAN-DEP-13', receivedAt: new Date().toISOString() });
   assert.equal((await q('SELECT status FROM orders WHERE id=13'))[0].status, 'PREPARING');

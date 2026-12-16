@@ -1,5 +1,7 @@
+import { HorsePhotosService } from '../../features/orders/horse-photos';
 import { CustomerService } from '../../features/customer/customer.service';
 import { SpecialistService } from '../../features/specialist/specialist.service';
+import { ClearanceService } from '../../features/clearance/clearance.service';
 import { TripsService } from '../../features/trips/trips.service';
 import { TripsRepository } from '../../features/trips/trips.repository';
 import { DataSource } from 'typeorm';
@@ -44,12 +46,14 @@ export function createServices(db: DataSource, tokens: TokenService, mailer: Mai
     users,
     auth: new AuthService(users, tokens, db, mailer),
     orders: new OrdersService(db),
+    horsePhotos: new HorsePhotosService(db),
     documents: new DocumentsService(db),
     notifications: new NotificationsService(new NotificationsRepository(db)),
     health: new HealthService(db),
     pricing: new PricingService(db),
     manager: new ManagerService(db),
     specialist: new SpecialistService(db),
+    clearance: new ClearanceService(db),
     payments: new PaymentsService(db),
     accounts: new AccountsService(db, mailer),
   };

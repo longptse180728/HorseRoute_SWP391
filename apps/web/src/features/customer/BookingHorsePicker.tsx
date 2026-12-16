@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Empty, Input, Pagination } from '../../components/ui';
 import { SearchIcon, PlusIcon, FileTextIcon, CheckCircleIcon, EyeIcon } from '../../components/ui/icons';
 import type { Profile } from './CustomerJourney';
+import { deliveryLabel } from './horse-location';
 import './booking-horse-picker.css';
 
 type Props = {
@@ -52,6 +53,7 @@ export default function BookingHorsePicker({ profiles, types, selected, onChange
               </small>
             )}
             <small>{[`Chip ${p.microchip || 'chưa cập nhật'}`, p.breed, p.sex, age(p.birthDate), p.coatColor].filter(Boolean).join(' · ')}</small>
+            {p.lastDelivery && <small>Nơi giao gần nhất: {deliveryLabel(p.lastDelivery)}</small>}
           </span>
         </label>
         <div className="booking-horse-docs">{documents.map(({ label, pattern }) => {

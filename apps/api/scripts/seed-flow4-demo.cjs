@@ -359,7 +359,7 @@ async function main() {
     };
     await planDemo(120, 220, 'WDP-DEMO-AUTO-VN', '12 Nguyễn Huệ, Phường Sài Gòn, Thành phố Hồ Chí Minh', 'VN',
       contact('Trại Ngựa Sài Gòn', '12 Nguyễn Huệ', 'Thành phố Hồ Chí Minh', 'Phường Sài Gòn', 'VN'), 2, 1680, 3, {});
-    // Sang Trung Quốc, đã có số tờ khai; tuyến xong trong ngày nên điều phối phải dời giờ giao sang hôm sau (quy định ngày giao khác ngày đi).
+    // Sang Trung Quốc, đã có số tờ khai; tuyến xong trong ngày, giao cùng ngày với ngày đi.
     await planDemo(121, 221, 'WDP-DEMO-AUTO-CN', 'Nam Ninh, Quảng Tây, Trung Quốc', 'CN',
       contact('Câu lạc bộ Ngựa Nam Ninh', 'Thanh Tú', 'Quảng Tây · 广西壮族自治区', 'Nam Ninh · 南宁市 / 青秀区', 'CN'), 1, 440, 1, { border: 'Hữu Nghị', customsCode: '30598765432', importPermit: 'CN-IMP-2026-0112' });
     // Sang Thái Lan qua Lào (nhiều ngày), chưa có số tờ khai: khách bổ sung ở chi tiết đơn; quản lý chuyển chuyến bị hỏi lý do (B13).

@@ -84,12 +84,13 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     await dialog.getByPlaceholder('Ví dụ: Nâu đỏ').fill('Nâu đỏ');
     // Không có dấu * nhưng bước chọn ngựa khi đặt chuyến bắt buộc số hộ chiếu.
     await dialog.getByText('Số hộ chiếu (FEI / quốc gia)').locator('xpath=following::input[1]').fill('FEI-VN-1001');
+    await dialog.getByLabel('Tải ảnh ngựa bên trái').setInputFiles({ name: 'silver-moon.png', mimeType: 'image/png', buffer: PNG });
     await dialog.getByRole('button', { name: /Giấy tờ & kiểm dịch/ }).click();
-    const inputs = dialog.locator('input[type=file]');
+    const inputs = dialog.locator('input[type=file]:not([aria-label*="ảnh ngựa"])');
     assert.equal(await inputs.count(), 3);
     for (let i = 0; i < 3; i++) await inputs.nth(i).setInputFiles({ name: `giay-${i}.png`, mimeType: 'image/png', buffer: PNG });
     await dialog.getByRole('button', { name: 'Lưu hồ sơ' }).click();
-    await toast('Thao tác thành công').waitFor();
+    await toast('Đã lưu hồ sơ ngựa').waitFor();
     await main.getByText('Silver Moon').first().waitFor();
     const [{ n }] = await db.query("SELECT COUNT(*) n FROM customer_profile_files WHERE kind='DOCUMENT'");
     assert.equal(Number(n), 3, 'ba giấy tờ đã lưu');
@@ -214,41 +215,11 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     await until('thêm địa điểm', async () => (await db.query("SELECT id FROM locations WHERE name='Trạm nghỉ Quảng Ngãi E2E' AND location_type='REST_STOP' AND latitude IS NOT NULL")).length === 1);
   });
 
-  await phase('Quản lý lập dự toán theo bảng giá và duyệt giá gửi khách', async () => {
-    await login('manager@e2e.test');
-    await page.getByRole('button', { name: /Duyệt giá vận chuyển/ }).click();
-    await page.getByRole('button', { name: new RegExp(await orderCode()) }).first().click();
-    await page.getByRole('button', { name: '+ Lập dự toán' }).click();
-    await page.getByRole('button', { name: 'Duyệt giá & gửi khách' }).click();
-    await confirmDialog('Xác nhận');
-    await toast('Đã duyệt giá').waitFor();
-    const [quote] = await db.query("SELECT total,deposit FROM order_quotes WHERE order_id=? AND status='APPROVED'", [orderId]);
-    assert.ok(Number(quote.total) > 0 && Number(quote.deposit) > 0, 'báo giá có tổng và tiền cọc');
-  });
-
-  await phase('Khách xem báo giá (đủ 100% cước vận chuyển) và đặt cọc: thất bại, thử lại, thành công', async () => {
-    await login(customer, false);
-    await page.goto(`${base}/dashboard?view=orders&order=${orderId}`);
-    await main.getByText('Báo giá chính thức').waitFor();
-    await main.getByText('100%').first().waitFor();
-    await main.getByRole('button', { name: /^Đặt cọc/ }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: /Thất bại$/ }).click();
-    await dialog.getByText('Thanh toán thất bại (Mô phỏng)').waitFor();
-    await dialog.getByRole('button', { name: 'Thử lại' }).click();
-    await dialog.getByRole('button', { name: /Thành công$/ }).click();
-    await dialog.getByText('Thanh toán thành công (Mô phỏng)').waitFor();
-    const [{ paid }] = await db.query('SELECT COALESCE(SUM(amount),0) paid FROM order_receipts WHERE order_id=?', [orderId]);
-    const [{ deposit }] = await db.query("SELECT deposit FROM order_quotes WHERE order_id=? AND status='APPROVED'", [orderId]);
-    assert.equal(Number(paid), Number(deposit), 'đã ghi đúng tiền cọc');
-    assert.equal(await orderStatus(), 'PREPARING');
-  });
-
   const tripId = async () => String((await db.query('SELECT id FROM trips WHERE order_id=?', [orderId]))[0].id);
   const planStatus = async () => (await db.query('SELECT plan_status s FROM trips WHERE order_id=?', [orderId]))[0].s;
   await phase('Điều phối thêm xe mới trên màn Phương tiện', async () => {
     await login('coordinator@e2e.test');
-    await page.getByRole('navigation', { name: 'Điều hướng', exact: true }).getByRole('button', { name: 'Phương tiện', exact: true }).click();
+    await page.getByRole('button', { name: 'Phương tiện', exact: true }).first().click();
     await page.getByText('51C-E2E.01').waitFor();
     await page.getByRole('button', { name: 'Thêm phương tiện' }).click();
     const form = page.getByRole('dialog').filter({ hasText: 'Biển số / mã xe' });
@@ -272,16 +243,12 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     const waypoints = (typeof plan === 'string' ? JSON.parse(plan) : plan).waypoints;
     assert.ok(waypoints.some(w => w.kind === 'REST_STOP'), 'lộ trình đã lưu có điểm nghỉ tự đặt');
 
-    await page.getByRole('button', { name: 'Chọn phương tiện', exact: true }).click();
-    const drawer = () => page.getByRole('dialog').filter({ hasText: 'Xác nhận chọn' }).last();
-    await drawer().getByRole('button', { name: /51C-E2E\.02/ }).click();
-    await drawer().getByRole('button', { name: 'Xác nhận chọn', exact: true }).click();
-    await page.getByRole('button', { name: 'Chọn nhân sự', exact: true }).click();
-    await drawer().getByRole('button', { name: /Tài Xế E2E/ }).click();
-    await drawer().getByText('Hộ tống', { exact: true }).last().click();
-    await drawer().getByRole('button', { name: /Hộ Tống E2E/ }).click();
-    await drawer().getByText('Đã chọn 2 nhân sự cho 1 xe').waitFor();
-    await drawer().getByRole('button', { name: 'Xác nhận chọn', exact: true }).click();
+    // Một hộp ba bước: xe, tài xế, hộ tống.
+    await page.getByRole('button', { name: 'Phân công xe & nhân sự' }).click();
+    for (const [name, next] of [['51C-E2E.02', 'Tiếp tục'], ['Tài Xế E2E', 'Tiếp tục'], ['Hộ Tống E2E', 'Hoàn tất phân công']]) {
+      await page.locator('.resource-card').filter({ hasText: name }).click();
+      await page.getByRole('button', { name: next, exact: true }).click();
+    }
 
     const day = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
     const arrival = new Date(departure.getTime() + 86400e3);
@@ -300,11 +267,49 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     assert.equal(trip.dep, '08:00', 'giờ khởi hành lưu đúng giờ Việt Nam');
   });
 
-  await phase('Quản lý duyệt kế hoạch; chưa đủ cọc thì phải nêu lý do (A5); đủ cọc thì chuyển chuyến cho tài xế', async () => {
+  await phase('Quản lý chưa lập được báo giá khi kế hoạch chưa duyệt, rồi duyệt kế hoạch', async () => {
     await login('manager@e2e.test');
-    await page.goto(`${base}/dashboard?view=orders&order=${orderId}`);
+    await page.getByRole('button', { name: /Duyệt giá vận chuyển/ }).click();
+    await page.getByRole('button', { name: new RegExp(await orderCode()) }).first().click();
+    await page.getByText('Chưa lập được báo giá').waitFor();
+    await page.getByRole('button', { name: 'Mở kế hoạch' }).click();
     await page.getByRole('button', { name: /Duyệt kế hoạch$/ }).click();
     await until('duyệt kế hoạch', async () => await planStatus() === 'APPROVED');
+  });
+
+  await phase('Quản lý lập dự toán theo bảng giá và duyệt giá gửi khách', async () => {
+    await login('manager@e2e.test');
+    await page.getByRole('button', { name: /Duyệt giá vận chuyển/ }).click();
+    await page.getByRole('button', { name: new RegExp(await orderCode()) }).first().click();
+    await page.getByRole('button', { name: '+ Lập dự toán' }).click();
+    await page.getByRole('button', { name: 'Duyệt giá & gửi khách' }).click();
+    await confirmDialog('Xác nhận');
+    await toast('Đã duyệt giá').waitFor();
+    const [quote] = await db.query("SELECT total,deposit FROM order_quotes WHERE order_id=? AND status='APPROVED'", [orderId]);
+    assert.ok(Number(quote.total) > 0 && Number(quote.deposit) > 0, 'báo giá có tổng và tiền cọc');
+  });
+
+  await phase('Khách xem báo giá và đặt cọc: thất bại, thử lại, thành công', async () => {
+    await login(customer, false);
+    await page.goto(`${base}/dashboard?view=orders&order=${orderId}`);
+    await main.getByText('Báo giá chính thức').waitFor();
+    await main.getByText('Cước vận chuyển trọn gói').waitFor();
+    await main.getByRole('button', { name: /^Đặt cọc/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: /Thất bại$/ }).click();
+    await dialog.getByText('Thanh toán thất bại (Mô phỏng)').waitFor();
+    await dialog.getByRole('button', { name: 'Thử lại' }).click();
+    await dialog.getByRole('button', { name: /Thành công$/ }).click();
+    await dialog.getByText('Thanh toán thành công (Mô phỏng)').waitFor();
+    const [{ paid }] = await db.query('SELECT COALESCE(SUM(amount),0) paid FROM order_receipts WHERE order_id=?', [orderId]);
+    const [{ deposit }] = await db.query("SELECT deposit FROM order_quotes WHERE order_id=? AND status='APPROVED'", [orderId]);
+    assert.equal(Number(paid), Number(deposit), 'đã ghi đúng tiền cọc');
+    assert.equal(await orderStatus(), 'PREPARING');
+  });
+
+  await phase('Chưa đủ cọc thì phải nêu lý do (A5); đủ cọc thì chuyển chuyến cho tài xế', async () => {
+    await login('manager@e2e.test');
+    await page.goto(`${base}/dashboard?view=orders&order=${orderId}`);
     const start = page.getByRole('button', { name: /Chuyển chuyến cho tổ lái$/ });
     await start.waitFor();
     // Tạm nâng tiền cọc trên mức khách đã trả: bấm chuyển chuyến phải hỏi lý do, không gửi yêu cầu nào.

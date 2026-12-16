@@ -15,13 +15,13 @@ const name='wdp_flow3_test_'+crypto.randomBytes(8).toString('hex');let admin,db;
  db=await new DataSource({...options,database:name}).initialize();await require('./load-schema.cjs')(db, { except: ['TripRoutePlan1800000013000','TripFleet1800000015000','RepresentativeTripLeg1800000016000','CrewReservations1800000091000'] });
  const q=(sql,args)=>db.query(sql,args),runner=db.createQueryRunner();
  for(const [file,klass] of [['1800000013000-TripRoutePlan','TripRoutePlan1800000013000'],['1800000015000-TripFleet','TripFleet1800000015000'],['1800000016000-RepresentativeTripLeg','RepresentativeTripLeg1800000016000'],['1800000091000-CrewReservations','CrewReservations1800000091000']])await new (require('../src/database/migrations/'+file)[klass])().up(runner);
- await runner.release();console.log('PASS migrations on isolated MySQL '+name);
+ await new (require('../src/database/migrations/1800000099000-VehicleGarages').VehicleGarages1800000099000)().up(runner);await runner.release();console.log('PASS migrations on isolated MySQL '+name);
  await q(`INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES
  (1,'c@test','x','Customer','CUSTOMER','ACTIVE'),(3,'coord@test','x','Coordinator','COORDINATOR','ACTIVE'),(4,'m@test','x','Manager','MANAGER','ACTIVE')`);
  for(let id=10;id<18;id++){await q("INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES (?,?,'x',?,'DRIVER_ESCORT','ACTIVE')",[id,id+'@test','Person '+id]);await q("INSERT INTO crew_profiles(user_id,crew_type,work_status) VALUES (?,?,'AVAILABLE')",[id,id%2?'ESCORT':'DRIVER']);}
  for(let id=20;id<24;id++)await q("INSERT INTO vehicles(id,vehicle_type,capacity_stalls,license_plate,status) VALUES (?,'HEAVY',9,?,'AVAILABLE')",[id,'TEST-'+id]);
  for(let id=100;id<106;id++){
- await q("INSERT INTO orders(id,order_code,customer_id,status) VALUES (?,?,1,'APPROVED')",[id,'TEST-'+id]);
+ await q("INSERT INTO orders(id,order_code,customer_id,status) VALUES (?,?,1,'APPROVED')",[id,'TEST-'+id]);await q("INSERT INTO specialist_assessments(order_id,specialist_id,status) VALUES (?,1,'APPROVED')",[id]);
  await q("INSERT INTO trips(id,order_id,plan_status,planned_by) VALUES (?,?,'DRAFT',3)",[id,id]);
  await q("INSERT INTO horses(order_id,owner_id,name,passport_no) VALUES (?,1,'Horse',?)",[id,'H-'+id]);}
  const svc=new TripsService(new TripsRepository(db)),tracking=new TrackingService(new TrackingRepository(db));

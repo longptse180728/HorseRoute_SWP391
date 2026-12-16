@@ -5,11 +5,12 @@ import type { TableColumnsType } from '../../components/ui';
 import { errorMessage } from '../tracking/tracking.api';
 import {
   fleetApi, VEHICLE_TYPES, vehicleTypeLabel,
-  type Vehicle, type VehicleStatus, type VehicleStatusFilter, type VehicleType, type VehicleUpdateInput,
+  type Garage, type Vehicle, type VehicleStatus, type VehicleStatusFilter, type VehicleType, type VehicleUpdateInput,
 } from './fleet.api';
+import { vehicleMapUrl, vehiclePlaceText } from '../../modules/trips/utils/vehicle-place';
 import './fleet.css';
 
-type FormValues = { plateOrCode: string; vehicleType: VehicleType; capacityStalls: number; status: VehicleStatus };
+type FormValues = { plateOrCode: string; vehicleType: VehicleType; capacityStalls: number; status: VehicleStatus; garageId?: string };
 const PAGE_SIZE = 10;
 const STATUS_OPTIONS: { value: VehicleStatusFilter; label: string }[] = [
   { value: 'all', label: 'Tất cả trạng thái' },
@@ -26,6 +27,8 @@ export default function FleetWorkspace({ canEdit }: { canEdit: boolean }) {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<VehicleStatusFilter>('all');
+  const [garageId, setGarageId] = useState('all');
+  const [garages, setGarages] = useState<Garage[]>([]);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -39,7 +42,7 @@ export default function FleetWorkspace({ canEdit }: { canEdit: boolean }) {
     const current = ++requestId.current;
     setLoading(true);
     try {
-      const data = await fleetApi.list({ page, limit: PAGE_SIZE, status, q: query });
+      const data = await fleetApi.list({ page, limit: PAGE_SIZE, status, q: query, garageId: garageId === 'all' ? undefined : garageId });
       if (current !== requestId.current) return;
       const lastPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
       if (page > lastPage) { setPage(lastPage); return; }
@@ -51,15 +54,17 @@ export default function FleetWorkspace({ canEdit }: { canEdit: boolean }) {
     } finally {
       if (current === requestId.current) setLoading(false);
     }
-  }, [page, status, query]);
+  }, [page, status, query, garageId]);
   useEffect(() => { void load(); }, [load]);
+  // Số xe ở mỗi gara đổi sau mỗi lần sửa xe nên nạp lại cùng danh sách; lỗi thì chỉ mất bộ lọc gara.
+  useEffect(() => { fleetApi.garages().then(setGarages, () => undefined); }, [items]);
 
   function openForm(vehicle: Vehicle | 'new') {
     setFormError('');
     form.resetFields();
     form.setFieldsValue(vehicle === 'new'
       ? { vehicleType: 'LIGHT', capacityStalls: 2, status: 'AVAILABLE' }
-      : { plateOrCode: vehicle.plateOrCode, vehicleType: vehicle.vehicleType, capacityStalls: vehicle.capacityStalls, status: vehicle.status });
+      : { plateOrCode: vehicle.plateOrCode, vehicleType: vehicle.vehicleType, capacityStalls: vehicle.capacityStalls, status: vehicle.status, garageId: vehicle.garageId ?? undefined });
     setEditing(vehicle);
   }
 
@@ -68,11 +73,11 @@ export default function FleetWorkspace({ canEdit }: { canEdit: boolean }) {
     setSaving(true);
     setFormError('');
     try {
-      const base = { plateOrCode: values.plateOrCode.trim(), vehicleType: values.vehicleType, capacityStalls: values.capacityStalls };
+      const base = { plateOrCode: values.plateOrCode.trim(), vehicleType: values.vehicleType, capacityStalls: values.capacityStalls, garageId: values.garageId ?? null };
       if (editing === 'new') {
         await fleetApi.create(base);
         message.success('Đã thêm phương tiện.');
-        setStatus('all'); setSearch(''); setQuery(''); setPage(1);
+        setStatus('all'); setGarageId('all'); setSearch(''); setQuery(''); setPage(1);
       } else {
         const input: VehicleUpdateInput = { ...base, status: values.status };
         await fleetApi.update(editing.id, input);
@@ -105,6 +110,7 @@ export default function FleetWorkspace({ canEdit }: { canEdit: boolean }) {
     });
   }
 
+  const garageOptions = garages.map(g => ({ value: g.id, label: `${g.name} (${g.vehicleCount} xe)` }));
   const columns: TableColumnsType<Vehicle> = [
     { title: 'Biển số / mã xe', dataIndex: 'plateOrCode', render: (value: string) => <strong>{value}</strong> },
     { title: 'Loại', dataIndex: 'vehicleType', render: (type: VehicleType) => vehicleTypeLabel(type) },
@@ -117,6 +123,13 @@ export default function FleetWorkspace({ canEdit }: { canEdit: boolean }) {
           {vehicle.inActiveUse && <Tooltip title="Xe nằm trong kế hoạch đã duyệt của đơn chưa giao xong."><Tag color="warning">Đang dùng</Tag></Tooltip>}
         </span>
       ),
+    },
+    {
+      title: 'Vị trí hiện tại', key: 'place',
+      render: (_value, vehicle) => {
+        const url = vehicleMapUrl(vehicle.place);
+        return <>{vehiclePlaceText(vehicle.place)}{url && <> · <a href={url} target="_blank" rel="noreferrer" aria-label={`Xem vị trí ${vehicle.plateOrCode} trên bản đồ`}>Bản đồ</a></>}</>;
+      },
     },
     { title: 'Số chặng', dataIndex: 'legCount', align: 'right' },
   ];
@@ -139,7 +152,7 @@ export default function FleetWorkspace({ canEdit }: { canEdit: boolean }) {
       <div className="portal-panel-heading">
         <div>
           <h2 id="fleet-title">Danh sách phương tiện</h2>
-          <p>Danh mục xe chuyên dụng dùng khi lập kế hoạch chuyến. Chỉ xe đang hoạt động mới được chọn cho chặng.</p>
+          <p>Danh mục xe chuyên dụng dùng khi lập kế hoạch chuyến. Xe đậu ở gara của công ty; một xe nhận được nhiều chuyến nếu không trùng giờ.</p>
         </div>
         {canEdit && <Button type="primary" onClick={() => openForm('new')}>Thêm phương tiện</Button>}
       </div>
@@ -150,12 +163,13 @@ export default function FleetWorkspace({ canEdit }: { canEdit: boolean }) {
           onSearch={value => { setQuery(value.trim()); setPage(1); }} aria-label="Tìm phương tiện"
         />
         <Select value={status} options={STATUS_OPTIONS} onChange={value => { setStatus(value); setPage(1); }} aria-label="Lọc theo trạng thái" />
+        <Select value={garageId} options={[{ value: 'all', label: 'Tất cả gara' }, ...garageOptions]} onChange={value => { setGarageId(value); setPage(1); }} aria-label="Lọc theo gara" />
         <Button onClick={() => void load()} disabled={loading}>Làm mới</Button>
       </div>
       {loadError && <Alert type="error" showIcon title={loadError} action={<Button size="small" onClick={() => void load()}>Thử lại</Button>} style={{ marginBottom: 16 }} />}
       <Table<Vehicle>
         rowKey="id" size="middle" columns={columns} dataSource={items} loading={loading} scroll={{ x: 'max-content' }}
-        locale={{ emptyText: query || status !== 'all' ? 'Không có phương tiện phù hợp bộ lọc.' : 'Chưa có phương tiện nào.' }}
+        locale={{ emptyText: query || status !== 'all' || garageId !== 'all' ? 'Không có phương tiện phù hợp bộ lọc.' : 'Chưa có phương tiện nào.' }}
         pagination={{ current: page, pageSize: PAGE_SIZE, total, showSizeChanger: false, hideOnSinglePage: true, onChange: setPage, showTotal: count => `${count} phương tiện` }}
       />
 
@@ -179,8 +193,11 @@ export default function FleetWorkspace({ canEdit }: { canEdit: boolean }) {
           <Form.Item name="capacityStalls" label="Sức chứa (số chỗ ngựa)" dependencies={['vehicleType']} rules={[{ required: true }, ({ getFieldValue }) => ({ validator: (_rule, value) => { const type = getFieldValue('vehicleType') as VehicleType; const valid = type === 'LIGHT' ? value === 2 : type === 'MEDIUM' ? value >= 4 && value <= 6 : value === 9; return valid ? Promise.resolve() : Promise.reject(new Error(type === 'LIGHT' ? 'Xe nhẹ có đúng 2 chỗ.' : type === 'MEDIUM' ? 'Xe trung có từ 4 đến 6 chỗ.' : 'Xe nặng có đúng 9 chỗ.')); } })]}>
             <InputNumber min={2} max={9} precision={0} style={{ width: '100%' }} />
           </Form.Item>
+          <Form.Item name="garageId" label="Gara đang đậu" extra="Xe giao xong tự về gara gần điểm giao nhất. Chỉ sửa khi điều xe sang gara khác.">
+            <Select options={garageOptions} placeholder="Chọn gara" />
+          </Form.Item>
           {editing !== 'new' && (
-            <Form.Item name="status" label="Trạng thái" extra="Chỉ xe Sẵn sàng có thể được chọn cho kế hoạch mới.">
+            <Form.Item name="status" label="Trạng thái" extra="Hệ thống tự đổi theo các chuyến của xe.">
               <Select options={STATUS_OPTIONS.filter(option => option.value !== 'all')} />
             </Form.Item>
           )}

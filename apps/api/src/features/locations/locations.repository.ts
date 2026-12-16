@@ -73,6 +73,10 @@ export class LocationsRepository {
   async remove(id: string): Promise<void> {
     await this.db.query('DELETE FROM locations WHERE id=?', [id]);
   }
+  async garageInUse(id: string): Promise<boolean> {
+    const rows = await this.db.query('SELECT 1 FROM vehicles WHERE current_garage_id=? UNION SELECT 1 FROM trip_vehicles WHERE return_garage_id=? OR depart_garage_id=? LIMIT 1', [id, id, id]);
+    return rows.length > 0;
+  }
   /** Tọa độ đổi thì tuyến đã cache không còn đúng. */
   async clearRoutes(id: string): Promise<void> {
     await this.db.query('DELETE FROM location_routes WHERE from_location_id=? OR to_location_id=?', [id, id]);

@@ -10,6 +10,7 @@ module.exports = async function reviewChecks({ db, base, tokens, read, check }) 
   async function fixture({planStatus='PENDING_APPROVAL',orderStatus='PREPARING',legs=[leg()],horses=1,vehicles}={}) {
     const id=String(next++);
     await db.query('INSERT INTO orders(id,order_code,customer_id,status) VALUES (?,?,1,?)',[id,'REVIEW-'+id,orderStatus]);
+    await db.query("INSERT INTO specialist_assessments(order_id,specialist_id,status) VALUES (?,1,'APPROVED')",[id]);
     await db.query('INSERT INTO trips(id,order_id,planned_by,plan_status,planned_departure_at,planned_arrival_at) VALUES (?,?,3,?,?,?)',
       [id,id,planStatus,legs.length?new Date(legs[0].plannedDepartureAt):null,legs.length?new Date(legs.at(-1).plannedArrivalAt):null]);
     for(let i=0;i<legs.length;i++) {
@@ -97,6 +98,32 @@ module.exports = async function reviewChecks({ db, base, tokens, read, check }) 
     const [notes]=await db.query("SELECT COUNT(*) n FROM notifications WHERE related_type='ORDER' AND related_id=? AND event_type='ORDER_READY'",[id]);assert.equal(Number(notes.n),4);
     assert.equal((await request(id,{},'2','start-transport')).status,409,'a trip is handed to the crew only once');
   });
+  await run('F-01: start-transport is blocked without an APPROVED assessment or with an invalid horse document, and no reason can waive it',async()=>{
+    const waiver={depositWaiverReason:'Khách quen, cam kết chuyển khoản trước ngày giao'};
+    const expectBlocked=async(id,label)=>{
+      const readiness=await (await request(id,undefined,'2','readiness','GET')).json();
+      assert.equal(readiness.canStart,false,label);assert.ok(readiness.blockers.some(b=>b.code==='ASSESSMENT_REQUIRED'),label);
+      const res=await request(id,waiver,'2','start-transport'),body=await res.json();
+      assert.deepEqual([res.status,body.code],[409,'ASSESSMENT_REQUIRED'],label+' '+JSON.stringify(body));
+      assert.equal((await db.query('SELECT status FROM orders WHERE id=?',[id]))[0].status,'PREPARING',label);
+    };
+    const none=await fixture();await review(none);await db.query('DELETE FROM specialist_assessments WHERE order_id=?',[none]);
+    await expectBlocked(none,'no assessment');
+    for(const status of ['IN_REVIEW','NEED_INFO','REJECTED']) {
+      const id=await fixture();await review(id);await db.query('UPDATE specialist_assessments SET status=? WHERE order_id=?',[status,id]);
+      await expectBlocked(id,status);
+    }
+    await db.query("INSERT INTO document_types(name,description,has_expiry) SELECT 'F01 test','x',1 WHERE NOT EXISTS(SELECT 1 FROM document_types WHERE has_expiry=1)");
+    const [type]=await db.query('SELECT id FROM document_types WHERE has_expiry=1 LIMIT 1');
+    const expiring=await fixture();await review(expiring);
+    const [horse]=await db.query('SELECT id FROM horses WHERE order_id=?',[expiring]);
+    await db.query("INSERT INTO documents(horse_id,document_type_id,status,expiry_date) VALUES (?,?,'VALID','2029-12-31')",[horse.id,type.id]);
+    await expectBlocked(expiring,'document expires before planned arrival');
+    await db.query("UPDATE documents SET expiry_date='2030-06-01',status='SUBMITTED' WHERE horse_id=?",[horse.id]);
+    await expectBlocked(expiring,'document re-uploaded and not yet reviewed');
+    await db.query("UPDATE documents SET status='VALID' WHERE horse_id=?",[horse.id]);
+    const ok=await request(expiring,waiver,'2','start-transport');assert.equal(ok.status,200,await ok.text());
+  });
   await run('Review requires PENDING_APPROVAL and a plannable Order',async()=>{
     for(const planStatus of ['DRAFT','APPROVED']) {const id=await fixture({planStatus});await unchanged(id,409);await unchanged(id,409,{decision:'RETURNED',reason:'No'});}
     for(const orderStatus of ['DRAFT','PENDING','NEED_INFO','REJECTED','READY','IN_TRANSIT','DELIVERED','CANCELLED']) {
@@ -124,9 +151,10 @@ module.exports = async function reviewChecks({ db, base, tokens, read, check }) 
     await unchanged(id,409);await unchanged(id,409,{decision:'RETURNED',reason:'Không được sửa lịch sử'});
     assert.equal(Number((await db.query('SELECT COUNT(*) n FROM incidents WHERE trip_id=?',[id]))[0].n),1);
   });
-  await run('A vehicle serves one active trip at a time, whatever the hours; another vehicle is fine',async()=>{
+  await run('A vehicle cannot serve two trips at overlapping hours; another time or another vehicle is fine',async()=>{
     const reserved=await fixture({legs:[leg(a,b,'02','05')],vehicles:[[v,1]]});await review(reserved);
-    for(const [start,end] of [['01','06'],['03','04'],['05','06'],['10','11']])await unchanged(await fixture({legs:[leg(a,b,start,end)],vehicles:[[v,1]]}),409);
+    for(const [start,end] of [['01','06'],['03','04'],['04','06']])await unchanged(await fixture({legs:[leg(a,b,start,end)],vehicles:[[v,1]]}),409);
+    assert.equal((await review(await fixture({legs:[leg(a,b,'10','11')],vehicles:[[v,1]]}))).planStatus,'APPROVED','free after the first trip ends');
     assert.equal((await review(await fixture({legs:[leg(a,b,'02','05')],vehicles:[[w,1]]}))).planStatus,'APPROVED');
     // Giao xong thì luồng giao ngựa nhả xe (syncTripResources); ở đây làm cùng việc đó bằng SQL.
     await db.query("UPDATE orders SET status='DELIVERED' WHERE id=?",[reserved]);await db.query("UPDATE vehicles SET status='AVAILABLE' WHERE id=?",[v]);
@@ -137,7 +165,12 @@ module.exports = async function reviewChecks({ db, base, tokens, read, check }) 
   await run('Vehicle still operating is not declared free from expired planned arrival',async()=>{
     const old=await fixture({planStatus:'APPROVED',orderStatus:'IN_TRANSIT',legs:[leg(a,b,'00','01')],vehicles:[[v,1]]});
     await db.query("UPDATE legs SET status='MOVING',actual_departure_at='2029-12-31 23:00:00' WHERE trip_id=?",[old]);
-    await unchanged(await fixture({legs:[leg(a,b,'10','11')],vehicles:[[v,1]]}),409);
+    // Đáng lẽ xong 1 giờ trước nhưng vẫn đang chạy: chuyến kế bắt đầu 30 phút trước vẫn chưa có xe.
+    const shift=(id,from,to)=>db.query('UPDATE trips SET planned_departure_at=DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? MINUTE),planned_arrival_at=DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? MINUTE) WHERE id=?',[from,to,id]);
+    await shift(old,-300,-60);
+    const next=await fixture({legs:[leg(a,b,'10','11')],vehicles:[[v,1]]});await shift(next,-30,120);
+    await db.query('UPDATE legs l JOIN trips t ON t.id=l.trip_id SET l.planned_departure_at=t.planned_departure_at,l.planned_arrival_at=t.planned_arrival_at WHERE t.id=?',[next]);
+    await unchanged(next,409);
   });
   await run('Two simultaneous decisions on the same Trip cause exactly one review/notification',async()=>{
     const id=await fixture();const responses=await Promise.all([request(id,{decision:'APPROVED'}),request(id,{decision:'RETURNED',reason:'Concurrent'},'9')]);

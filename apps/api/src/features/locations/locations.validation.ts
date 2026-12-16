@@ -3,7 +3,7 @@ import { isCountryCode } from '@my-project/shared';
 import { idSchema } from '../../shared/utils/validation.util';
 
 export const locationIdSchema = idSchema.refine(id => id.length < 20 || (id.length === 20 && id <= '18446744073709551615'), 'ID vượt giới hạn BIGINT UNSIGNED.');
-export const LOCATION_TYPES = ['BORDER', 'QUARANTINE_STATION', 'REST_STOP', 'AIRPORT', 'FUEL_STOP'] as const;
+export const LOCATION_TYPES = ['BORDER', 'QUARANTINE_STATION', 'REST_STOP', 'AIRPORT', 'FUEL_STOP', 'GARAGE'] as const;
 
 // Intl alone also accepts offsets ("+07:00") and any letter case, so require the IANA "Area/Location" shape first.
 const IANA_NAME = /^(?:UTC|[A-Z][A-Za-z]+(?:\/[A-Z][A-Za-z0-9_+-]*){1,2})$/;

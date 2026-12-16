@@ -166,7 +166,8 @@ async function main() {
     assert.equal(await count("SELECT COUNT(*) n FROM trips WHERE id IN (103,104) AND plan_status='APPROVED'"), 0);
   });
 
-  await check('two concurrent assignments of one free vehicle: exactly one trip gets it', async () => {
+  await check('two concurrent assignments of one free vehicle at the same time: exactly one trip gets it', async () => {
+    await q("UPDATE trips SET planned_departure_at='2031-01-01 02:00:00' WHERE id=102"); // trùng giờ với chuyến 100
     const responses = await Promise.all([
       call('PUT', '/trips/100/assignments', 3, { vehicles: [{ vehicleId: '24', horseCount: 1, crew: [{ userId: '11', role: 'DRIVER' }, { userId: '12', role: 'ESCORT' }] }] }),
       call('PUT', '/trips/102/assignments', 3, { vehicles: [{ vehicleId: '24', horseCount: 1, crew: [{ userId: '19', role: 'DRIVER' }, { userId: '20', role: 'ESCORT' }] }] }),

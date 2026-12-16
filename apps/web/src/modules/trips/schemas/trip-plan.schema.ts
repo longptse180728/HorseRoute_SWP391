@@ -9,6 +9,5 @@ export const tripScheduleSchema=z.object({
   const departure=Date.parse(value.plannedDepartureAt),arrival=Date.parse(value.plannedArrivalAt);
   if(!Number.isFinite(departure))ctx.addIssue({code:'custom',path:['plannedDepartureAt'],message:'Thời gian khởi hành không hợp lệ.'});
   if(!Number.isFinite(arrival))ctx.addIssue({code:'custom',path:['plannedArrivalAt'],message:'Ngày giờ giao dự kiến không hợp lệ.'});
-  if(value.plannedDepartureAt.split('T')[0]===value.plannedArrivalAt.split('T')[0])ctx.addIssue({code:'custom',path:['plannedArrivalAt'],message:'Ngày giao dự kiến không được trùng với Ngày khởi hành dự kiến.'});
   if(Number.isFinite(departure)&&Number.isFinite(arrival)&&arrival<=departure)ctx.addIssue({code:'custom',path:['plannedArrivalAt'],message:'Ngày giờ giao dự kiến phải sau ngày giờ khởi hành dự kiến.'});
 });

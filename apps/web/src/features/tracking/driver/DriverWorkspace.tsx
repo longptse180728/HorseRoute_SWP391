@@ -11,6 +11,7 @@ import StopTimeline from './StopTimeline';
 import PreDepartureChecklist from './PreDepartureChecklist';
 import LiveStatsCards from './LiveStatsCards';
 import CustomsCard from './CustomsCard';
+import HorsePhotoStrip from '../../orders/HorsePhotoStrip';
 import EscortNoteCard from './EscortNoteCard';
 import RouteMapCard from './RouteMapCard';
 import { useTripMap } from './useTripMap';
@@ -236,6 +237,7 @@ function TripScreen({ trip, detail, upcoming, onChanged, onNavigate, flash, onFl
           {running && <LiveStatsCards legs={trip.legs} map={map} ownFix={gps.active ? gps.lastFix : null} nextWaypoint={viaNext?.name ?? null} rest={waypoints.rest} />}
           {ready && <PreDepartureChecklist checked={checked} onChange={setChecked} />}
           {(ready || running) && <CustomsCard customs={detail?.customs} horses={detail?.horses ?? []} />}
+          {(ready || running) && <section className="drv-card" aria-label="Ảnh ngựa"><h3 className="drv-card-title">Ảnh ngựa</h3><HorsePhotoStrip orderId={trip.orderId} /></section>}
           {running && <EscortNoteCard tripId={trip.id} refreshKey={trip.legs} />}
         </div>
       </div>
