@@ -9,6 +9,7 @@ import DocumentsWorkspace from '../documents/DocumentsWorkspace';
 import ManagerTripPlanActions from './ManagerTripPlanActions';
 import HorsePhotoStrip from '../orders/HorsePhotoStrip';
 import CancelOrderDialog from '../orders/CancelOrderDialog';
+import { deliveryLabel, type HorseLocationCheck } from '../customer/horse-location';
 import './order-intake-detail.css';
 
 type Props={open:boolean;detail:OrderDetail|null;context:any;stageName:string;loading:boolean;error:string;actionError:string;busy:boolean;options:ReviewOptions;coordinator:string;onCoordinatorChange:(v:string)=>void;note:string;onNoteChange:(v:string)=>void;onClose:()=>void;onRetry:()=>void;onReview:(decision:string,reason?:string)=>void;paid?:number;onCancelled?:()=>void};
@@ -19,6 +20,7 @@ const date=(v?:string|null)=>v?new Date(v).toLocaleDateString('vi-VN'):'Chưa cu
 const text=(v?:string|null)=>v||'Chưa cung cấp';
 export default function OrderIntakeDetail(p:Props){
  const {detail:d,context:c}=p,booking=c?.booking,pending=d?.status==='PENDING';
+ const rawCheck=d?.horse_location_check,locationCheck=(typeof rawCheck==='string'?JSON.parse(rawCheck):rawCheck??null) as HorseLocationCheck|null;
  const [documentsOpen,setDocumentsOpen]=useState(false);
  const [tab,setTab]=useState('order');
  const [routeTarget,setRouteTarget]=useState<HTMLDivElement|null>(null);
@@ -54,7 +56,7 @@ export default function OrderIntakeDetail(p:Props){
    ['Hạng xe',vehicleLabel(booking),d.special_requirements?'Có yêu cầu đặc biệt':'Không có yêu cầu đặc biệt'],
   ].map(([label,value,hint])=><div key={label}><small>{label}</small><strong>{value}</strong><span title={hint}>{hint}</span></div>)}</div>
   <div className="ois-main">
-   <section className="ois-panel"><h3>Tuyến vận chuyển</h3><div className="ois-route">{[['Điểm đón',d.origin_address],['Điểm giao',d.destination_address]].map(([label,address])=><div key={label}><i/><div><small>{label}</small><p>{text(address)}</p></div></div>)}</div></section>
+   <section className="ois-panel"><h3>Tuyến vận chuyển</h3><div className="ois-route">{[['Điểm đón',d.origin_address],['Điểm giao',d.destination_address]].map(([label,address])=><div key={label}><i/><div><small>{label}</small><p>{text(address)}</p></div></div>)}</div>{locationCheck&&<Alert type="info" showIcon title="Khách xác nhận ngựa đang ở điểm đón" description={<>{locationCheck.horses.map(h=><div key={h.passportNo}>{h.name}: HorseRoute giao gần nhất tại {deliveryLabel(h)}</div>)}<div>Xác nhận lúc {new Date(locationCheck.confirmedAt).toLocaleString('vi-VN')}.</div></>}/>}</section>
    <section className="ois-panel"><h3>Khách hàng</h3><div className="ois-contacts">{(['sender','recipient'] as const).map(key=><div key={key}><small>{key==='sender'?'NGƯỜI GỬI':'NGƯỜI NHẬN'}</small><strong>{text(booking?.[key]?.name||(key==='sender'?d.customer.full_name:''))}</strong><p>{text(booking?.[key]?.phone||(key==='sender'?d.customer.phone:''))} · {text(booking?.[key]?.identityNumber)}</p></div>)}</div><div className="ois-contact-footer"><span>Email: {text(d.customer.email)}</span><span>Gửi đơn: {sent}</span></div></section>
    <section className="ois-panel"><h3>Hồ sơ ngựa <span className="ois-count">{d.horses.length} ngựa</span></h3><div className="ois-horses">{d.horses.map(h=><article key={h.id}><h4>{h.name}</h4><small>Hộ chiếu: {text(h.passport_no)}</small><div className="ois-tags">{[h.breed,({MALE:'Đực',FEMALE:'Cái',GELDING:'Đực thiến',STALLION:'Đực',MARE:'Cái'} as Record<string,string>)[h.sex||'']||h.sex,h.coat_color].filter(Boolean).map((v,i)=><span key={i}>{v}</span>)}</div><p>Ngày sinh: {date(h.birth_date)}</p><p>Ghi chú: {h.note||'Không có'}</p></article>)}</div></section>
    <section className="ois-panel"><h3>Ảnh ngựa</h3><HorsePhotoStrip orderId={String(d.id)}/></section>

@@ -19,6 +19,7 @@ import { parse } from '../../shared/utils/validation.util';
 import { orderSchema } from './orders.validation';
 import { cancelOrder } from './order-cancel';
 import { clearanceProblems } from '../clearance/clearance.gate';
+import { checkHorseLocation } from './horse-location';
 import { customsOf, updateCustoms } from './order-customs';
 
 type Row = Record<string, any>;
@@ -329,7 +330,7 @@ export class OrdersService {
     return dto;
   }
 
-  async submit(user: User,id: string) {
+  async submit(user: User,id: string,confirmHorseLocation=false) {
     try {return await this.db.transaction(async m=>{
       const order=await this.owned(m,user,id,true);
       if(!editable.includes(order.status))throw new ConflictException('Đơn không ở trạng thái được gửi.');
@@ -350,6 +351,8 @@ export class OrdersService {
       // F-13: chuyến quốc tế phải nộp đủ giấy tờ thông quan nhóm A trước khi gửi đơn.
       const clearance=await clearanceProblems(m,id,'submitted',new Date().toISOString().slice(0,10),true);
       if(clearance.length)throw new ConflictException({code:'CLEARANCE_REQUIRED',message:clearance.join(' ')});
+      const location=await checkHorseLocation(m,{ownerId:String(user.id),origin:{address:dto.originAddress,country:dto.originCountry},horses:dto.horses,saved:order.horse_location_check,confirmed:confirmHorseLocation});
+      if(location||order.horse_location_check)await m.query('UPDATE orders SET horse_location_check=? WHERE id=?',[location&&JSON.stringify(location),id]);
       const kept=new Set<string>();
       for(const [index,h] of dto.horses.entries()) {
         // IDs belong to this order only. Never accept another customer's horse ID.

@@ -1,3 +1,4 @@
+import { deliveryLabel } from './horse-location';
 import ValidatedField from '../../components/ValidatedField';
 import { localizeInvalid, clearValidation } from '../../lib/form-validation';
 import { DateInput } from '../../components/DateInput';
@@ -111,6 +112,7 @@ export default function HorseProfiles({profiles,types,ownerName,reload,onDirty,s
     <div className="customer-horse-grid hp-cards">{visible.map(p=><article key={p.id}>
       <div className="hp-card-top"><h3>{p.name}</h3><span className={'hp-badge '+(complete(p)?'complete':'missing')}>{complete(p)?'Đủ giấy tờ':'Cần bổ sung'}</span></div>
       <p className="hp-chip">Microchip · {p.microchip||'Chưa cập nhật'}</p>
+      {p.lastDelivery&&<p className="hp-chip">Nơi giao gần nhất · {deliveryLabel(p.lastDelivery)}</p>}
       <dl className="hp-specs">{[['Giống',p.breed],['Giới tính',p.sex],['Độ tuổi',age(p.birthDate)],['Màu lông',p.coatColor],['Cân nặng',p.weightKg==null?'':p.weightKg+' kg'],['Chiều cao',p.heightCm==null?'':p.heightCm+' cm']].map(([l,v])=><div key={l}><dt>{l}</dt><dd>{v||'Chưa cập nhật'}</dd></div>)}</dl>
       <div className="hp-card-docs"><div><b>Giấy tờ cơ bản</b><span>{coreTypes.filter(t=>fileFor(p,t.id)).length}/{coreTypes.length}</span></div>{coreTypes.map(t=>{const file=fileFor(p,t.id);return <button key={t.id} disabled={!file} onClick={()=>file&&void showFile('/customer/files/'+file.id,file.original_name)}><span>{file?<CheckCircleIcon/>:<FileTextIcon/>} {/hộ chiếu|passport/i.test(t.name)?'Hộ chiếu':/tiêm|vaccin/i.test(t.name)?'Sổ tiêm':'Xét nghiệm'}</span><small>{file?'Đã nộp ↗':'Còn thiếu'}</small></button>;})}</div>
       <div className="hp-card-footer hr-action-group"><Button icon={<EditIcon/>} onClick={()=>open(p)}>Sửa hồ sơ</Button><Button type="primary" onClick={()=>open(p,1)}>Giấy tờ</Button></div>

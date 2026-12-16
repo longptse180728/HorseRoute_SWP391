@@ -41,7 +41,18 @@ const name='wdp_flow1_test_'+require('crypto').randomBytes(8).toString('hex');
  assert.equal((await s.list(customer))[0].activeOrderId,String(a.id));
  await db.query("UPDATE orders SET status='IN_TRANSIT' WHERE id=?",[a.id]);assert.equal((await s.list(customer)).length,0);
  await db.query("UPDATE orders SET status='DELIVERED' WHERE id=?",[a.id]);assert.equal((await s.list(customer))[0].activeOrderId,null);
- await orders.submit(customer,b.id);
+ // Đơn trước giao tại Farm B, đơn này đón ở Farm A: khách phải xác nhận ngựa đang ở điểm đón.
+ assert.equal((await s.list(customer))[0].lastDelivery.address,'Farm B');
+ await assert.rejects(()=>orders.submit(customer,b.id),e=>e.getStatus()===409&&e.getResponse().code==='HORSE_LOCATION_UNCONFIRMED');
+ assert.equal((await orders.detail(customer,b.id)).horse_location_check,null);
+ await orders.submit(customer,b.id,true);
+ const check=(await orders.detail(customer,b.id)).horse_location_check;assert.equal(check.origin.address,'Farm A');assert.equal(check.horses[0].address,'Farm B');
+ // Gửi lại cùng điểm đón thì không hỏi nữa; đổi điểm đón thì hỏi lại; đón đúng nơi đã giao thì không cần xác nhận.
+ const {checkHorseLocation}=require('../src/features/orders/horse-location');
+ const ask=(address,saved=check)=>checkHorseLocation(db,{ownerId:'1',origin:{address,country:'VN'},horses:[{name:'Moon',passportNo:'FEI-TEST'}],saved,confirmed:false});
+ assert.equal((await ask('Farm A')).confirmedAt,check.confirmedAt);
+ await assert.rejects(()=>ask('Farm C'),e=>e.getStatus()===409);
+ assert.equal(await ask('farm b.'),null);
  await db.query("UPDATE orders SET status='CANCELLED' WHERE id=?",[b.id]);
  await db.query("UPDATE orders SET status='PENDING' WHERE id=?",[a.id]);const [n]=await db.query("SELECT COUNT(*) n FROM horses WHERE passport_no='FEI-TEST'");assert.equal(Number(n.n),2);
  const foreign=await orders.save(other,payload);await assert.rejects(()=>orders.submit(other,foreign.id),e=>e.getStatus()===400);
