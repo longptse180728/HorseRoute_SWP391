@@ -109,4 +109,11 @@
 }
 
 /* Nút chính và nút nguy hiểm của bộ giao diện mới (hộp thoại nằm trong trang chuyên viên): giữ chữ trắng, không bị .sp .hr-btn đổi thành chữ tối. */
-.sp .hr-button--primary:not(:disabled),.sp .hr-button--danger:not(:disabled){color:var(--hr-on-brand,#fff)}
+.sp .hr-button--primary:not(:disabled){color:var(--hr-on-brand,#fff)}
+.sp .hr-dialog .hr-button--danger{background:#a33b34;border-color:#a33b34;color:#fff}
+
+/* Màn hẹp: thanh bên lên đầu trang, nội dung chiếm hết bề ngang. */
+@media(max-width:900px) {
+  .sp { display: block; }
+  .sp .sp-tabs, .sp .sp-horse-tabs { max-width: 100%; overflow-x: auto; }
+}

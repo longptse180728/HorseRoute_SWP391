@@ -56,7 +56,7 @@ function DriverArea({ account, logout, data: all }: WorkspaceProps & { data: Dri
   return (
     <DriverShell
       account={account} logout={logout} view={view} onNavigate={go} crewRole={CrewRole.DRIVER}
-      heading={heading} search={search} onSearch={setSearch} activeTripId={data.active?.id ?? null}
+      heading={heading} search={search} onSearch={setSearch} activeTripId={data.active?.id ?? null} historyTripIds={data.history.map(trip => String(trip.id))}
       searchPlaceholder={view === 'history' && !tripId ? 'Tìm mã đơn, khách hàng, tuyến…' : undefined}
     >
       <DriverWorkspace data={data} userId={String(account.id)} view={view} historyTripId={tripId} search={search} onNavigate={go} />

@@ -63,6 +63,12 @@ function parseSubmittedSchedule(raw: unknown): SubmittedSchedule | null {
   return { desiredDepartureDate: record.desiredDepartureDate, hasBooking: true, pickupTime: normalized };
 }
 
+/** Kèm nội dung quản lý viết để khách biết ngay cần làm gì; cột thông báo chỉ chứa 500 ký tự. */
+export const reviewNotice=(code:string,label:string,reason?:string|null)=>{
+  const note=reason?.trim().replace(/\s+/g,' ');
+  return `Đơn ${code} ${label}${note?': '+(note.length>300?note.slice(0,299)+'…':note):'. Mở chi tiết để xem.'}`;
+};
+
 export class OrdersService {
   constructor(
     private readonly db: DataSource,
@@ -428,7 +434,7 @@ export class OrdersService {
       }
       await this.repository.recordReview(m, [dto.decision,dto.reason?.trim()||null,user.id,id]);
       const label={APPROVED:'đã được duyệt',REJECTED:'bị từ chối',NEED_INFO:'cần bổ sung thông tin'}[dto.decision];
-      await this.notify(m,order.customer_id,id,'ORDER_REVIEWED',`Đơn ${order.order_code} ${label}. Mở chi tiết để xem phản hồi.`);
+      await this.notify(m,order.customer_id,id,'ORDER_REVIEWED',reviewNotice(order.order_code,label,dto.reason));
       await this.audit(m,user,id,'REVIEW',{status:order.status},{status:dto.decision,coordinatorId:dto.coordinatorId},dto.reason);
       return {id,status:dto.decision};
     });

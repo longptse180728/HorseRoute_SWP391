@@ -10,7 +10,7 @@
 .notification-center__item.is-unread{padding-left:11px!important}
 .notification-center__item .hr-list-item-meta{display:none}
 .notification-center__row{display:flex;align-items:flex-start;gap:12px;width:100%;min-width:0}
-.notification-center__item.is-unread .notification-center__row{cursor:pointer}
+.notification-center__row[role=button]{cursor:pointer}
 .notification-center__dot{flex:0 0 8px;width:8px;height:8px;margin-top:7px;border-radius:50%;background:transparent}
 .notification-center__item.is-unread .notification-center__dot{background:var(--nc-accent,#b09050)}
 .notification-center__body{flex:1;min-width:0}
@@ -22,3 +22,4 @@
 
 .notification-center.is-compact .hr-card-body{padding:16px 18px}
 .notification-center.is-compact .notification-center__toolbar{padding-top:0}
+@media(max-width:560px){.notification-center__toolbar{flex-wrap:wrap}.notification-center__toolbar .notification-center__mark-all{white-space:nowrap}}

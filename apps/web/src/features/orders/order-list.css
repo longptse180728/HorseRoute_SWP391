@@ -1,4 +1,4 @@
-.flow-orders .flow-list{display:flex;flex-direction:column;position:sticky;top:20px;max-height:min(740px,calc(100dvh - 40px));overflow:hidden;padding:20px}
+.flow-orders:not(.customer-order-detail) .flow-list{display:flex;flex-direction:column;position:sticky;top:20px;max-height:min(740px,calc(100dvh - 40px));overflow:hidden;padding:20px}
 .flow-orders .flow-list>.header,.flow-orders .flow-list>.flow-list-caption,.flow-orders .order-list-filters,.flow-orders .flow-list>.pagination{flex-shrink:0}
 .flow-orders .flow-list .flow-list-caption{margin:8px 0 14px;padding-bottom:12px}
 .flow-orders .order-list-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:end;border-bottom:1px solid var(--flow-line);padding-bottom:14px}

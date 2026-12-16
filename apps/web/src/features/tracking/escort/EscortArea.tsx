@@ -40,7 +40,7 @@ export default function EscortArea({ account, logout, data: all }: { account: IU
   return (
     <DriverShell
       account={account} logout={logout} view={view} onNavigate={go} crewRole={CrewRole.ESCORT} nav={ESCORT_NAV}
-      heading={heading} search={search} onSearch={setSearch} activeTripId={data.active?.id ?? null}
+      heading={heading} search={search} onSearch={setSearch} activeTripId={data.active?.id ?? null} historyTripIds={data.history.map(trip => String(trip.id))}
       searchPlaceholder={view === 'history' && !tripId ? 'Tìm mã đơn, khách hàng, tuyến…' : undefined}
       onHorseReportViewed={setViewed} showDescription
       topbarAction={(

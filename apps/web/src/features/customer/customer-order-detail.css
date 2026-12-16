@@ -6,3 +6,10 @@
 @media(max-width:1000px){.cod-layout{grid-template-columns:1fr}}@media(max-width:650px){.cod-itinerary{grid-template-columns:1fr}.cod-itinerary>footer{margin-top:16px}.cod-detail .co-documents tr{grid-template-columns:minmax(0,1fr) auto}.cod-detail .co-documents .cod-missing-list{grid-column:1/-1;grid-row:auto;margin-left:0}.cod-horse-info{padding-left:0!important}.cod-horse-info:before{display:none}}
 .customer .cod-detail .customer-table table{min-width:0;width:100%;border:0}.customer .cod-detail .customer-table{border:0;border-radius:0}.customer .cod-detail .customer-table tbody,.customer .cod-detail .customer-table tr{width:100%;min-width:0;box-sizing:border-box}.customer .cod-detail .customer-table td{min-width:0;white-space:normal}.cod-horse-info small{overflow-wrap:anywhere}.cod-detail .co-documents>p{margin-bottom:12px}
 .cq-detail{margin:10px 0 14px;font-size:13px}.cq-detail summary{cursor:pointer;font-weight:600}.cq-detail p{display:flex;justify-content:space-between;gap:12px;margin:10px 0 6px}.cq-detail ul{margin:0;padding-left:18px;display:grid;gap:4px;max-height:220px;overflow:auto}
+/* Thanh đầu trang dính ở trên: chừa chỗ để tiêu đề mục không bị che khi nhảy tới. */
+.cod-anchor,.co-documents{scroll-margin-top:calc(var(--customer-nav-height,92px) + 16px)}
+@media(max-width:1200px){.cod-anchor,.co-documents{scroll-margin-top:150px}}
+.cod-need-info-hint{display:block;margin-top:8px;font-size:13px}.cod-need-info-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cod-detail .hr-alert-warning.cod-need-info .cod-need-info-actions .hr-btn:not(.hr-btn-primary){background:#fff;border-color:#d8c48c;color:#173f49}
+.cod-horse-docs{font-size:13px;line-height:1.7;margin:0 0 12px}
+.customer .co-document-item .co-file{display:inline-flex;align-items:center;position:relative;min-height:40px;padding:8px 16px;border:1px solid #b9cdc9;border-radius:8px;background:#fff;color:#173f49;font-size:13px;font-weight:600;cursor:pointer}.co-file:focus-within{outline:2px solid #397c87;outline-offset:2px}

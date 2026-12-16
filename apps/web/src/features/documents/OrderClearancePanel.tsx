@@ -18,7 +18,7 @@ const UPLOADABLE = ['DRAFT', 'NEED_INFO', 'PENDING', 'APPROVED', 'PREPARING'];
 const REVIEWABLE = ['APPROVED', 'PREPARING'];
 
 /** F-13: giấy tờ thông quan nhóm A của đơn quốc tế. Đơn trong nước không hiện gì. */
-export default function OrderClearancePanel({ orderId, status, mode, onChanged }: { orderId: string; status: string; mode: Mode; onChanged?: () => void }) {
+export default function OrderClearancePanel({ orderId, status, mode, onChanged, onLoaded }: { orderId: string; status: string; mode: Mode; onChanged?: () => void; onLoaded?: (items: Item[]) => void }) {
   const { message } = useFeedback();
   const [arrival, setArrival] = useState<ArrivalEstimate | null>(null);
   const [items, setItems] = useState<Item[] | null>(null), [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -28,9 +28,9 @@ export default function OrderClearancePanel({ orderId, status, mode, onChanged }
   const [company, setCompany] = useState<{ item: Item; file: File }>(), [companyExpiry, setCompanyExpiry] = useState('');
   const report = (e: unknown) => void message.error(isAxiosError(e) ? String(e.response?.data?.message || 'Không thực hiện được thao tác.') : 'Không thực hiện được thao tác.');
   const load = useCallback(async () => {
-    try { const r = await api.get<{ international: boolean; arrival: ArrivalEstimate | null; items: Item[] }>(`/clearance/orders/${orderId}`); setItems(r.data.international ? r.data.items : []); setArrival(r.data.arrival); setError(''); }
+    try { const r = await api.get<{ international: boolean; arrival: ArrivalEstimate | null; items: Item[] }>(`/clearance/orders/${orderId}`); const next = r.data.international ? r.data.items : []; setItems(next); onLoaded?.(next); setArrival(r.data.arrival); setError(''); }
     catch { setError('Không tải được giấy tờ thông quan.'); } finally { setLoading(false); }
-  }, [orderId]);
+  }, [orderId, onLoaded]);
   useEffect(() => { void load(); }, [load]);
   if (items && !items.length) return null;
 
@@ -89,7 +89,7 @@ export default function OrderClearancePanel({ orderId, status, mode, onChanged }
     {error && <Alert type="error" showIcon title={error} />}
     <Spin spinning={loading || busy}><ul className="ocl-list">{customerItems.map(item => {
       const inputId = `ocl-file-${orderId}-${item.kind}`;
-      const canUpload = mode === 'customer' && UPLOADABLE.includes(status) && item.status !== 'VALID' && item.status !== 'SUBMITTED';
+      const canUpload = mode === 'customer' && UPLOADABLE.includes(status) && item.status !== 'VALID' && (item.status !== 'SUBMITTED' || status === 'NEED_INFO');
       const canReview = mode === 'specialist' && REVIEWABLE.includes(status) && item.status === 'SUBMITTED';
       const tooShort = item.status === 'VALID' && item.hasExpiry && !!arrival && !!item.expiryDate && item.expiryDate < arrival.minExpiryDate;
       return <li key={item.kind} className={'ocl-item is-' + item.status.toLowerCase()}>
@@ -101,7 +101,7 @@ export default function OrderClearancePanel({ orderId, status, mode, onChanged }
         <div className="ocl-actions">
           {item.attachmentId && <Button onClick={() => void view(item)} aria-label={'Xem ' + item.label}>Xem</Button>}
           {canUpload && <><input id={inputId} type="file" hidden accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e => { void upload(item, e.target.files?.[0]); e.target.value = ''; }} />
-            <Button type="primary" onClick={() => document.getElementById(inputId)?.click()} aria-label={(item.status === 'MISSING' ? 'Nộp ' : 'Nộp lại ') + item.label}>{item.status === 'MISSING' ? 'Nộp' : 'Nộp lại'}</Button></>}
+            <Button type="primary" onClick={() => document.getElementById(inputId)?.click()} aria-label={(item.status === 'MISSING' ? 'Nộp ' : item.status === 'SUBMITTED' ? 'Thay file ' : 'Nộp lại ') + item.label}>{item.status === 'MISSING' ? 'Nộp' : item.status === 'SUBMITTED' ? 'Thay file' : 'Nộp lại'}</Button></>}
           {canReview && <><Button type="primary" onClick={() => { setReview({ item, decision: 'VALID' }); setExpiry(''); }} aria-label={'Duyệt hợp lệ ' + item.label}>Hợp lệ</Button>
             <Button danger onClick={() => { setReview({ item, decision: 'INVALID' }); setReason(''); }} aria-label={'Trả về ' + item.label}>Trả về</Button></>}
         </div>
