@@ -24,12 +24,22 @@ const plan=require('./approved-plan.cjs'),name='wdp_flow4_test_'+require('crypto
  const escort=await one("SELECT id FROM trip_assignments WHERE trip_id=? AND role='ESCORT' ORDER BY id DESC LIMIT 1",[t1]);
  await q("UPDATE trip_assignments SET role='DRIVER' WHERE id=?",[escort.id]);await assert.rejects(()=>make(1),e=>status(409)(e)&&/phân công đủ/.test(e.message));await q("UPDATE trip_assignments SET role='ESCORT' WHERE id=?",[escort.id]);
 
+ // 1b. Kế hoạch đã duyệt nhưng hồ sơ chưa thẩm định xong thì chưa lập được báo giá.
+ for(const [state,text] of [['IN_REVIEW',/chưa duyệt xong hồ sơ/],['NEED_INFO',/chờ khách bổ sung/],['REJECTED',/bị từ chối thẩm định/]]){
+  await q('UPDATE specialist_assessments SET status=? WHERE order_id=1',[state]);await assert.rejects(()=>make(1),e=>status(409)(e)&&text.test(e.message));
+  const waiting=await s.basis(m,'1');assert.equal(waiting.ready,false);assert.match(waiting.reason,text);}
+ assert.equal((await s.queue(m)).find(o=>String(o.id)==='1').assessment_status,'REJECTED');
+ await q("UPDATE specialist_assessments SET status='APPROVED' WHERE order_id=1");
+
  // 2. Km, hạng xe, số ngày lấy từ kế hoạch; số gửi lên bị bỏ qua. Phí gợi ý tính cho cả hai xe.
  const basis=await s.basis(m,'1');assert.equal(basis.ready,true);assert.equal(basis.distanceKm,640);assert.deepEqual(basis.fleet,['LIGHT','MEDIUM']);assert.equal(basis.vehicleClass,'MEDIUM');assert.equal(basis.durationDays,2);assert.equal(basis.tollScanned,true);
  assert.equal(basis.tolls[0].amount,300*(config.tolls.vnExpresswayPerKm.light+config.tolls.vnExpresswayPerKm.medium));
  const {tolls:_t,...noToll}=input;await assert.rejects(()=>make(1,{...body,input:noToll}),status(400));
  const first=await make(1),saved=(await s.quotes(m,'1')).quotes[0];assert.equal(saved.input.distanceKm,640);assert.deepEqual(saved.input.fleet,['LIGHT','MEDIUM']);assert.equal(saved.items.filter(i=>i.code==='TRANSPORT').length,2);assert.equal(saved.items.find(i=>i.code==='TOLL').amount,1250000);
  assert.equal(Number(saved.items.reduce((sum,i)=>sum+i.amount,0)),Number(saved.subtotal));
+
+ // 2b. Hồ sơ bị mở lại sau khi lập dự toán thì không gửi được giá cho khách.
+ await q("UPDATE specialist_assessments SET status='IN_REVIEW' WHERE order_id=1");await assert.rejects(()=>s.review(m,first.id,{revision:1,decision:'APPROVED',note:''}),status(409));await q("UPDATE specialist_assessments SET status='APPROVED' WHERE order_id=1");
 
  // 3. Đổi tuyến sau khi lập dự toán thì không duyệt được giá cũ.
  await q("UPDATE trips SET route_plan=JSON_SET(route_plan,'$.selectedRoute.distanceM',700000) WHERE id=?",[t1]);await assert.rejects(()=>s.review(m,first.id,{revision:1,decision:'APPROVED',note:''}),status(409));
