@@ -1,6 +1,14 @@
 // SQL stays here; callers pass the transaction manager when holding row locks.
 type QueryExecutor = { query(sql: string, parameters?: any[]): Promise<any> };
 export class OrdersRepository {
+  /** Xóa giấy thông quan của đơn nháp cùng bản ghi file; trả về khóa lưu trữ để dọn file sau khi commit. */
+  async deleteClearance(db:QueryExecutor,orderId:string):Promise<string[]>{
+    const files:{id:string;storage_path:string}[]=await db.query('SELECT a.id,a.storage_path FROM order_clearance_versions v JOIN order_clearance_documents d ON d.id=v.clearance_document_id JOIN attachments a ON a.id=v.attachment_id WHERE d.order_id=? FOR UPDATE',[orderId]);
+    await db.query('DELETE v FROM order_clearance_versions v JOIN order_clearance_documents d ON d.id=v.clearance_document_id WHERE d.order_id=?',[orderId]);
+    await db.query('DELETE FROM order_clearance_documents WHERE order_id=?',[orderId]);
+    if(files.length)await db.query('DELETE FROM attachments WHERE id IN (?)',[files.map(f=>f.id)]);
+    return files.map(f=>f.storage_path);
+  }
   deleteDraft(db:QueryExecutor,parameters:any[]){
     return db.query("DELETE FROM orders WHERE id=? AND customer_id=? AND status='DRAFT'",parameters);
   }
