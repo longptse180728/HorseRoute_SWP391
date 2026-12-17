@@ -167,24 +167,26 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     assert.ok(booking && Number(booking.distanceKm) > 0, 'giữ quãng đường và thông tin đặt chuyến sau khi sửa');
   });
 
-  await phase('Quản lý tiếp nhận đơn và giao điều phối viên', async () => {
+  await phase('Quản lý tiếp nhận đơn, giao điều phối viên và thẩm định viên', async () => {
     await login('manager@e2e.test');
     await page.getByRole('button', { name: new RegExp(await orderCode()) }).first().click();
     await page.getByRole('button', { name: /Tiếp nhận phân công/ }).click();
+    const accept = page.getByRole('button', { name: 'Tiếp nhận đơn', exact: true });
     await page.locator('.hr-select').filter({ hasText: /điều phối/i }).last().click();
     await page.locator('.hr-select-item-option').filter({ hasText: 'Điều Phối E2E' }).click();
-    await page.getByRole('button', { name: 'Tiếp nhận đơn', exact: true }).click();
+    assert.equal(await accept.isDisabled(), true, 'chưa chọn thẩm định viên thì chưa tiếp nhận được');
+    await page.locator('.hr-select').filter({ hasText: /thẩm định/i }).last().click();
+    await page.locator('.hr-select-item-option').filter({ hasText: 'Chuyên Viên E2E' }).click();
+    await accept.click();
     await toast('Đã tiếp nhận đơn').waitFor();
     assert.equal(await orderStatus(), 'APPROVED');
     const [{ n }] = await db.query('SELECT COUNT(*) n FROM documents d JOIN horses h ON h.id=d.horse_id WHERE h.order_id=?', [orderId]);
     assert.equal(Number(n), 3, 'tạo đủ 3 giấy tờ cho ngựa');
   });
 
-  await phase('Chuyên viên nhận hồ sơ, duyệt từng giấy tờ và kết luận', async () => {
+  await phase('Chuyên viên mở hồ sơ được giao, duyệt từng giấy tờ và kết luận', async () => {
     await login('specialist@e2e.test');
     await page.getByRole('button', { name: new RegExp(await orderCode()) }).first().click();
-    await page.getByRole('button', { name: 'Tiếp nhận hồ sơ', exact: true }).click();
-    await toast('Đã tiếp nhận hồ sơ').waitFor();
     const pendingInvalid = page.getByRole('button', { name: 'Không hợp lệ', exact: true });
     for (let i = 0; i < 3; i++) {
       await pendingInvalid.first().locator('xpath=following-sibling::button[1]').click();
@@ -274,6 +276,14 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     await page.getByRole('button', { name: 'Mở kế hoạch' }).click();
     await page.getByRole('button', { name: /Duyệt kế hoạch$/ }).click();
     await until('duyệt kế hoạch', async () => await planStatus() === 'APPROVED');
+    // Kế hoạch đã duyệt nhưng hồ sơ bị mở lại thẩm định: vẫn chưa lập được báo giá.
+    await db.query("UPDATE specialist_assessments SET status='IN_REVIEW' WHERE order_id=?", [orderId]);
+    await page.goto(`${base}/dashboard?view=orders`);
+    await page.getByRole('button', { name: /Duyệt giá vận chuyển/ }).click();
+    await page.getByRole('button', { name: new RegExp(`${await orderCode()}.*Chờ thẩm định hồ sơ`) }).first().click();
+    await page.getByText('Thẩm định viên chưa duyệt xong hồ sơ ngựa.').waitFor();
+    assert.equal(await page.getByRole('button', { name: '+ Lập dự toán' }).count(), 0);
+    await db.query("UPDATE specialist_assessments SET status='APPROVED' WHERE order_id=?", [orderId]);
   });
 
   await phase('Quản lý lập dự toán theo bảng giá và duyệt giá gửi khách', async () => {

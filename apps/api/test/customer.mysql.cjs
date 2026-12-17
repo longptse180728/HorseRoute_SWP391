@@ -11,7 +11,7 @@ const name='wdp_flow1_test_'+require('crypto').randomBytes(8).toString('hex');
  admin=await mysql.createConnection(options);assert.match(name,/^wdp_flow1_test_[0-9a-f]{16}$/);await admin.query('CREATE DATABASE `'+name+'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');created=true;
  db=new DataSource({type:'mysql',host:options.host,port:options.port,username:options.user,password:options.password,ssl:options.ssl,database:name,timezone:'Z',supportBigNumbers:true,bigNumberStrings:true});await db.initialize();await require('./load-schema.cjs')(db);
  const q=db.createQueryRunner();await q.connect();try{await new OrderDrafts1800000001000().up(q);await new CustomerProfiles1800000009000().up(q);}finally{await q.release();}
- await db.query("INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES(1,'c@test.local','!','Customer','CUSTOMER','ACTIVE'),(2,'c2@test.local','!','Other','CUSTOMER','ACTIVE'),(3,'m@test.local','!','Manager','MANAGER','ACTIVE'),(4,'co@test.local','!','Coordinator','COORDINATOR','ACTIVE')");
+ await db.query("INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES(1,'c@test.local','!','Customer','CUSTOMER','ACTIVE'),(2,'c2@test.local','!','Other','CUSTOMER','ACTIVE'),(3,'m@test.local','!','Manager','MANAGER','ACTIVE'),(4,'co@test.local','!','Coordinator','COORDINATOR','ACTIVE'),(5,'sp@test.local','!','Specialist','SPECIALIST','ACTIVE')");
  await db.query("INSERT INTO authorities(id,name,authority_type,country) VALUES(1,'Test','QUARANTINE','VN')");
  await db.query("INSERT INTO document_types(id,name,has_expiry) VALUES(1,'Hộ chiếu ngựa',0),(2,'Giấy chứng nhận tiêm phòng cúm ngựa',1),(3,'Kết quả xét nghiệm EIA (Coggins)',1)");
  await db.query("INSERT INTO document_types(id,name,has_expiry) VALUES(99,'Retired document',0)");
@@ -58,7 +58,7 @@ const name='wdp_flow1_test_'+require('crypto').randomBytes(8).toString('hex');
  const foreign=await orders.save(other,payload);await assert.rejects(()=>orders.submit(other,foreign.id),e=>e.getStatus()===400);
  await db.query('DELETE FROM customer_profile_files WHERE id=?',[photo.insertId]);
  const noTerms=await orders.save(customer,{...payload,booking:{...booking,termsAccepted:false}});await assert.rejects(()=>orders.submit(customer,noTerms.id),e=>e.getStatus()===400);
- await orders.review(manager,a.id,{decision:'APPROVED',coordinatorId:'4'});
+ await orders.review(manager,a.id,{decision:'APPROVED',coordinatorId:'4',specialistId:'5'});
  assert.equal((await db.query('SELECT d.id FROM documents d JOIN horses h ON h.id=d.horse_id WHERE h.order_id=?',[a.id])).length,3);
  const docs=await db.query('SELECT d.status,v.attachment_id FROM documents d JOIN horses h ON h.id=d.horse_id JOIN document_versions v ON v.document_id=d.id WHERE h.order_id=?',[a.id]);assert.equal(docs.length,1);assert.equal(docs[0].status,'SUBMITTED');
  const documentService=new (require('../src/features/documents/documents.service').DocumentsService)(db);

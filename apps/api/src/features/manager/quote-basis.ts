@@ -5,7 +5,23 @@ import { estimateDurationDays, type VehicleClass } from '@my-project/shared';
 export type QuoteBasis = { tripId: string; distanceKm: number; fleet: VehicleClass[]; vehicleClass: VehicleClass; durationDays: number };
 const RANK: Record<VehicleClass, number> = { LIGHT: 0, MEDIUM: 1, HEAVY: 2 }, DAY_MS = 86_400_000;
 
-export async function quoteBasis(db: DataSource | EntityManager, orderId: string): Promise<{ basis: QuoteBasis } | { reason: string; tripId: string | null }> {
+type BasisResult = { basis: QuoteBasis } | { reason: string; tripId: string | null };
+
+/** Chỉ báo giá khi cả hai việc đã xong: kế hoạch được duyệt và hồ sơ ngựa được thẩm định viên duyệt. */
+export async function quoteBasis(db: DataSource | EntityManager, orderId: string): Promise<BasisResult> {
+  const plan = await planBasis(db, orderId), pending = await assessmentPending(db, orderId);
+  if (!pending) return plan;
+  return 'basis' in plan ? { tripId: null, reason: pending } : { ...plan, reason: `${plan.reason} ${pending}` };
+}
+async function assessmentPending(db: DataSource | EntityManager, orderId: string): Promise<string | null> {
+  const [assessment] = await db.query('SELECT status FROM specialist_assessments WHERE order_id=?', [orderId]);
+  if (assessment?.status === 'APPROVED') return null;
+  if (!assessment) return 'Hồ sơ ngựa chưa có thẩm định viên tiếp nhận.';
+  if (assessment.status === 'NEED_INFO') return 'Hồ sơ ngựa đang chờ khách bổ sung giấy tờ.';
+  if (assessment.status === 'REJECTED') return 'Hồ sơ ngựa đã bị từ chối thẩm định.';
+  return 'Thẩm định viên chưa duyệt xong hồ sơ ngựa.';
+}
+async function planBasis(db: DataSource | EntityManager, orderId: string): Promise<BasisResult> {
   const [trip] = await db.query(`SELECT CAST(id AS CHAR) id,plan_status status,planned_departure_at departure,planned_arrival_at arrival,
     JSON_EXTRACT(route_plan,'$.selectedRoute.distanceM') distanceM FROM trips WHERE order_id=? ORDER BY id DESC LIMIT 1`, [orderId]);
   if (!trip) return { tripId: null, reason: 'Điều phối viên chưa lập lộ trình cho đơn này.' };

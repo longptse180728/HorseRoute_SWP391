@@ -15,6 +15,7 @@ const vn = (isoLocal) => new Date(`${isoLocal}+07:00`);
 const customer = { id: '10', role: 'CUSTOMER' };
 const manager = { id: '20', role: 'MANAGER' };
 const coordinator = { id: '30', role: 'COORDINATOR' };
+const specialist = { id: '40', role: 'SPECIALIST' };
 const driver = { id: '40', role: 'DRIVER_ESCORT' };
 
 function validBooking(pickupTime = '08:00 – 10:00') {
@@ -132,7 +133,7 @@ function createOrderHarness({ status = 'DRAFT', payload = makeOrderPayload(), su
       }
       if (sql.startsWith('INSERT INTO documents')) return { affectedRows: 1 };
       if (sql.includes('FROM documents d JOIN horses h')) return [];
-      if (sql.includes("role='SPECIALIST'")) return [];
+      if (sql.includes("role='SPECIALIST'")) return [{ id: specialist.id }];
       if (sql.startsWith('UPDATE orders SET requirements_snapshot=?')) return { affectedRows: 1 };
       if (sql.startsWith('INSERT INTO trips')) { txState.trips.push({ orderId: params[0], coordinatorId: params[1] }); return { insertId: 901 }; }
       if (sql.startsWith('UPDATE orders SET status=?,manager_note=?')) { txState.order.status = params[0]; return { affectedRows: 1 }; }
@@ -328,7 +329,12 @@ test('Manager review approves valid PENDING order even after desired_departure_d
     payload: makeOrderPayload({ desiredDepartureDate: '2026-12-09', booking: validBooking('08:00 – 10:00') }),
     now: vn('2026-12-10T14:00:00.000'),
   });
-  const reviewed = await h.service.review(manager, '101', { decision: 'APPROVED', coordinatorId: coordinator.id });
+  // Phải chọn đủ điều phối viên và thẩm định viên mới tiếp nhận được đơn.
+  await assert.rejects(
+    () => h.service.review(manager, '101', { decision: 'APPROVED', coordinatorId: coordinator.id }),
+    (e) => e.getStatus() === 400 && Boolean(e.getResponse().fields.specialistId),
+  );
+  const reviewed = await h.service.review(manager, '101', { decision: 'APPROVED', coordinatorId: coordinator.id, specialistId: specialist.id });
   assert.equal(reviewed.status, 'APPROVED');
   assert.equal(h.state.trips.length, 1);
 });
