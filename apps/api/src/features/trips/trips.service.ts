@@ -364,7 +364,7 @@ export class TripsService {
         const response = error.getResponse();
         blockers.push({ code: 'PLAN_NOT_READY', message: typeof response === 'string' ? response : String(response.message || 'Kế hoạch chưa hợp lệ.') });
       }
-      blockers.push(...await complianceBlockers(repo, orderId, id));
+      blockers.push(...await complianceBlockers(repo, orderId));
       // Cọc không chặn canStart: quản lý vẫn chuyển được nếu nêu lý do ngoại lệ (A5). Giao diện dựa vào deposit để hỏi lý do.
       const money = await repo.depositStatus(orderId);
       const deposit = { required: money.deposit, paid: money.paid, satisfied: depositSatisfied(money) };
@@ -390,7 +390,7 @@ export class TripsService {
         throw new ConflictException('Chỉ chuyển chuyến khi kế hoạch APPROVED và đơn PREPARING.');
       }
       // F-01, F-02: giấy tờ chưa đủ thì không chuyển chuyến, không có lý do ngoại lệ.
-      const compliance = await complianceBlockers(repo, orderId, id);
+      const compliance = await complianceBlockers(repo, orderId);
       if (compliance.length) throw new ConflictException({ code: compliance[0].code, message: compliance.map(b => b.message).join(' ') });
       // A5: khách chưa đủ cọc thì không chuyển chuyến, trừ khi quản lý nêu lý do ngoại lệ (ghi audit).
       const money = await repo.depositStatus(orderId);

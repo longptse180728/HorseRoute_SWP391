@@ -317,19 +317,16 @@ export class TripsRepository {
       (SELECT COALESCE(SUM(r.amount),0) FROM order_receipts r WHERE r.order_id=?) paid`, [orderId, orderId]);
     return { deposit: row?.deposit === null || row?.deposit === undefined ? null : Number(row.deposit), paid: Number(row?.paid ?? 0) };
   }
-  /** F-01: kết luận thẩm định và số giấy tờ ngựa không còn hợp lệ tới ngày đến dự kiến của chuyến. */
-  async assessmentGate(orderId: string, tripId: string): Promise<{ status: string | null; badDocuments: number }> {
+  /** F-01: kết luận thẩm định và số giấy tờ ngựa chưa hợp lệ. */
+  async assessmentGate(orderId: string): Promise<{ status: string | null; badDocuments: number }> {
     const [row] = await this.db.query(`SELECT (SELECT a.status FROM specialist_assessments a WHERE a.order_id=?) status,
-      (SELECT COUNT(*) FROM documents d JOIN horses h ON h.id=d.horse_id JOIN document_types t ON t.id=d.document_type_id
-        WHERE h.order_id=? AND h.order_status<>'REMOVED' AND (d.status<>'VALID' OR (t.has_expiry=1 AND (d.expiry_date IS NULL
-          OR d.expiry_date < DATE(COALESCE((SELECT COALESCE(tr.planned_arrival_at,tr.planned_departure_at) FROM trips tr WHERE tr.id=?),UTC_TIMESTAMP())))))) badDocuments`,
-      [orderId, orderId, tripId]);
+      (SELECT COUNT(*) FROM documents d JOIN horses h ON h.id=d.horse_id
+        WHERE h.order_id=? AND h.order_status<>'REMOVED' AND d.status<>'VALID') badDocuments`, [orderId, orderId]);
     return { status: row?.status ?? null, badDocuments: Number(row?.badDocuments ?? 0) };
   }
-  /** F-02, F-13, F-15: giấy thông quan nhóm A và nhóm B chưa hợp lệ tới ngày đến dự kiến của chuyến. */
-  async clearanceProblems(orderId: string, tripId: string): Promise<string[]> {
-    const [row] = await this.db.query(`SELECT DATE_FORMAT(COALESCE(planned_arrival_at,planned_departure_at,UTC_TIMESTAMP()),'%Y-%m-%d') until FROM trips WHERE id=?`, [tripId]);
-    return clearanceProblems(this.db, orderId, 'valid', row?.until ?? new Date().toISOString().slice(0, 10), true, true);
+  /** F-02, F-13, F-15: giấy thông quan nhóm A và nhóm B chưa hợp lệ. */
+  async clearanceProblems(orderId: string): Promise<string[]> {
+    return clearanceProblems(this.db, orderId, 'valid', true, true);
   }
   /** B13: chuyến quốc tế và số tờ khai hải quan trong booking_details. */
   async customsStatus(orderId: string): Promise<{ international: boolean; customsCode: string; importPermit: string; border: string }> {

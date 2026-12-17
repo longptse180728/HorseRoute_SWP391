@@ -20,19 +20,6 @@ export class DocumentsRepository {
   lockOrder(db: QueryExecutor, parameters: any[] = []) {
     return db.query('SELECT o.*,(SELECT a.status FROM specialist_assessments a WHERE a.order_id=o.id) assessment_status,(SELECT a.specialist_id FROM specialist_assessments a WHERE a.order_id=o.id) assigned_specialist_id FROM orders o WHERE o.id=? FOR UPDATE', parameters);
   }
-  lockExpiredDocuments(db: QueryExecutor, parameters: any[] = []) {
-    return db.query("SELECT d.* FROM documents d JOIN horses h ON h.id=d.horse_id WHERE h.order_id=? AND d.status='VALID' AND d.expiry_date<UTC_DATE() FOR UPDATE", parameters);
-  }
-  async markExpired(db: QueryExecutor, parameters: any[] = []) {
-    const result=await db.query("UPDATE documents SET status='EXPIRED' WHERE id=?", parameters);
-    await this.changed(db,parameters[0]);return result;
-  }
-  findOrdersWithExpiredDocuments(db: QueryExecutor, parameters: any[] = []) {
-    return db.query("SELECT DISTINCT h.order_id FROM documents d JOIN horses h ON h.id=d.horse_id WHERE d.status='VALID' AND d.expiry_date<UTC_DATE()", parameters);
-  }
-  lockOrderId(db: QueryExecutor, parameters: any[] = []) {
-    return db.query('SELECT id FROM orders WHERE id=? FOR UPDATE', parameters);
-  }
   listOrders(db: QueryExecutor, parameters: any[] = [], ...parts: any[]) {
     return db.query(`SELECT o.id,o.order_code,o.status,o.origin_country,o.destination_country,u.full_name customer_name FROM orders o JOIN users u ON u.id=o.customer_id ${parts[0]} ORDER BY o.created_at ASC,o.id ASC LIMIT ? OFFSET ?`, parameters);
   }
@@ -40,7 +27,7 @@ export class DocumentsRepository {
     return db.query(`SELECT COUNT(*) total FROM orders o ${parts[0]}`, parameters);
   }
   findChecklist(db: QueryExecutor, parameters: any[] = []) {
-    return db.query(`SELECT d.*,h.name horse_name,t.name document_name,t.has_expiry,(SELECT CAST(v.id AS CHAR) FROM document_versions v WHERE v.document_id=d.id ORDER BY version_no DESC LIMIT 1) latest_version_id FROM documents d JOIN horses h ON h.id=d.horse_id JOIN document_types t ON t.id=d.document_type_id WHERE h.order_id=? ORDER BY h.id,d.id`, parameters);
+    return db.query(`SELECT d.*,h.name horse_name,t.name document_name,(SELECT CAST(v.id AS CHAR) FROM document_versions v WHERE v.document_id=d.id ORDER BY version_no DESC LIMIT 1) latest_version_id FROM documents d JOIN horses h ON h.id=d.horse_id JOIN document_types t ON t.id=d.document_type_id WHERE h.order_id=? ORDER BY h.id,d.id`, parameters);
   }
   findVersions(db: QueryExecutor, parameters: any[] = []) {
     return db.query('SELECT v.*,a.original_name,a.size_bytes FROM document_versions v JOIN documents d ON d.id=v.document_id JOIN horses h ON h.id=d.horse_id JOIN attachments a ON a.id=v.attachment_id WHERE h.order_id=? ORDER BY v.document_id,v.version_no DESC', parameters);
@@ -52,7 +39,7 @@ export class DocumentsRepository {
     return db.query("SELECT l.*,u.full_name actor_name FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_id WHERE (l.entity_type='DOCUMENT' AND l.entity_id IN (SELECT d.id FROM documents d JOIN horses h ON h.id=d.horse_id WHERE h.order_id=?)) OR (l.entity_type='DOSSIER' AND l.entity_id IN (SELECT s.id FROM dossiers s JOIN horses h ON h.id=s.horse_id WHERE h.order_id=?)) ORDER BY l.id DESC LIMIT 100", parameters);
   }
   lockDocument(db: QueryExecutor, parameters: any[] = []) {
-    return db.query('SELECT d.*,t.has_expiry,t.name document_name,h.name horse_name FROM documents d JOIN horses h ON h.id=d.horse_id JOIN document_types t ON t.id=d.document_type_id WHERE d.id=? AND h.order_id=? FOR UPDATE', parameters);
+    return db.query('SELECT d.*,t.name document_name,h.name horse_name FROM documents d JOIN horses h ON h.id=d.horse_id JOIN document_types t ON t.id=d.document_type_id WHERE d.id=? AND h.order_id=? FOR UPDATE', parameters);
   }
   findSubmittedDossier(db: QueryExecutor, parameters: any[] = []) {
     return db.query("SELECT id FROM dossiers WHERE horse_id=? AND status IN ('SUBMITTED','REVIEWING','APPROVED') LIMIT 1", parameters);
@@ -67,7 +54,7 @@ export class DocumentsRepository {
     return db.query('INSERT INTO document_versions(document_id,version_no,attachment_id,uploaded_by,uploaded_at) VALUES (?,?,?,?,UTC_TIMESTAMP())', parameters);
   }
   async markSubmitted(db: QueryExecutor, parameters: any[] = []) {
-    const result=await db.query("UPDATE documents SET status='SUBMITTED',expiry_date=NULL,invalid_reason=NULL,reviewed_by=NULL,reviewed_at=NULL WHERE id=?", parameters);
+    const result=await db.query("UPDATE documents SET status='SUBMITTED',invalid_reason=NULL,reviewed_by=NULL,reviewed_at=NULL WHERE id=?", parameters);
     await this.changed(db,parameters[0]);return result;
   }
   findSpecialists(db: QueryExecutor, parameters: any[] = []) {
@@ -88,8 +75,8 @@ export class DocumentsRepository {
     return db.query('SELECT id FROM document_versions WHERE document_id=? ORDER BY version_no DESC LIMIT 1', parameters);
   }
   async recordReview(db: QueryExecutor, parameters: any[] = []) {
-    const result=await db.query('UPDATE documents SET status=?,expiry_date=?,invalid_reason=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP() WHERE id=?', parameters);
-    await this.changed(db,parameters[4]);return result;
+    const result=await db.query('UPDATE documents SET status=?,invalid_reason=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP() WHERE id=?', parameters);
+    await this.changed(db,parameters[3]);return result;
   }
   lockDossier(db: QueryExecutor, parameters: any[] = []) {
     return db.query('SELECT s.* FROM dossiers s JOIN horses h ON h.id=s.horse_id WHERE s.id=? AND h.order_id=? FOR UPDATE', parameters);

@@ -9,8 +9,8 @@ import DocumentPreview, { FilePreview } from '../documents/DocumentPreview';
 type Doc={id:string;horse_id:string;horse_name:string;document_name:string;status:string;invalid_reason:string|null};
 type Version={document_id:string;version_no:number;attachment_id:string;original_name:string};
 type Detail={documents:Doc[];versions:Version[];dossiers:{horse_id:string;status:string}[]};
-const labels:Record<string,string>={NOT_SUBMITTED:'Chưa nộp',INVALID:'Cần bổ sung',EXPIRED:'Hết hạn',SUBMITTED:'Chờ thẩm định',VALID:'Đã duyệt'};
-const needsFile=(d:Doc)=>['NOT_SUBMITTED','INVALID','EXPIRED'].includes(d.status);
+const labels:Record<string,string>={NOT_SUBMITTED:'Chưa nộp',INVALID:'Cần bổ sung',SUBMITTED:'Chờ thẩm định',VALID:'Đã duyệt'};
+const needsFile=(d:Doc)=>['NOT_SUBMITTED','INVALID'].includes(d.status);
 export default function CustomerOrderDocuments({orderId,status,initialHorseId,initialDocumentId,onPendingChange,onSaved,horseDetails}:{horseDetails?:OrderDetail['horses'];orderId:string;status:string;initialHorseId?:string;initialDocumentId?:string;onPendingChange:(pending:boolean)=>void;onSaved:()=>void}) {
   const {message,modal}=useFeedback();
   const [detail,setDetail]=useState<Detail>(),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);

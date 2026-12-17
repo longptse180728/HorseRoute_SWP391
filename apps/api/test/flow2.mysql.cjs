@@ -5,6 +5,7 @@ require('ts-node').register({project:require('path').resolve(__dirname,'../tscon
 const fs=require('fs');const path=require('path');const assert=require('node:assert/strict');
 const mysql=require('mysql2/promise');const {DataSource}=require('typeorm');
 const {DocumentsService}=require('../src/features/documents/documents.service');
+const {documentReviewSchema}=require('../src/features/documents/documents.validation');
 const {SystemAudit1800000002000}=require('../src/database/migrations/1800000002000-SystemAudit');
 const {OrdersService}=require('../src/features/orders/orders.service');
 const {horseDocumentNames}=require('../src/features/documents/required-horse-documents');
@@ -36,6 +37,14 @@ async function main(){
  const booking={sender:{name:'Người gửi',phone:'0901234567',address:'Trại ngựa',city:'Hà Nội',ward:'Ba Đình',identityNumber:'012345678901',country:'VN'},recipient:{name:'Người nhận',phone:'0907654321',address:'Singapore',city:'Singapore',ward:'',identityNumber:'S1234567A',country:'SG'},pickupTime:'08:00 – 10:00',vehicleClass:'LIGHT',vehicleCapacity:2,distanceKm:100,durationDays:2,insurance:'NONE',feed:'STANDARD',extraStall:false,water:'EVERY_2_HOURS',waterRounds:2,border:'',documentLanguage:'',customsCode:'',importPermit:'',paymentMethod:'BANK',termsAccepted:true};
  let payload={originAddress:'Trại ngựa',originCountry:'VN',destinationAddress:'Singapore',destinationCountry:'SG',desiredDepartureDate:future,specialRequirements:'Chăm sóc riêng',booking,horses:[{name:'Ngựa Một',passportNo:'TEST-ONE',breed:'Arabian',birthDate:'2020-01-01'}]};
  await service.save(customer,payload,id);
+ // Đơn quốc tế phải nộp đủ giấy thông quan nhóm A mới gửi được (luồng nộp và duyệt giấy kiểm ở order-customs.mysql.cjs).
+ const submitClearance=orderId=>db.query("INSERT INTO order_clearance_documents(order_id,kind) VALUES (?,'IMPORT_PERMIT'),(?,'TRADE_CONTRACT'),(?,'PARTY_IDENTITY')",[orderId,orderId,orderId]);
+ await check('international order cannot be submitted without clearance papers',async()=>{await assert.rejects(()=>service.submit(customer,id),e=>e.getResponse().code==='CLEARANCE_REQUIRED');assert.equal((await service.detail(customer,id)).status,'DRAFT');});
+ await submitClearance(id);
+ // Lần gửi đầu, mỗi ngựa phải có ít nhất một ảnh trong Hồ sơ ngựa.
+ const addHorsePhoto=async(ownerId,horse)=>{const profile=await db.query('INSERT INTO customer_horse_profiles(owner_id,name,passport_no,payload) VALUES (?,?,?,?)',[ownerId,horse.name,horse.passportNo,JSON.stringify(horse)]);await db.query("INSERT INTO customer_profile_files(profile_id,kind,slot,original_name,file_type,size_bytes,storage_path) VALUES (?,'PHOTO','other','ngua.png','PNG',1,'test/ngua.png')",[profile.insertId]);};
+ await check('first submit requires a horse photo',async()=>{await assert.rejects(()=>service.submit(customer,id),e=>/chưa có ảnh/.test(e.getResponse().fields?.['horses.0.name']));});
+ await addHorsePhoto('1',payload.horses[0]);
  await check('concurrent submit commits once and notifies once',async()=>{const results=await Promise.allSettled([service.submit(customer,id),service.submit(customer,id)]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);const [n]=await db.query("SELECT COUNT(*) n FROM notifications WHERE event_type='ORDER_SUBMITTED'");assert.equal(Number(n.n),1);});
  const horseId=(await service.detail(customer,id)).horses[0].id;
  await check('Manager requires reason for NEED_INFO',async()=>{await assert.rejects(()=>service.review(manager,id,{decision:'NEED_INFO',reason:' '}),e=>e.getStatus()===400);});
@@ -55,17 +64,17 @@ async function main(){
   const [row]=await db.query('SELECT requirements_snapshot AS snapshot FROM orders WHERE id=?',[id]);
   const snapshot=typeof row.snapshot==='string'?JSON.parse(row.snapshot):row.snapshot;
   assert.equal(snapshot.version,2);assert.equal(snapshot.ruleIds,undefined,'snapshot không còn ruleIds');assert.equal(snapshot.horses.length,1);
-  assert.deepEqual(snapshot.horses[0].documents,[{documentTypeId:'1',hasExpiry:false},{documentTypeId:'2',hasExpiry:true},{documentTypeId:'3',hasExpiry:true}]);
+  assert.deepEqual(snapshot.horses[0].documents,[{documentTypeId:'1'},{documentTypeId:'2'},{documentTypeId:'3'}]);
   assert.deepEqual(snapshot.horses[0].authorityIds,[]);
   await db.query('UPDATE document_types SET has_expiry=0 WHERE id=2');
   const [after]=await db.query('SELECT requirements_snapshot AS snapshot FROM orders WHERE id=?',[id]);
   assert.deepEqual(after.snapshot,row.snapshot);await db.query('UPDATE document_types SET has_expiry=1 WHERE id=2');
  });
  await check('approved order cannot be edited or reviewed again',async()=>{await assert.rejects(()=>service.save(customer,payload,id),e=>e.getStatus()===409);await assert.rejects(()=>service.review(manager,id,{decision:'APPROVED',coordinatorId:'4'}),e=>e.getStatus()===409);});
- const otherId=(await service.save(other,{...payload,horses:[{name:'Ngựa Hai',passportNo:'TEST-TWO'}]})).id;await service.submit(other,otherId);
+ const otherId=(await service.save(other,{...payload,horses:[{name:'Ngựa Hai',passportNo:'TEST-TWO'}]})).id;await submitClearance(otherId);await addHorsePhoto('2',{name:'Ngựa Hai',passportNo:'TEST-TWO'});await service.submit(other,otherId);
  await check('rejection records reason and creates no trip',async()=>{await service.review(manager,otherId,{decision:'REJECTED',reason:'Không phục vụ tuyến này'});const detail=await service.detail(other,otherId);assert.equal(detail.status,'REJECTED');assert.equal(detail.manager_note,'Không phục vụ tuyến này');const [n]=await db.query('SELECT COUNT(*) n FROM trips WHERE order_id=?',[otherId]);assert.equal(Number(n.n),0);});
  await check('list is scoped and filterable',async()=>{const list=await service.list(customer,{page:1,limit:10,status:'APPROVED'});assert.equal(list.total,1);assert.equal(String(list.items[0].id),id);assert.equal((await service.list(other,{page:1,limit:10,status:'APPROVED'})).total,0);});
- const collision=(await service.save(other,payload)).id;
+ const collision=(await service.save(other,payload)).id;await submitClearance(collision);
  await check('duplicate passport returns field error and preserves saved draft',async()=>{await assert.rejects(()=>service.submit(other,collision),e=>e.getStatus()===400);assert.equal((await service.detail(other,collision)).status,'DRAFT');});
  await db.query("INSERT INTO users(id,email,password_hash,full_name,role,account_status) VALUES (5,'specialist@example.com','!','Chuyên viên','SPECIALIST','ACTIVE')");
  const docs=new DocumentsService(db),specialist={id:'5',role:'SPECIALIST'};
@@ -77,28 +86,27 @@ async function main(){
  await check('concurrent uploads of the same document: exactly one succeeds, the other is rejected',async()=>{const results=await Promise.allSettled([docs.upload(customer,id,first,pdf),docs.upload(customer,id,first,pdf)]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.ok(results.find(r=>r.status==='rejected').reason.getStatus()===409);detail=await docs.detail(customer,id);assert.deepEqual(detail.versions.filter(v=>String(v.document_id)===first).map(v=>v.version_no),[1]);});
  await check('cross-owner file access denied; owner can retrieve original bytes',async()=>{const file=detail.versions[0].attachment_id;await assert.rejects(()=>docs.download(other,id,file),e=>e.getStatus()===404);assert.deepEqual((await docs.download(customer,id,file)).buffer,pdf.buffer);});
  await check('stale version review rejected',async()=>{const old=detail.versions.find(v=>v.version_no===1);
-  // Tạo phiên bản 2: chỉ giấy tờ INVALID/EXPIRED/chưa nộp mới được gửi lại.
+  // Tạo phiên bản 2: chỉ giấy tờ INVALID/chưa nộp mới được gửi lại.
   await docs.review(specialist,id,first,{status:'INVALID',versionId:String(old.id),reason:'Ảnh mờ, nộp lại'});await docs.upload(customer,id,first,pdf);detail=await docs.detail(customer,id);
   assert.deepEqual(detail.versions.filter(v=>String(v.document_id)===first).map(v=>v.version_no),[2,1]);
   await assert.rejects(()=>docs.review(specialist,id,first,{status:'VALID',versionId:String(old.id)}),e=>e.getStatus()===409);});
  await docs.review(specialist,id,first,{status:'VALID',versionId:String(detail.documents[0].latest_version_id)});
  await docs.upload(customer,id,second,pdf);detail=await docs.detail(customer,id);
- await check('expiry is mandatory and INVALID requires reason',async()=>{const versionId=String(detail.documents[1].latest_version_id);await assert.rejects(()=>docs.review(specialist,id,second,{status:'VALID',versionId}),e=>e.getStatus()===400);await assert.rejects(()=>docs.review(specialist,id,second,{status:'INVALID',versionId,reason:' '}),e=>e.getStatus()===400);});
+ await check('INVALID requires reason and VALID takes no expiry date',async()=>{const versionId=String(detail.documents[1].latest_version_id);await assert.rejects(()=>docs.review(specialist,id,second,{status:'INVALID',versionId,reason:' '}),e=>e.getStatus()===400);assert.equal(documentReviewSchema.safeParse({status:'VALID',versionId,expiryDate:future}).success,false);assert.equal(documentReviewSchema.safeParse({status:'VALID',versionId}).success,true);});
  const now=new Date().toISOString().slice(0,10);
  await check('submission blocked until complete valid checklist',async()=>{await assert.rejects(()=>docs.updateDossier(specialist,id,dossier,{status:'SUBMITTED',date:now,receiptCode:'R1'}),e=>e.getStatus()===409);});
- await docs.review(specialist,id,second,{status:'VALID',versionId:String(detail.documents[1].latest_version_id),expiryDate:future});
+ await docs.review(specialist,id,second,{status:'VALID',versionId:String(detail.documents[1].latest_version_id)});
  await docs.upload(customer,id,third,pdf);detail=await docs.detail(customer,id);
  await check('third required document must also be valid before submission',async()=>{await assert.rejects(()=>docs.updateDossier(specialist,id,dossier,{status:'SUBMITTED',date:now,receiptCode:'R1'}),e=>e.getStatus()===409);});
- await docs.review(specialist,id,third,{status:'VALID',versionId:String(detail.documents[2].latest_version_id),expiryDate:future});
+ await docs.review(specialist,id,third,{status:'VALID',versionId:String(detail.documents[2].latest_version_id)});
  await check('supplement request sends specific notification and audit',async()=>{await docs.request(specialist,id,second,'Bổ sung trang cuối');const [row]=await db.query("SELECT COUNT(*) n FROM audit_logs WHERE action='REQUEST_SUPPLEMENT'");assert.equal(Number(row.n),1);});
  // Yêu cầu bổ sung đặt giấy tờ về INVALID: khách gửi lại, chuyên viên duyệt lại trước khi nộp hồ sơ.
  await docs.upload(customer,id,second,pdf);detail=await docs.detail(customer,id);
- await docs.review(specialist,id,second,{status:'VALID',versionId:String(detail.documents[1].latest_version_id),expiryDate:future});
+ await docs.review(specialist,id,second,{status:'VALID',versionId:String(detail.documents[1].latest_version_id)});
  await docs.updateDossier(specialist,id,dossier,{status:'SUBMITTED',date:now,receiptCode:'R1'});
  await check('submitted dossier locks document replacement',async()=>{await assert.rejects(()=>docs.upload(customer,id,first,pdf),e=>e.getStatus()===409);});
  await check('NEED_INFO unlocks replacement and requires revalidation',async()=>{await docs.updateDossier(specialist,id,dossier,{status:'NEED_INFO',date:now,reason:'Nộp bản rõ hơn'});detail=await docs.detail(customer,id);await docs.review(specialist,id,first,{status:'INVALID',versionId:String(detail.documents[0].latest_version_id),reason:'Nộp bản rõ hơn'});await docs.upload(customer,id,first,pdf);await assert.rejects(()=>docs.updateDossier(specialist,id,dossier,{status:'SUBMITTED',date:now,receiptCode:'R2'}),e=>e.getStatus()===409);detail=await docs.detail(customer,id);await docs.review(specialist,id,first,{status:'VALID',versionId:String(detail.documents[0].latest_version_id)});});
- await check('expiry job records system audit and blocks submission',async()=>{await db.query("UPDATE documents SET expiry_date='2020-01-01' WHERE id=?",[second]);await docs.expireAll();detail=await docs.detail(customer,id);assert.equal(detail.documents[1].status,'EXPIRED');await assert.rejects(()=>docs.updateDossier(specialist,id,dossier,{status:'SUBMITTED',date:now,receiptCode:'R2'}),e=>e.getStatus()===409);const [log]=await db.query("SELECT actor_id FROM audit_logs WHERE action='AUTO_EXPIRE'");assert.equal(log.actor_id,null);});
- await docs.review(specialist,id,second,{status:'VALID',versionId:String(detail.documents[1].latest_version_id),expiryDate:future});
+ await check('an old expiry date no longer changes a valid document',async()=>{await db.query("UPDATE documents SET expiry_date='2020-01-01' WHERE id=?",[second]);detail=await docs.detail(customer,id);assert.equal(detail.documents[1].status,'VALID');});
  await docs.updateDossier(specialist,id,dossier,{status:'SUBMITTED',date:now,receiptCode:'R2'});
  await check('approval requires permit and preserves terminal outcome',async()=>{await assert.rejects(()=>docs.updateDossier(specialist,id,dossier,{status:'APPROVED',date:now}),e=>e.getStatus()===400);await docs.updateDossier(specialist,id,dossier,{status:'APPROVED',date:now,reason:'Cơ quan chấp thuận'},pdf);detail=await docs.detail(customer,id);assert.equal(detail.dossiers[0].status,'APPROVED');assert.deepEqual((await docs.download(customer,id,detail.dossiers[0].permit_attachment_id)).buffer,pdf.buffer);await assert.rejects(()=>docs.updateDossier(specialist,id,dossier,{status:'REJECTED',date:now,reason:'Không đổi kết quả'}),e=>e.getStatus()===409);});
  checks.done();

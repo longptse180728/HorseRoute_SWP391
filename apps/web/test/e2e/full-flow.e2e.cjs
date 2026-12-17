@@ -189,8 +189,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     for (let i = 0; i < 3; i++) {
       await pendingInvalid.first().locator('xpath=following-sibling::button[1]').click();
       const dialog = page.getByRole('dialog').filter({ hasText: 'Xác nhận giấy tờ hợp lệ' });
-      const expiry = dialog.locator('input[type=date]');
-      if (await expiry.count()) { await expiry.fill('2030-11-10'); }
+      assert.equal(await dialog.locator('input').count(), 0, 'không còn ô nhập ngày hết hạn');
       await dialog.getByRole('button', { name: 'Gửi kết quả' }).click();
       await toast('Đã ghi nhận giấy tờ hợp lệ').waitFor();
       await page.locator('.hr-message-notice').first().waitFor({ state: 'detached' }).catch(() => {});

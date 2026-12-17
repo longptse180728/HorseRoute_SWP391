@@ -23,7 +23,7 @@ export class SpecialistService {
     u.full_name customer_name,a.specialist_id,a.status assessment_status,a.accepted_at,a.note,a.revision,
     (SELECT COUNT(*) FROM horses h WHERE h.order_id=o.id AND h.order_status<>'REMOVED') horse_count,
     (SELECT COUNT(*) FROM documents d JOIN horses h ON h.id=d.horse_id WHERE h.order_id=o.id AND h.order_status<>'REMOVED') document_count,
-    (SELECT COUNT(*) FROM documents d JOIN horses h ON h.id=d.horse_id WHERE h.order_id=o.id AND d.status IN ('VALID','INVALID','EXPIRED') AND h.order_status<>'REMOVED') reviewed_count,
+    (SELECT COUNT(*) FROM documents d JOIN horses h ON h.id=d.horse_id WHERE h.order_id=o.id AND d.status IN ('VALID','INVALID') AND h.order_status<>'REMOVED') reviewed_count,
     (SELECT COUNT(*) FROM documents d JOIN horses h ON h.id=d.horse_id WHERE h.order_id=o.id AND d.status='SUBMITTED' AND h.order_status<>'REMOVED') submitted_count
     FROM orders o JOIN users u ON u.id=o.customer_id LEFT JOIN specialist_assessments a ON a.order_id=o.id
     WHERE o.status IN ('APPROVED','PREPARING','READY','IN_TRANSIT','DELIVERED')
@@ -73,15 +73,14 @@ export class SpecialistService {
       if(assessment.status!=='IN_REVIEW') throw new ConflictException('Hồ sơ đã có kết luận. Chỉ thẩm định lại khi có giấy tờ bổ sung.');
       if(Number(assessment.revision)!==revision) throw new ConflictException('Kết quả đã thay đổi. Vui lòng tải lại.');
 
-      const documents:Row[]=await m.query("SELECT d.*,t.has_expiry FROM documents d JOIN horses h ON h.id=d.horse_id JOIN document_types t ON t.id=d.document_type_id WHERE h.order_id=? AND h.order_status<>'REMOVED' FOR UPDATE",[id]);
-      const today=new Date().toISOString().slice(0,10);
-      const missing=documents.filter(d=>d.status!=='VALID'||(d.has_expiry&&!d.expiry_date)||(d.expiry_date&&(d.expiry_date instanceof Date?d.expiry_date.toISOString():String(d.expiry_date)).slice(0,10)<today));
+      const documents:Row[]=await m.query("SELECT d.* FROM documents d JOIN horses h ON h.id=d.horse_id WHERE h.order_id=? AND h.order_status<>'REMOVED' FOR UPDATE",[id]);
+      const missing=documents.filter(d=>d.status!=='VALID');
       const [unchecked]=await m.query("SELECT COUNT(*) n FROM horses h WHERE h.order_id=? AND h.order_status<>'REMOVED' AND NOT EXISTS(SELECT 1 FROM documents d WHERE d.horse_id=h.id)",[id]);
 
-      if(decision==='APPROVED'&&(!documents.length||missing.length||Number(unchecked.n)>0)) throw new ConflictException('Cần duyệt hợp lệ và kiểm tra thời hạn của tất cả giấy tờ trước khi duyệt hồ sơ.');
-      if(decision==='APPROVED'){const clearance=await clearanceProblems(m,id,'valid',today,true);if(clearance.length)throw new ConflictException({code:'CLEARANCE_REQUIRED',message:clearance.join(' ')});}
+      if(decision==='APPROVED'&&(!documents.length||missing.length||Number(unchecked.n)>0)) throw new ConflictException('Cần duyệt hợp lệ tất cả giấy tờ trước khi duyệt hồ sơ.');
+      if(decision==='APPROVED'){const clearance=await clearanceProblems(m,id,'valid',true);if(clearance.length)throw new ConflictException({code:'CLEARANCE_REQUIRED',message:clearance.join(' ')});}
       if(decision!=='APPROVED'&&!note.trim()) throw new BadRequestException('Cần ghi rõ lý do hoặc nội dung bổ sung.');
-      if(decision==='NEED_INFO'&&!documents.some(d=>['NOT_SUBMITTED','INVALID','EXPIRED'].includes(d.status))) throw new ConflictException('Hãy chọn đúng giấy tờ cần bổ sung trước khi gửi kết luận.');
+      if(decision==='NEED_INFO'&&!documents.some(d=>['NOT_SUBMITTED','INVALID'].includes(d.status))) throw new ConflictException('Hãy chọn đúng giấy tờ cần bổ sung trước khi gửi kết luận.');
 
       await m.query('UPDATE specialist_assessments SET status=?,note=?,concluded_at=UTC_TIMESTAMP(),revision=revision+1 WHERE order_id=?',[decision,note.trim()||null,id]);
       await m.query("INSERT INTO audit_logs(actor_id,entity_type,entity_id,action,old_value,new_value,reason) VALUES (?,'ORDER',?,'ASSESSMENT_CONCLUDED',?,?,?)",[user.id,id,JSON.stringify({status:assessment.status}),JSON.stringify({status:decision,note}),note.slice(0,255)||null]);

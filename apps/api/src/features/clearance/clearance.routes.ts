@@ -19,7 +19,7 @@ export function clearanceRoutes(service: ClearanceService) {
     res.json(await service.review(req.account, parse(idSchema, req.params.orderId), parse(clearanceKindSchema, req.params.kind), req.body));
   });
   router.post('/orders/:orderId/:kind/company', authorize(Role.SPECIALIST), uploadDocument, async (req, res) => {
-    res.status(201).json(await service.companyUpload(req.account, parse(idSchema, req.params.orderId), parse(clearanceKindSchema, req.params.kind), req.file, req.body));
+    res.status(201).json(await service.companyUpload(req.account, parse(idSchema, req.params.orderId), parse(clearanceKindSchema, req.params.kind), req.file));
   });
   return router;
 }

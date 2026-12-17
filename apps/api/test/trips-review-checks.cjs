@@ -113,16 +113,15 @@ module.exports = async function reviewChecks({ db, base, tokens, read, check }) 
       const id=await fixture();await review(id);await db.query('UPDATE specialist_assessments SET status=? WHERE order_id=?',[status,id]);
       await expectBlocked(id,status);
     }
-    await db.query("INSERT INTO document_types(name,description,has_expiry) SELECT 'F01 test','x',1 WHERE NOT EXISTS(SELECT 1 FROM document_types WHERE has_expiry=1)");
-    const [type]=await db.query('SELECT id FROM document_types WHERE has_expiry=1 LIMIT 1');
-    const expiring=await fixture();await review(expiring);
-    const [horse]=await db.query('SELECT id FROM horses WHERE order_id=?',[expiring]);
-    await db.query("INSERT INTO documents(horse_id,document_type_id,status,expiry_date) VALUES (?,?,'VALID','2029-12-31')",[horse.id,type.id]);
-    await expectBlocked(expiring,'document expires before planned arrival');
-    await db.query("UPDATE documents SET expiry_date='2030-06-01',status='SUBMITTED' WHERE horse_id=?",[horse.id]);
-    await expectBlocked(expiring,'document re-uploaded and not yet reviewed');
+    await db.query("INSERT INTO document_types(name,description) SELECT 'F01 test','x' WHERE NOT EXISTS(SELECT 1 FROM document_types)");
+    const [type]=await db.query('SELECT id FROM document_types LIMIT 1');
+    const pending=await fixture();await review(pending);
+    const [horse]=await db.query('SELECT id FROM horses WHERE order_id=?',[pending]);
+    await db.query("INSERT INTO documents(horse_id,document_type_id,status,expiry_date) VALUES (?,?,'SUBMITTED','2020-01-01')",[horse.id,type.id]);
+    await expectBlocked(pending,'document re-uploaded and not yet reviewed');
+    // Hạn cũ trong database (2020) không còn chặn chuyến.
     await db.query("UPDATE documents SET status='VALID' WHERE horse_id=?",[horse.id]);
-    const ok=await request(expiring,waiver,'2','start-transport');assert.equal(ok.status,200,await ok.text());
+    const ok=await request(pending,waiver,'2','start-transport');assert.equal(ok.status,200,await ok.text());
   });
   await run('Review requires PENDING_APPROVAL and a plannable Order',async()=>{
     for(const planStatus of ['DRAFT','APPROVED']) {const id=await fixture({planStatus});await unchanged(id,409);await unchanged(id,409,{decision:'RETURNED',reason:'No'});}
