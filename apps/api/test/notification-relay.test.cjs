@@ -19,3 +19,10 @@ test('relay skips notifications created before start and emits each new one once
   assert.equal(sent[0].payload.orderId, '100');
   assert.equal(sent[0].payload.createdAt, '2026-11-19T01:00:00.000Z');
 });
+
+test('review notice carries the manager note and always fits the 500-character column', () => {
+  const { reviewNotice } = require('../src/features/orders/orders.service');
+  assert.equal(reviewNotice('VCN-1', 'cần bổ sung thông tin', ' Thay giấy\n phép '), 'Đơn VCN-1 cần bổ sung thông tin: Thay giấy phép');
+  assert.equal(reviewNotice('VCN-1', 'đã được duyệt', ''), 'Đơn VCN-1 đã được duyệt. Mở chi tiết để xem.');
+  assert.ok(reviewNotice('VCN-20261217-0001', 'cần bổ sung thông tin', 'x'.repeat(2000)).length < 500);
+});

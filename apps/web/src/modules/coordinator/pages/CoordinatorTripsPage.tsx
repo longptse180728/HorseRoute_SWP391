@@ -39,15 +39,15 @@ export default function CoordinatorTripsPage() {
         </div>
       </div>
 
-      <Table<TripListItem> rowKey="id" loading={query.isPending} dataSource={query.data?.items ?? []} scroll={{ x: 1150 }} locale={{ emptyText: query.isError ? 'Chưa tải được dữ liệu.' : 'Không có chuyến phù hợp. Hãy đổi trạng thái hoặc từ khóa.' }}
+      <Table<TripListItem> rowKey="id" loading={query.isPending} dataSource={query.data?.items ?? []} scroll={{ x: 1000 }} locale={{ emptyText: query.isError ? 'Chưa tải được dữ liệu.' : 'Không có chuyến phù hợp. Hãy đổi trạng thái hoặc từ khóa.' }}
         columns={[
-          { title: 'Chuyến vận chuyển', dataIndex: 'orderCode', width: 200, render: (_, trip) => <><Button type="link" onClick={() => navigate(`/coordinator/trips/${trip.tripId}`)}>{trip.orderCode}</Button><div>{trip.customerName || 'Chưa có tên khách'}</div></> },
-          { title: 'Tuyến', key: 'route', ellipsis: true, render: (_, trip) => <span title={`${trip.originAddress ?? ''} → ${trip.destinationAddress ?? ''}`}>{trip.originAddress || 'Chưa có điểm đón'} → {trip.destinationAddress || 'Chưa có điểm giao'}</span> },
-          { title: 'Ngày đón mong muốn', dataIndex: 'desiredDepartureDate', width: 150, render: (v: string | null) => v ? v.split('-').reverse().join('/') : 'Chưa cung cấp' },
-          { title: 'Khung giờ đón mong muốn', dataIndex: 'requestedPickupTime', width: 180, render: (v: string | null) => v ? v + ' (UTC+7)' : 'Chưa cung cấp' },
-          { title: 'Ngựa', dataIndex: 'horseCount', width: 75 },
-          { title: 'Kế hoạch', dataIndex: 'planStatus', width: 170, render: (v: string) => <Tag color={v === 'APPROVED' ? 'green' : v === 'PENDING_APPROVAL' ? 'gold' : 'default'}>{planLabels[v] || v}</Tag> },
-          { title: 'Trạng thái đơn', dataIndex: 'orderStatus', width: 160, render: (v: string) => <Tag>{orderLabels[v] || v}</Tag> },
+          { title: 'Chuyến vận chuyển', dataIndex: 'orderCode', width: 170, render: (_, trip) => <><Button type="link" onClick={() => navigate(`/coordinator/trips/${trip.tripId}`)}>{trip.orderCode}</Button><div>{trip.customerName || 'Chưa có tên khách'}</div></> },
+          { title: 'Tuyến', key: 'route', width: 240, ellipsis: true, render: (_, trip) => <span className="trip-route-cell" title={`${trip.originAddress ?? ''} → ${trip.destinationAddress ?? ''}`}>{trip.originAddress || 'Chưa có điểm đón'} → {trip.destinationAddress || 'Chưa có điểm giao'}</span> },
+          { title: <span className="trip-head-wrap">Ngày đón mong muốn</span>, dataIndex: 'desiredDepartureDate', width: 120, render: (v: string | null) => v ? v.split('-').reverse().join('/') : 'Chưa cung cấp' },
+          { title: <span className="trip-head-wrap">Khung giờ đón mong muốn</span>, dataIndex: 'requestedPickupTime', width: 140, render: (v: string | null) => v ? v + ' (UTC+7)' : 'Chưa cung cấp' },
+          { title: 'Ngựa', dataIndex: 'horseCount', width: 60 },
+          { title: 'Kế hoạch', dataIndex: 'planStatus', width: 130, render: (v: string) => <Tag color={v === 'APPROVED' ? 'green' : v === 'PENDING_APPROVAL' ? 'gold' : 'default'}>{planLabels[v] || v}</Tag> },
+          { title: 'Trạng thái đơn', dataIndex: 'orderStatus', width: 140, render: (v: string) => <Tag>{orderLabels[v] || v}</Tag> },
 
         ]}
         pagination={{ current: page, pageSize: 20, total: query.data?.total ?? 0, showSizeChanger: false, onChange: p => { const next = new URLSearchParams(params); next.set('page', String(p)); setParams(next); }, showTotal: total => `${total} chuyến phù hợp` }}

@@ -42,6 +42,8 @@
   background: var(--staff-sidebar-mark-background, #815d3b);
 }
 .staff-sidebar-wordmark { overflow: hidden; font-size: 22px; font-weight: 800; letter-spacing: -.35px; text-overflow: ellipsis; white-space: nowrap; }
+/* Có nút thu gọn thì chỗ cho tên hẹp hơn: cỡ chữ nhỏ lại để không bị cắt. */
+.staff-sidebar-top:has(.staff-sidebar-toggle) .staff-sidebar-wordmark { font-size: 18px; }
 .staff-sidebar-toggle { display: flex; flex: 0 0 auto; align-items: center; }
 .staff-sidebar-collapse-button {
   display: grid !important; flex: 0 0 36px; width: 36px !important; min-width: 36px; height: 36px; min-height: 36px;
@@ -120,7 +122,7 @@
 .staff-sidebar .staff-sidebar-nav button.is-active:hover { background: #f2ece2; }
 .staff-sidebar-icon { display: inline-grid; width: 21px; height: 21px; flex: 0 0 21px; place-items: center; font-size: 18px; }
 .staff-sidebar-icon > * { max-width: 100%; }
-.staff-sidebar-label { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staff-sidebar-label { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
 .staff-sidebar-count {
   display: inline-flex;
   min-width: 21px;

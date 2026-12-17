@@ -6,6 +6,7 @@ import type { CrewRole, IUser } from '@my-project/shared';
 import LogoutDialog from '../../auth/pages/components/LogoutDialog';
 import NotificationsPanel from '../../notifications/NotificationsPanel';
 import NotificationCountBadge from '../../notifications/NotificationCountBadge';
+import type { Notice } from '../../notifications/NotificationsPanel';
 import { useNotifications } from '../../notifications/useNotifications';
 import { DriverNoticeProvider, useDriverNotice } from './DriverNotices';
 import { OpenAlertsList } from './OpenAlertsList';
@@ -43,7 +44,9 @@ type ShellProps = {
   account: IUser;
   logout: () => void;
   view: string;
-  onNavigate: (view: string) => void;
+  onNavigate: (view: string, trip?: string) => void;
+  /** Chuyến đã xong: thông báo của chuyến này mở ở Lịch sử, còn lại mở màn chuyến hiện tại. */
+  historyTripIds?: string[];
   /** Vai trò trong chuyến đang chọn; chưa có chuyến thì hiện "Tài xế". */
   crewRole: CrewRole | undefined;
   heading: { title: string; description: string };
@@ -64,7 +67,7 @@ type ShellProps = {
   children: ReactNode;
 };
 
-function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading, search, onSearch, searchPlaceholder, activeTripId = null, nav = DRIVER_NAV, topbarAction, showDescription = false, onHorseReportViewed, children }: ShellProps) {
+function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading, search, onSearch, searchPlaceholder, activeTripId = null, historyTripIds = [], nav = DRIVER_NAV, topbarAction, showDescription = false, onHorseReportViewed, children }: ShellProps) {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const { panelProps, unreadCount, addNotice, refresh, markReadQuiet } = useNotifications(String(account.id));
@@ -94,6 +97,12 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
     onPoll: () => void alerts.load(),
     onResync: () => { void alerts.load(); void refresh(); },
   });
+  function openNotice(item: Notice) {
+    if (!item.is_read) void markReadQuiet(item.id);
+    setBellOpen(false); alerts.resume();
+    const trip = item.trip_id ? String(item.trip_id) : '';
+    if (historyTripIds.includes(trip)) onNavigate('history', trip); else onNavigate(nav[0]?.id ?? 'trip');
+  }
   const role = crewRole ?? 'DRIVER';
   const roleLabel = ROLE_LABEL[role];
   const date = today.format(new Date());
@@ -145,7 +154,7 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
         extra={<Button size="small" type="text" icon={<ReloadIcon />} aria-label="Làm mới thông báo" onClick={panelProps.onRefresh} loading={panelProps.loading} />}
       >
         {alertsListOpen && <OpenAlertsList alerts={alerts.openAlerts} onClose={alerts.close} />}
-        <NotificationsPanel {...panelProps} compact accentOf={accentOf} />
+        <NotificationsPanel {...panelProps} compact accentOf={accentOf} onOpen={openNotice} />
       </Drawer>
     </div>
   );

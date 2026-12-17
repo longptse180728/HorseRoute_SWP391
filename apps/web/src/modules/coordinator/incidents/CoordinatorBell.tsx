@@ -1,4 +1,4 @@
-import { noticeLink } from '../../../features/notifications/notice-meta';
+import { noticeLink, toLiveNotice } from '../../../features/notifications/notice-meta';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Empty, Popover, Segmented, Spin } from '../../../components/ui';
@@ -55,7 +55,7 @@ export default function CoordinatorBell() {
                   </span>
                   {!notice.is_read && <span className="coord-bell-dot" aria-label="Chưa đọc" />}
                 </button>
-                {isOpen&&!incident&&<div className="coord-bell-actions"><Button size="small" onClick={()=>{setOpen(false);navigate(noticeLink('COORDINATOR',{id:notice.id,content:notice.content,createdAt:notice.created_at||'',relatedType:notice.related_type,relatedId:notice.related_id,orderId:notice.order_id,eventType:notice.event_type}));}}>Xem chi tiết</Button></div>}
+                {isOpen&&!incident&&<div className="coord-bell-actions"><Button size="small" onClick={()=>{setOpen(false);navigate(noticeLink('COORDINATOR',toLiveNotice(notice)));}}>Xem chi tiết</Button></div>}
                 {isOpen && incident && notice.related_id && (
                   <div className="coord-bell-actions">
                     <Button type="primary" danger size="small" onClick={() => { setOpen(false); goHandle(String(notice.related_id)); }}>Xử lý sự cố</Button>

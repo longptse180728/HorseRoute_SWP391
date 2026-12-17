@@ -363,4 +363,5 @@
   .coordinator-scope .decision-actions .decision-submit { gap: 5px; }
   .coordinator-scope .hr-modal { max-width: calc(100vw - 24px); }
 }
-
+.coordinator-scope .trip-head-wrap { display: inline-block; min-width: 92px; white-space: normal; }
+.coordinator-scope .trip-route-cell { display: block; min-width: 220px; white-space: normal; }
