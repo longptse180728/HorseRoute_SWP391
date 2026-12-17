@@ -271,7 +271,8 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
   await phase('Quản lý chưa lập được báo giá khi kế hoạch chưa duyệt, rồi duyệt kế hoạch', async () => {
     await login('manager@e2e.test');
     await page.getByRole('button', { name: /Duyệt giá vận chuyển/ }).click();
-    await page.getByRole('button', { name: new RegExp(await orderCode()) }).first().click();
+    // Chỉ bấm trong hàng chờ duyệt giá: thẻ đơn ở màn cũ có thể chưa biến mất.
+    await page.locator('.mgr-queue').getByRole('button', { name: new RegExp(await orderCode()) }).first().click();
     await page.getByText('Chưa lập được báo giá').waitFor();
     await page.getByRole('button', { name: 'Mở kế hoạch' }).click();
     await page.getByRole('button', { name: /Duyệt kế hoạch$/ }).click();
@@ -280,7 +281,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
     await db.query("UPDATE specialist_assessments SET status='IN_REVIEW' WHERE order_id=?", [orderId]);
     await page.goto(`${base}/dashboard?view=orders`);
     await page.getByRole('button', { name: /Duyệt giá vận chuyển/ }).click();
-    await page.getByRole('button', { name: new RegExp(`${await orderCode()}.*Chờ thẩm định hồ sơ`) }).first().click();
+    await page.locator('.mgr-queue').getByRole('button', { name: new RegExp(`${await orderCode()}.*Chờ thẩm định hồ sơ`) }).first().click();
     await page.getByText('Thẩm định viên chưa duyệt xong hồ sơ ngựa.').waitFor();
     assert.equal(await page.getByRole('button', { name: '+ Lập dự toán' }).count(), 0);
     await db.query("UPDATE specialist_assessments SET status='APPROVED' WHERE order_id=?", [orderId]);
@@ -289,7 +290,7 @@ run('Luồng E2E đặt chuyến đến giao ngựa', async ({ page, db, login, 
   await phase('Quản lý lập dự toán theo bảng giá và duyệt giá gửi khách', async () => {
     await login('manager@e2e.test');
     await page.getByRole('button', { name: /Duyệt giá vận chuyển/ }).click();
-    await page.getByRole('button', { name: new RegExp(await orderCode()) }).first().click();
+    await page.locator('.mgr-queue').getByRole('button', { name: new RegExp(await orderCode()) }).first().click();
     await page.getByRole('button', { name: '+ Lập dự toán' }).click();
     await page.getByRole('button', { name: 'Duyệt giá & gửi khách' }).click();
     await confirmDialog('Xác nhận');
