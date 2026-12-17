@@ -217,7 +217,8 @@ export class OrdersService {
   async reviewOptions(user: User,id: string) {
     const order=await this.owned(this.db.manager,user,id);
     const coordinators=await this.repository.findCoordinators(this.db, []);
-    return {coordinators};
+    const specialists=await this.repository.findSpecialists(this.db, []);
+    return {coordinators,specialists};
   }
 
   async audit(m: EntityManager,user: User,id: string,action: string,oldValue: unknown,newValue: unknown,reason?: string) {
@@ -407,8 +408,11 @@ export class OrdersService {
       if(order.status!=='PENDING')throw new ConflictException('Chỉ duyệt đơn đang chờ duyệt.');
       if(dto.decision==='APPROVED'){
         if(!dto.coordinatorId)throw fieldError({coordinatorId:'Chọn điều phối viên phụ trách chuyến.'});
+        if(!dto.specialistId)throw fieldError({specialistId:'Chọn thẩm định viên phụ trách hồ sơ.'});
         const [coordinator]=await this.repository.lockCoordinator(m, [dto.coordinatorId]);
         if(!coordinator)throw fieldError({coordinatorId:'Điều phối viên không hoạt động.'});
+        const [specialist]=await this.repository.lockSpecialist(m, [dto.specialistId]);
+        if(!specialist)throw fieldError({specialistId:'Thẩm định viên không hoạt động.'});
         const horses:Row[]=await this.repository.findActiveHorses(m, [id]);
         if(!horses.length||horses.some(h=>h.order_status!=='NORMAL'))throw new ConflictException('Cần xử lý ngựa bị đánh dấu trước khi duyệt.');
         // Khung giờ/ngày đón là mong muốn của khách: không chặn duyệt đơn hợp lệ khi khung giờ đã kết thúc.
@@ -432,7 +436,9 @@ export class OrdersService {
           await m.query("UPDATE documents SET status='SUBMITTED' WHERE id=?",[file.document_id]);
           await m.query("INSERT INTO audit_logs(actor_id,entity_type,entity_id,action,new_value,reason) VALUES (?,'DOCUMENT',?,'UPLOAD_VERSION',?,?)",[user.id,file.document_id,JSON.stringify({status:'SUBMITTED',source:'CUSTOMER_PROFILE',attachmentId:String(attachment.insertId)}),file.profile_note||null]);
         }
-        {const specialists=await m.query("SELECT id FROM users WHERE role='SPECIALIST' AND account_status='ACTIVE'");for(const specialist of specialists)await this.notify(m,specialist.id,id,'DOCUMENT_SUBMITTED',`Đơn ${order.order_code} đã được quản lý duyệt, chờ tiếp nhận thẩm định.`);}
+        await m.query("INSERT INTO specialist_assessments(order_id,specialist_id,accepted_at) VALUES (?,?,UTC_TIMESTAMP())",[id,specialist.id]);
+        await m.query("INSERT INTO audit_logs(actor_id,entity_type,entity_id,action,new_value) VALUES (?,'ORDER',?,'ASSESSMENT_ASSIGNED',?)",[user.id,id,JSON.stringify({specialistId:String(specialist.id)})]);
+        await this.notify(m,String(specialist.id),id,'ASSESSMENT_ASSIGNED',`Bạn được phân công thẩm định hồ sơ đơn ${order.order_code}.`);
         await m.query('UPDATE orders SET requirements_snapshot=? WHERE id=?', [JSON.stringify(snapshot), id]);
         await this.repository.insertTrip(m, [id,coordinator.id]);
         await this.notify(m,coordinator.id,id,'ORDER_ASSIGNED',`Bạn phụ trách lập kế hoạch cho đơn ${order.order_code}.`);
@@ -440,7 +446,8 @@ export class OrdersService {
       await this.repository.recordReview(m, [dto.decision,dto.reason?.trim()||null,user.id,id]);
       const label={APPROVED:'đã được duyệt',REJECTED:'bị từ chối',NEED_INFO:'cần bổ sung thông tin'}[dto.decision];
       await this.notify(m,order.customer_id,id,'ORDER_REVIEWED',reviewNotice(order.order_code,label,dto.reason));
-      await this.audit(m,user,id,'REVIEW',{status:order.status},{status:dto.decision,coordinatorId:dto.coordinatorId},dto.reason);
+      if(dto.decision==='REJECTED')await this.notify(m,String(user.id),id,'ORDER_REJECTED',`Đã từ chối đơn ${order.order_code}.`);
+      await this.audit(m,user,id,'REVIEW',{status:order.status},{status:dto.decision,coordinatorId:dto.coordinatorId,specialistId:dto.specialistId},dto.reason);
       return {id,status:dto.decision};
     });
   }

@@ -64,5 +64,5 @@
   .drs.drs .drs-topbar .drs-date { display: none; }
   .drs.drs .drs-heading { min-width: 0; }
   .drs.drs .drv-header-actions > .hr-btn { flex: 1 1 0; width: 0; min-width: 0; }
-  .hr-notification-bottomRight { bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+  .hr-notification-topRight { top: max(16px, env(safe-area-inset-top, 0px)); }
 }

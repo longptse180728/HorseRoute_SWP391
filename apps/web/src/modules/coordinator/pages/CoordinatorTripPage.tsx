@@ -171,6 +171,12 @@ function TripWorkspace({ id }: { id: string }) {
   const crewPageSize = 12;
   const dirty = changed || assignmentChanged || routeChanged;
   useEffect(() => {
+    if (!assignmentOpen || (assignmentStep !== "DRIVER" && assignmentStep !== "ESCORT")) return;
+    void crew.options.refetch();
+    const refreshTimer = window.setInterval(() => void crew.options.refetch(), 15_000);
+    return () => window.clearInterval(refreshTimer);
+  }, [assignmentOpen, assignmentStep, crew.options.refetch]);
+  useEffect(() => {
     setDirty(dirty);
     return () => setDirty(false);
   }, [dirty, setDirty]);
@@ -1276,7 +1282,7 @@ function TripWorkspace({ id }: { id: string }) {
             />
           </label>
         </div>
-        <p className="crew-location-note" role="note">Vị trí GPS gần nhất trong 24 giờ sẽ hiện khi nhân sự bật chia sẻ ở một chuyến đang chạy.</p>
+        <p className="crew-location-note" role="note">Danh sách tự cập nhật vị trí GPS trong 24 giờ qua khi nhân sự chia sẻ trên chuyến đang chạy.</p>
         <div className="crew-picker-results">
           <div className="resource-grid">
             {!visibleCrew.length && (
@@ -1341,7 +1347,7 @@ function TripWorkspace({ id }: { id: string }) {
                       {p.lastLocation ? <>
                         <span>GPS gần nhất: {new Date(p.lastLocation.recordedAt).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
                         <a href={`https://www.openstreetmap.org/?mlat=${p.lastLocation.latitude}&mlon=${p.lastLocation.longitude}#map=16/${p.lastLocation.latitude}/${p.lastLocation.longitude}`} target="_blank" rel="noreferrer">Xem bản đồ</a>
-                      </> : <span>Chưa có GPS chia sẻ gần đây</span>}
+                      </> : <span>{crew.options.isFetching ? "Đang kiểm tra vị trí GPS…" : "Chưa ghi nhận GPS trong 24 giờ qua"}</span>}
                     </span>
                   </div>
                 );

@@ -64,16 +64,20 @@
 .coord-bell-item { border-bottom: 1px solid #eef4f4; }
 .coord-bell-row { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 12px 16px; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; }
 .coord-bell-row:hover { background: #f7f7f2; }
-.coord-bell-icon { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 10px; background: #e7f1f1; color: #193e32; font-size: 16px; }
+.coord-bell-item.is-info { --notice-accent: #387ba8; --notice-soft: #f1f7fb; }
+.coord-bell-item.is-success { --notice-accent: #278565; --notice-soft: #f0f8f4; }
+.coord-bell-item.is-warning { --notice-accent: #ac791e; --notice-soft: #fff9ed; }
+.coord-bell-item.is-error { --notice-accent: #c44e4e; --notice-soft: #fff4f3; }
+.coord-bell-icon { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 10px; background: var(--notice-soft, #e7f1f1); color: var(--notice-accent, #193e32); font-size: 16px; }
 .coord-bell-item.is-incident .coord-bell-icon { background: #fef2f2; color: #dc2626; font-size: 18px; }
 .coord-bell-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .coord-bell-kind { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #dc2626; }
 .coord-bell-content { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; color: #183b45; overflow-wrap: anywhere; }
 .coord-bell-item.is-open .coord-bell-content { display: block; -webkit-line-clamp: unset; white-space: pre-wrap; }
 .coord-bell-item.is-unread .coord-bell-content { font-weight: 700; color: #102f34; }
-.coord-bell-item.is-unread.is-incident { background: #fef2f2; }
+.coord-bell-item.is-unread { background: var(--notice-soft, #f7f7f2); border-left: 3px solid var(--notice-accent, #387ba8); }
 .coord-bell-text small { font-size: 11px; color: #607b80; }
-.coord-bell-dot { flex-shrink: 0; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #dc2626; }
+.coord-bell-dot { flex-shrink: 0; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: var(--notice-accent, #387ba8); }
 .coord-bell-actions { display: flex; justify-content: flex-end; padding: 0 16px 12px 58px; }
 .coord-bell-actions .hr-btn { border-radius: 10px; font-weight: 700; }
 .coord-bell-panel > footer { display: flex; justify-content: space-between; padding: 8px 10px; border-top: 1px solid #e3eeee; }

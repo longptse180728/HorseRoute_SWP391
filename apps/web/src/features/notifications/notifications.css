@@ -23,3 +23,6 @@
 .notification-center.is-compact .hr-card-body{padding:16px 18px}
 .notification-center.is-compact .notification-center__toolbar{padding-top:0}
 @media(max-width:560px){.notification-center__toolbar{flex-wrap:wrap}.notification-center__toolbar .notification-center__mark-all{white-space:nowrap}}
+.notification-center__item.is-unread{background:#f7fafc;border-left:3px solid var(--nc-accent,var(--feedback-info))}
+.notification-center__item.is-unread:hover{background:#f1f7fb}
+.notification-center__item.is-unread .notification-center__dot{background:var(--nc-accent,var(--feedback-info))}

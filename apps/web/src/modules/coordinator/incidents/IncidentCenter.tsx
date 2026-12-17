@@ -80,7 +80,7 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
     if (seen.current.has(incident.id)) return;
     seen.current.add(incident.id);
     writeSeen(seen.current);
-    // Thẻ nổi do NotificationToaster (góc trên phải, viền đỏ) hiện từ thông báo `notification:new`; ở đây chỉ phát chuông.
+    // NotificationToaster hiện thẻ sự cố ở vùng toast chung; ở đây chỉ phát chuông.
     const sev = severityOf(incident);
     if (sev.severity === 'RED' || incident.urgency === 'HIGH') playChime();
   }, []);

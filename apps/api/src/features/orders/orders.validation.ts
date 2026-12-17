@@ -29,7 +29,7 @@ export const orderSchema = z.object({
 }).strict();
 export const reviewSchema = z.object({
   decision: z.enum(['APPROVED','REJECTED','NEED_INFO']), reason: optional(z.string().max(2000)),
-  coordinatorId: optional(idSchema),
+  coordinatorId: optional(idSchema), specialistId: optional(idSchema),
 }).strict();
 export const orderQuerySchema = paginationSchema.extend({
   group: optional(z.enum(['pending','approved','documents','closed'])),
