@@ -8,10 +8,15 @@ export interface PublicJourneyMapData {
     label: string; lat: number | null; lng: number | null; confirmedAt: string | null; borderStage?: 'ARRIVED' | 'CLEARED' }[];
   position: { lat: number; lng: number; label: string; confirmedAt: string } | null;
 }
+export interface PublicJourneyEventPhoto {
+  key: string;
+  url: string;
+  takenAt: string;
+}
 export interface PublicJourneyTimelineData {
   international: boolean;
   plannedDepartureAt: string | null; actualDepartureAt: string | null;
   plannedArrivalAt: string | null; actualArrivalAt: string | null; deliveredAt: string | null;
-  events: { key: string; at: string; title: string; detail?: string | null; kind: PublicJourneyEventKind }[];
+  events: { key: string; at: string; title: string; detail?: string | null; kind: PublicJourneyEventKind; photos?: PublicJourneyEventPhoto[] }[];
   eventsTruncated: boolean;
 }

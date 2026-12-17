@@ -65,6 +65,11 @@ export const snapshotSchema = z.object({
     title: z.string().trim().min(1).max(200),
     detail: z.string().trim().max(300).nullable().optional(),
     kind: z.enum(['DEPARTED', 'ARRIVED_AT_STOP', 'CUSTOMS_CLEARED', 'DELIVERED', 'WAYPOINT_CHECKIN']),
+    photos: z.array(z.object({
+      key,
+      url: z.string().regex(/^\/public\/tracking\/photos\/[A-Za-z0-9._-]+$/).max(400),
+      takenAt: z.string().datetime(),
+    }).strict()).max(5).optional(),
   }).strict()).max(200),
   eventsTruncated: z.boolean(),
   welfare: z.object({ state: z.enum(['NOT_REPORTED', 'REPORTED_STABLE', 'ATTENTION', 'PARTIAL']),

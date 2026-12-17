@@ -476,7 +476,7 @@ test('14. Escort giữ giới hạn tối đa 3 ảnh; Driver tối đa 5 ảnh;
   }
 });
 
-test('15. Public Tracking isolation: không lộ ảnh bằng chứng Driver (ID, filename, URL, storagePath)', async () => {
+test('15. Public Tracking isolation: ảnh check-in dùng token mã hóa v2, không lộ internal ID, filename hay storagePath', async () => {
   const approvedAt = new Date('2026-12-15T01:00:00Z');
   const store = {
     read: async work => work({
@@ -492,10 +492,16 @@ test('15. Public Tracking isolation: không lộ ảnh bằng chứng Driver (ID
         newValue: JSON.stringify({ status: 'APPROVED', coordinatorId: '40' }),
       }],
       overview: async () => ({ horseCount: 1, actualDepartureAt: approvedAt, actualArrivalAt: null, deliveredAt: null, lastMilestoneAt: approvedAt }),
-      events: async () => [{ kind: 'DEPARTED', at: approvedAt }, { kind: 'WAYPOINT_CHECKIN', at: approvedAt, waypointLabel: 'Điểm nghỉ 1', waypointKind: 'REST_STOP', borderStage: null }],
+      events: async () => [
+        { kind: 'WAYPOINT_CHECKIN', at: approvedAt, waypointLabel: 'Điểm nghỉ 1', waypointKind: 'REST_STOP', borderStage: null, sourceKind: 'WAYPOINT_CHECKIN', sourceId: '88' },
+        { kind: 'DEPARTED', at: approvedAt, sourceKind: 'MILESTONE', sourceId: '77' },
+      ],
       welfare: async () => [{ conditionStatus: null, loggedAt: null }],
       care: async () => [],
-      carePhotos: async () => [], // Public Tracking chỉ truy vấn care_activity_id IS NOT NULL, tuyệt đối không đọc leg_milestone_id / waypoint_checkin_id
+      carePhotos: async () => [],
+      checkinPhotos: async () => [
+        { attachmentId: '999001', sourceKind: 'MILESTONE', sourceId: '77', uploadedAt: approvedAt },
+      ],
       journey: async () => null,
     }),
   };
@@ -503,11 +509,20 @@ test('15. Public Tracking isolation: không lộ ảnh bằng chứng Driver (ID
   const snapshot = await pub.lookup({ orderCode: 'VCN-20261215-0001', phoneLast4: '9712' });
   assert.ok(snapshot);
   const serialized = JSON.stringify(snapshot);
-  assert.equal('photos' in snapshot.events[0], false);
+  assert.equal(serialized.includes('999001'), false);
   assert.equal(serialized.includes('storagePath'), false);
   assert.equal(serialized.includes('leg_milestone_id'), false);
   assert.equal(serialized.includes('waypoint_checkin_id'), false);
+  assert.equal(serialized.includes('sourceId'), false);
   assert.equal(snapshot.care, undefined);
+  assert.equal(snapshot.events[0].photos?.length, 1);
+  assert.match(snapshot.events[0].photos[0].url, /^\/public\/tracking\/photos\/v2\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+  for (const seg of snapshot.events[0].photos[0].url.split('/').pop().split('.')) {
+    const decoded = Buffer.from(seg, 'base64url').toString('utf8');
+    assert.equal(decoded.includes('999001'), false);
+    assert.equal(decoded.includes('500'), false);
+  }
+  assert.equal('photos' in snapshot.events[1], false);
 });
 
 test('16. Correction Option B: xóa mốc không có ảnh được phép; xóa mốc có ảnh bị 409 và bảo toàn toàn bộ trạng thái + ảnh', async () => {
