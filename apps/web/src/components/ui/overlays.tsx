@@ -127,7 +127,7 @@ function dismissNotice(id: number, notify = true) { const item = notices.find(n 
 function notificationApi(owner: string, config: { maxCount?: number; placement?: string } = {}) {
   const open = (options: NoticeOptions) => {
     const existing = options.key === undefined ? undefined : notices.find(n => n.owner === owner && n.key === options.key);
-    const notice = { ...options, placement: options.placement || config.placement || 'topRight', owner, id: existing?.id ?? ++serial };
+    const notice = { ...options, placement: 'topRight', owner, id: existing?.id ?? ++serial };
     notices = existing ? notices.map(n => n.id === existing.id ? notice : n) : [...notices, notice];
     const owned = notices.filter(n => n.owner === owner);
     if (owned.length > (config.maxCount || 4)) dismissNotice(owned[0].id, false);
@@ -147,8 +147,9 @@ function Toast({ item }: { item: Notice }) {
     return () => { clearTimeout(timeout); remaining.current = Math.max(0, remaining.current - (Date.now() - start)); };
   }, [item, paused]);
   const Icon = item.type === 'success' ? CheckCircle : item.type === 'error' || item.type === 'warning' ? WarningCircle : Info;
-  return <div className={`hr-notification-notice ${item.className || ''} is-${item.type || 'info'}`} role={item.role || (item.type === 'error' ? 'alert' : 'status')} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false); }}>
-    {item.icon || <Icon size={23} aria-hidden="true" />}
+  const tone = item.type || 'info';
+  return <div className={`hr-notification-notice ${item.className || ''} is-${tone}`} role={item.role || (tone === 'error' ? 'alert' : 'status')} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false); }}>
+    {item.icon || <Icon size={23} className={`hr-toast-icon is-${tone}`} aria-hidden="true" />}
     <div className="hr-notification-notice-content">{item.onClick ? <div role="button" tabIndex={0} className="hr-notification-open" onClick={item.onClick} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); item.onClick?.(); } }}><strong className="hr-notification-notice-message">{item.title || item.message}</strong><span className="hr-notification-notice-description">{item.description}</span></div> : <><strong className="hr-notification-notice-message">{item.title || item.message}</strong><div className="hr-notification-notice-description">{item.description}</div></>}{item.actions || item.btn}</div>
     <button type="button" className="hr-notification-notice-close hr-icon-button" aria-label="Đóng thông báo" onClick={() => dismissNotice(item.id)}><X size={17} /></button>
   </div>;
@@ -157,14 +158,12 @@ function ToastRegion({ owner }: { owner: string }) {
   const items = useSyncExternalStore(toastSubscribe, toastSnapshot, toastSnapshot).filter(n => n.owner === owner);
   useEffect(() => () => { for (const item of [...notices]) if (item.owner === owner) dismissNotice(item.id, false); }, [owner]);
   if (typeof document === 'undefined') return null;
-  return createPortal(<>{['topRight', 'bottomRight', 'topLeft', 'bottomLeft'].map(placement => <div key={placement} className={`hr-notification hr-notification-${placement}`} aria-label="Thông báo">{items.filter(n => n.placement === placement).map(n => <Toast key={n.id} item={n} />)}</div>)}</>, document.body);
+  return createPortal(<div className="hr-notification hr-notification-topRight" aria-label="Thông báo">{items.map(n => <Toast key={n.id} item={n} />)}</div>, document.body);
 }
-function useNotification(options: { placement?: string; maxCount?: number; top?: number; bottom?: number; stack?: unknown; pauseOnHover?: boolean; showProgress?: boolean } = {}) {
-  const owner = useId();
-  const api = useMemo(() => notificationApi(owner, options), [owner, options.placement, options.maxCount]);
-  return [api, <ToastRegion owner={owner} key={owner} />] as const;
+const globalNotification = notificationApi('global', { maxCount: 8, placement: 'topRight' });
+function useNotification(_options: { placement?: string; maxCount?: number; top?: number; bottom?: number; stack?: unknown; pauseOnHover?: boolean; showProgress?: boolean } = {}) {
+  return [globalNotification, null] as const;
 }
-const globalNotification = notificationApi('global');
 export const notification = { ...globalNotification, useNotification };
 type FeedbackInput = ReactNode | { content: ReactNode; key?: string | number; duration?: number; onClose?: () => void };
 function showFeedback(type: string, input: FeedbackInput, duration?: number | (() => void), onClose?: () => void) {
@@ -173,6 +172,7 @@ function showFeedback(type: string, input: FeedbackInput, duration?: number | ((
   const done = new Promise<void>(r => { resolve = r; });
   const titles: Record<string, string> = { success: 'Thao tác thành công', error: 'Không thể hoàn tất', warning: 'Cần chú ý', info: 'Thông tin cập nhật', loading: 'Đang xử lý' };
   const close = globalNotification.open({ key: opts.key ?? (typeof opts.content === 'string' ? `${type}:${opts.content}` : undefined), type,
+    placement: 'topRight', className: 'hr-toast',
     title: titles[type], description: opts.content, duration: type === 'loading' ? 0 : opts.duration ?? (typeof duration === 'number' ? duration : type === 'error' ? 8 : 4),
     onClose: () => { opts.onClose?.(); (typeof duration === 'function' ? duration : onClose)?.(); resolve(); },
   });

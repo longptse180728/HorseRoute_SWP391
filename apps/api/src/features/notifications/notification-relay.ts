@@ -20,14 +20,19 @@ type Query = Pick<DataSource, 'query'>;
  */
 export class NotificationRelay {
   private lastId: bigint | null = null;
+  private startId: bigint | null = null;
+  private readonly emittedIds = new Set<string>();
   private timer: NodeJS.Timeout | null = null;
   private running = false;
+  private readonly overlapIds = 1000n;
+  private readonly batchSize = 1200;
 
   constructor(private readonly db: Query, private readonly emitter: Emitter, private readonly intervalMs = 2000) {}
 
   async start() {
     const [row] = await this.db.query('SELECT COALESCE(MAX(id),0) maxId FROM notifications');
     this.lastId = BigInt(row?.maxId ?? 0);
+    this.startId = this.lastId;
     this.timer = setInterval(() => void this.tick(), this.intervalMs);
     this.timer.unref?.();
   }
@@ -39,24 +44,33 @@ export class NotificationRelay {
 
   /** Đọc thông báo mới và phát; lỗi chỉ ghi log, lần sau đọc lại từ id cũ. */
   async tick() {
-    if (this.running || this.lastId === null) return;
+    if (this.running || this.lastId === null || this.startId === null) return;
     this.running = true;
     try {
+      // Auto-increment IDs can commit out of order when concurrent transactions overlap.
+      // Re-scan a short ID window so a late commit below lastId is still relayed once.
+      const overlapStart = this.lastId > this.overlapIds ? this.lastId - this.overlapIds : 0n;
+      const scanAfter = overlapStart > this.startId ? overlapStart : this.startId;
       const rows: Record<string, unknown>[] = await this.db.query(`SELECT CAST(n.id AS CHAR) id,CAST(n.recipient_id AS CHAR) recipientId,n.content,n.event_type eventType,
         n.created_at createdAt,n.related_type relatedType,CAST(n.related_id AS CHAR) relatedId,
         CAST(${NOTICE_ORDER_SQL} AS CHAR) orderId,CAST(d.id AS CHAR) documentId,CAST(h.id AS CHAR) horseId,CAST(${NOTICE_TRIP_SQL} AS CHAR) tripId
         FROM notifications n LEFT JOIN documents d ON n.related_type='DOCUMENT' AND d.id=n.related_id LEFT JOIN horses h ON h.id=d.horse_id
-        WHERE n.id>? AND n.channel='IN_APP' ORDER BY n.id LIMIT 200`, [this.lastId.toString()]);
+        WHERE n.id>? AND n.channel='IN_APP' ORDER BY n.id LIMIT ?`, [scanAfter.toString(), this.batchSize]);
       for (const row of rows) {
+        const id = String(row.id);
+        if (this.emittedIds.has(id)) continue;
         const notice: NewNotice = {
-          id: String(row.id), content: String(row.content ?? ''),
+          id, content: String(row.content ?? ''),
           createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : new Date(String(row.createdAt)).toISOString(),
           eventType: (row.eventType as string) ?? null, relatedType: (row.relatedType as string) ?? null, relatedId: (row.relatedId as string) ?? null,
           orderId: (row.orderId as string) ?? null, documentId: (row.documentId as string) ?? null, horseId: (row.horseId as string) ?? null, tripId: (row.tripId as string) ?? null,
         };
         this.emitter.emitToUsers([String(row.recipientId)], 'notification:new', notice);
-        this.lastId = BigInt(notice.id);
+        this.emittedIds.add(notice.id);
+        if (BigInt(notice.id) > this.lastId) this.lastId = BigInt(notice.id);
       }
+      const discardBefore = this.lastId - this.overlapIds;
+      for (const id of this.emittedIds) if (BigInt(id) <= discardBefore) this.emittedIds.delete(id);
     } catch (error) {
       logger.warn('relay_failed', { error: (error as Error).message });
     } finally {

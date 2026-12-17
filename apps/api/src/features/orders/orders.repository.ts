@@ -39,6 +39,9 @@ export class OrdersRepository {
   findCoordinators(db: QueryExecutor, parameters: any[] = []) {
     return db.query("SELECT id,full_name FROM users WHERE role='COORDINATOR' AND account_status='ACTIVE' ORDER BY full_name", parameters);
   }
+  findSpecialists(db: QueryExecutor, parameters: any[] = []) {
+    return db.query("SELECT id,full_name FROM users WHERE role='SPECIALIST' AND account_status='ACTIVE' ORDER BY full_name", parameters);
+  }
 
   insertAudit(db: QueryExecutor, parameters: any[] = []) {
     return db.query("INSERT INTO audit_logs(actor_id,entity_type,entity_id,action,old_value,new_value,reason) VALUES (?,'ORDER',?,?,?,?,?)", parameters);
@@ -87,6 +90,9 @@ export class OrdersRepository {
   }
   lockCoordinator(db: QueryExecutor, parameters: any[] = []) {
     return db.query("SELECT id FROM users WHERE id=? AND role='COORDINATOR' AND account_status='ACTIVE' FOR UPDATE", parameters);
+  }
+  lockSpecialist(db: QueryExecutor, parameters: any[] = []) {
+    return db.query("SELECT id FROM users WHERE id=? AND role='SPECIALIST' AND account_status='ACTIVE' FOR UPDATE", parameters);
   }
 
   findActiveHorses(db: QueryExecutor, parameters: any[] = []) {

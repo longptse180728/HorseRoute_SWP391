@@ -29,9 +29,6 @@ export const ESCORT_NAV: NavItem[] = [
   { id: 'history', title: 'Lịch sử hộ tống', icon: <HistoryIcon /> },
 ];
 
-/** Màu viền trái của thông báo chưa đọc theo loại: cảnh báo điều phối vàng, còn lại trung tính. */
-const accentOf = (notice: { event_type?: string }) => (notice.event_type === 'TRIP_ALERT' ? '#ca8a04' : '#9aa8a1');
-
 const ROLE_LABEL: Record<CrewRole, string> = { DRIVER: 'Tài xế', ESCORT: 'Hộ tống' };
 const today = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
@@ -72,7 +69,7 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
   const [bellOpen, setBellOpen] = useState(false);
   const { panelProps, unreadCount, addNotice, refresh, markReadQuiet } = useNotifications(String(account.id));
   const notice = useDriverNotice();
-  // Thẻ cảnh báo điều phối giờ do toast chung (NotificationToaster, góc trên phải) hiện từ `notification:new`;
+  // Thẻ cảnh báo điều phối hiện từ toast chung qua `notification:new`;
   // useAlertToasts vẫn giữ danh sách cảnh báo chưa đọc cho bảng chuông.
   const alertNotice = useMemo(() => ({ ...notice, alert: () => undefined, dismissAlert: () => undefined }), [notice]);
   const [alertsListOpen, setAlertsListOpen] = useState(false);
@@ -154,7 +151,7 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
         extra={<Button size="small" type="text" icon={<ReloadIcon />} aria-label="Làm mới thông báo" onClick={panelProps.onRefresh} loading={panelProps.loading} />}
       >
         {alertsListOpen && <OpenAlertsList alerts={alerts.openAlerts} onClose={alerts.close} />}
-        <NotificationsPanel {...panelProps} compact accentOf={accentOf} onOpen={openNotice} />
+        <NotificationsPanel {...panelProps} compact onOpen={openNotice} />
       </Drawer>
     </div>
   );

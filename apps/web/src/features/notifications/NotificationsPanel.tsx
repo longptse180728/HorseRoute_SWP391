@@ -1,6 +1,7 @@
 import { CheckIcon, ReloadIcon } from '../../components/ui/icons';
 import { Alert, Button, Card, Empty, List, Segmented, Tooltip } from '../../components/ui';
 import { timeAgo } from './time-ago';
+import { noticeTone, noticeToneColor, toLiveNotice } from './notice-meta';
 import './notifications.css';
 
 export type Notice = { id: string; content: string; is_read: number; created_at?: string; event_type?:string; related_type?:string; related_id?:string; order_id?:string; horse_id?:string; document_id?:string; trip_id?:string|null };
@@ -34,9 +35,9 @@ export default function NotificationsPanel({notifications,loading,error,unreadOn
     </>}
     <div className="notification-center__toolbar"><Segmented value={unreadOnly?'unread':'all'} options={[{label:`Tất cả (${notifications.length})`,value:'all'},{label:`Chưa đọc (${unreadCount})`,value:'unread'}]} onChange={value=>onUnreadChange(value==='unread')}/>{onMarkAllRead&&unreadCount>0&&<Button type="link" size="small" className="notification-center__mark-all" onClick={onMarkAllRead}>Đánh dấu tất cả đã đọc</Button>}</div>
     {error&&<Alert type="error" showIcon title="Không thể tải thông báo" description={error} action={<Button size="small" danger onClick={onRefresh}>Thử lại</Button>}/>}
-    <List className="notification-center__list" loading={loading} dataSource={error?[]:filtered} locale={{emptyText:!loading&&!error?<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={unreadOnly?'Bạn đã đọc tất cả thông báo':'Chưa có thông báo'}/>:null}} renderItem={notification=>{const unread=!notification.is_read;const openable=onOpen&&(canOpen?canOpen(notification):notification.order_id||notification.trip_id||(notification.related_type==='ORDER'&&notification.related_id));
+    <List className="notification-center__list" loading={loading} dataSource={error?[]:filtered} locale={{emptyText:!loading&&!error?<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={unreadOnly?'Bạn đã đọc tất cả thông báo':'Chưa có thông báo'}/>:null}} renderItem={notification=>{const unread=!notification.is_read;const openable=onOpen&&(canOpen?canOpen(notification):notification.order_id||notification.trip_id||(notification.related_type==='ORDER'&&notification.related_id));const accent=accentOf?.(notification)||noticeToneColor(noticeTone(toLiveNotice(notification)));
       // Bấm cả dòng là mở đúng trang; thông báo không có trang để mở thì chỉ đánh dấu đã đọc.
-      const act=openable?()=>onOpen(notification):unread&&markingId===null?()=>onMarkRead(notification.id):undefined;return <List.Item className={unread?'notification-center__item is-unread':'notification-center__item'} style={unread&&accentOf?({'--nc-accent':accentOf(notification)} as React.CSSProperties):undefined}>
+      const act=openable?()=>onOpen(notification):unread&&markingId===null?()=>onMarkRead(notification.id):undefined;return <List.Item className={unread?'notification-center__item is-unread':'notification-center__item'} style={unread?({'--nc-accent':accent} as React.CSSProperties):undefined}>
       <div className="notification-center__row" role={openable||unread?'button':undefined} tabIndex={openable||unread?0:undefined} aria-label={openable?'Mở: '+notification.content:unread?'Đánh dấu đã đọc: '+notification.content:undefined} onClick={act} onKeyDown={event=>{if(act&&event.target===event.currentTarget&&(event.key==='Enter'||event.key===' ')){event.preventDefault();act();}}}>
         <span className="notification-center__dot" aria-label={unread?'Chưa đọc':undefined}/>
         <div className="notification-center__body">

@@ -1,4 +1,4 @@
-import { noticeLink, toLiveNotice } from '../../../features/notifications/notice-meta';
+import { isIncidentNotice, noticeLink, noticeTone, toLiveNotice } from '../../../features/notifications/notice-meta';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Empty, Popover, Segmented, Spin } from '../../../components/ui';
@@ -8,7 +8,7 @@ import { timeAgo } from '../../../features/notifications/time-ago';
 import { coordinatorPaths } from '../routes/coordinator.paths';
 import { useIncidentCenter } from './IncidentCenter';
 
-const isIncident = (notice: Notice) => notice.related_type === 'INCIDENT' || notice.event_type === 'INCIDENT_REPORTED';
+const isIncident = (notice: Notice) => isIncidentNotice(notice.event_type);
 
 /**
  * Chuông trên header: chấm đỏ + số chưa đọc. Mở ra là khung cố định (cuộn bên trong); bấm một thông báo thì MỞ RỘNG ngay trong khung
@@ -43,9 +43,10 @@ export default function CoordinatorBell() {
           : !list.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={unreadOnly ? 'Bạn đã đọc tất cả thông báo' : 'Chưa có thông báo'} />
           : list.map(notice => {
             const incident = isIncident(notice);
+            const tone = noticeTone(toLiveNotice(notice));
             const isOpen = expanded === notice.id;
             return (
-              <div key={notice.id} role="listitem" className={'coord-bell-item' + (notice.is_read ? '' : ' is-unread') + (incident ? ' is-incident' : '') + (isOpen ? ' is-open' : '')}>
+              <div key={notice.id} role="listitem" className={'coord-bell-item is-' + tone + (notice.is_read ? '' : ' is-unread') + (incident ? ' is-incident' : '') + (isOpen ? ' is-open' : '')}>
                 <button type="button" className="coord-bell-row" aria-expanded={isOpen} onClick={() => toggle(notice)}>
                   <span className="coord-bell-icon" aria-hidden="true">{incident ? <ExclamationCircleSolidIcon /> : <NotificationIcon />}</span>
                   <span className="coord-bell-text">

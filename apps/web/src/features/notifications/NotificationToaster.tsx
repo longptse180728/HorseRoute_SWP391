@@ -1,69 +1,160 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { notification } from '../../components/ui';
-import { InfoCircleSolidIcon, WarningSolidIcon } from '../../components/ui/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/hooks/useAuth';
 import { api } from '../../lib/axios';
 import { connectSocket } from '../../lib/socket';
 import { getAccessToken } from '../../lib/auth-storage';
-import { isIncidentNotice, noticeLink, noticeTitle, publishNoticeChange, type LiveNotice } from './notice-meta';
+import { isIncidentNotice, noticeLink, noticeTitle, noticeTone, publishNoticeChange, toLiveNotice, type LiveNotice } from './notice-meta';
+import type { Notice } from './NotificationsPanel';
 import './notification-toaster.css';
 
 const NORMAL_SECONDS = 5;
+const MAX_VISIBLE_NOTICES = 4;
 const clock = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
+const toastHistoryKey = (accountId: string) => `horseroute:toasted-notices:${accountId}`;
+const toastKey = (notice: LiveNotice) => notice.eventType === 'ORDER_CANCELLED_BY_MANAGER' && notice.relatedId
+  ? `manager-order-cancel:${notice.relatedId}`
+  : notice.eventType === 'ORDER_REJECTED' && notice.relatedId
+    ? `manager-order-reject:${notice.relatedId}`
+    : 'notice:' + notice.id;
 
-/** Cảnh báo điều phối gửi tổ lái: giữ tới khi tắt như sự cố, nhưng tông xanh. */
-const STICKY = new Set(['TRIP_ALERT']);
+function readToastHistory(accountId: string) {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(toastHistoryKey(accountId)) || '[]');
+    return new Set(Array.isArray(parsed) ? parsed.map(String) : []);
+  } catch {
+    return new Set<string>();
+  }
+}
 
-/**
- * Toast thông báo realtime cho MỌI vai trò trên web: góc trên phải, tối đa 4 thẻ xếp dọc, rê chuột thì dừng đếm giờ.
- * Thường: tông xanh, tự ẩn sau 6 giây. Sự cố: viền đỏ, nền đỏ nhạt, icon cảnh báo, giữ tới khi tắt.
- * Bấm thẻ: mở trang liên quan và đánh dấu đã đọc. Chỉ hiện thông báo đến qua socket sau khi trang mở (không hiện lại thông báo cũ khi tải lại).
- */
+function rememberToast(accountId: string, ids: Set<string>, id: string) {
+  ids.add(id);
+  // Keep enough history to deduplicate the notification API's 100 most recent rows across reloads.
+  while (ids.size > 200) ids.delete(ids.values().next().value as string);
+  try { localStorage.setItem(toastHistoryKey(accountId), JSON.stringify([...ids])); } catch { /* storage can be unavailable in private browsing */ }
+}
+
+/** Realtime and missed unread notices for every role share the app-wide top-right toast region. */
 export function NotificationToaster() {
   const { account } = useAuth();
   const navigate = useNavigate();
-  const [toast, holder] = notification.useNotification({ placement: 'topRight', top: 16, maxCount: 4, stack: false, pauseOnHover: true, showProgress: true });
-  const seen = useRef(new Set<string>());
+  const toast = notification;
+  const accountId = account?.id == null ? '' : String(account.id);
   const role = account?.role ?? '';
+  const seen = useRef(new Set<string>());
+  const toasted = useRef(new Set<string>());
+  const pending = useRef<LiveNotice[]>([]);
+  const active = useRef(new Map<string, string>());
+  const activeToastKeys = useRef(new Set<string>());
+  const showNextRef = useRef<() => void>(() => undefined);
 
   const open = useCallback(async (notice: LiveNotice) => {
-    toast.destroy('notice:' + notice.id);
+    const key = toastKey(notice);
+    const wasActive = active.current.has(notice.id);
+    toast.destroy(key);
+    if (wasActive) {
+      active.current.delete(notice.id);
+      activeToastKeys.current.delete(key);
+      showNextRef.current();
+    }
     navigate(noticeLink(role, notice));
-    try { await api.post('/notifications/' + notice.id + '/read'); } catch { /* bảng chuông vẫn còn thông báo chưa đọc để thử lại */ }
+    try { await api.post('/notifications/' + notice.id + '/read'); } catch { /* leave it unread so it remains available in the notification center */ }
     publishNoticeChange();
   }, [toast, navigate, role]);
 
-  const show = useCallback((notice: LiveNotice) => {
-    if (seen.current.has(notice.id)) return;
-    seen.current.add(notice.id);
-    publishNoticeChange();
-    const incident = isIncidentNotice(notice.eventType);
-    toast.open({
-      key: 'notice:' + notice.id,
-      duration: incident || STICKY.has(notice.eventType ?? '') ? 0 : NORMAL_SECONDS,
-      className: incident ? 'hr-toast is-incident' : 'hr-toast',
-      role: incident ? 'alert' : 'status',
-      icon: incident ? <WarningSolidIcon className="hr-toast-icon" /> : <InfoCircleSolidIcon className="hr-toast-icon" />,
-      title: noticeTitle(notice.eventType),
-      description: (
-        <>
-          <span className="hr-toast-text">{notice.content}</span>
-          <time className="hr-toast-time" dateTime={notice.createdAt}>{clock.format(new Date(notice.createdAt))}</time>
-        </>
-      ),
-      onClick: () => void open(notice),
-    });
-  }, [toast, open, role]);
+  const showNext = useCallback(() => {
+    while (accountId && active.current.size < MAX_VISIBLE_NOTICES && pending.current.length) {
+      const notice = pending.current.shift()!;
+      if (active.current.has(notice.id)) continue;
+      const key = toastKey(notice);
+      const incident = isIncidentNotice(notice.eventType);
+      const tone = noticeTone(notice);
+      active.current.set(notice.id, key);
+      activeToastKeys.current.add(key);
+      rememberToast(accountId, toasted.current, notice.id);
+      toast.open({
+        key,
+        placement: 'topRight',
+        duration: incident || notice.eventType === 'TRIP_ALERT' ? 0 : NORMAL_SECONDS,
+        type: tone,
+        className: 'hr-toast',
+        role: tone === 'error' ? 'alert' : 'status',
+        title: noticeTitle(notice.eventType),
+        description: (
+          <>
+            <span className="hr-toast-text">{notice.content}</span>
+            <time className="hr-toast-time" dateTime={notice.createdAt}>{clock.format(new Date(notice.createdAt))}</time>
+          </>
+        ),
+        onClick: () => void open(notice),
+        onClose: () => {
+          if (active.current.get(notice.id) !== key) return;
+          active.current.delete(notice.id);
+          activeToastKeys.current.delete(key);
+          showNextRef.current();
+        },
+      });
+    }
+  }, [accountId, open, toast]);
+  showNextRef.current = showNext;
+
+  const show = useCallback((notice: LiveNotice, publish = true) => {
+    const id = String(notice.id);
+    if (!accountId || seen.current.has(id) || toasted.current.has(id)) return false;
+    seen.current.add(id);
+    pending.current.push({ ...notice, id });
+    if (publish) publishNoticeChange();
+    showNextRef.current();
+    return true;
+  }, [accountId]);
+
+  // Rehydrate local history per account so changing roles/accounts never leaks one user's notices.
+  useEffect(() => {
+    for (const key of activeToastKeys.current) toast.destroy(key);
+    activeToastKeys.current.clear();
+    active.current.clear();
+    pending.current = [];
+    seen.current.clear();
+    toasted.current = accountId ? readToastHistory(accountId) : new Set<string>();
+  }, [accountId, toast]);
 
   useEffect(() => {
-    if (!account || !getAccessToken()) return;
+    if (!accountId || !getAccessToken()) return;
     const socket = connectSocket();
+    let mounted = true;
+    const synchronizeUnread = async () => {
+      try {
+        const { data } = await api.get<Notice[]>('/notifications');
+        if (!mounted) return;
+        const unread = data.filter(item => Number(item.is_read) === 0)
+          .sort((a, b) => Date.parse(a.created_at || '') - Date.parse(b.created_at || ''));
+        let added = false;
+        for (const item of unread) added = show({ ...toLiveNotice(item), id: String(item.id) }, false) || added;
+        if (added) publishNoticeChange();
+      } catch {
+        // The next socket reconnect retries; role notification panels still show their normal load error state.
+      }
+    };
     const handler = (payload: LiveNotice) => show({ ...payload, id: String(payload.id) });
     socket.on('notification:new', handler);
-    return () => { socket.off('notification:new', handler); };
-  }, [account, show]);
+    socket.on('connect', synchronizeUnread);
+    void synchronizeUnread();
+    return () => {
+      mounted = false;
+      socket.off('notification:new', handler);
+      socket.off('connect', synchronizeUnread);
+    };
+  }, [accountId, show]);
 
-  useEffect(() => { if (!account) toast.destroy(); }, [account, toast]);
-  return holder;
+  useEffect(() => {
+    if (accountId) return;
+    for (const key of activeToastKeys.current) toast.destroy(key);
+    activeToastKeys.current.clear();
+    active.current.clear();
+    pending.current = [];
+    seen.current.clear();
+  }, [accountId, toast]);
+
+  return null;
 }

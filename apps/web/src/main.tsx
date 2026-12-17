@@ -9,6 +9,7 @@ import { AuthProvider } from "./app/providers/AuthProvider";
 import { queryClient } from "./lib/queryClient";
 import { applyThemeCssVariables } from "./styles/theme-tokens";
 import "./styles/index.css";
+import "./styles/feedback.css";
 
 applyThemeCssVariables();
 

@@ -65,6 +65,7 @@ export async function cancelOrder(m: EntityManager, user: User, order: Order, bo
     for (const manager of managers) await notify(m, manager.id, id, 'ORDER_CANCELLED', `Khách đã tự hủy đơn ${order.order_code}${reason ? `: ${reason}` : ''}.`);
   } else {
     await notify(m, String(order.customer_id), id, 'ORDER_CANCELLED', paidBefore > 0 ? `${text} Số tiền được hoàn: ${vnd(refund)} trên ${vnd(paidBefore)} đã trả.` : text);
+    await notify(m, String(user.id), id, 'ORDER_CANCELLED_BY_MANAGER', `Đã hủy đơn ${order.order_code}${reason ? `: ${reason}` : ''}.`);
   }
   const crew: { id: string }[] = await m.query(
     `SELECT DISTINCT CAST(x.id AS CHAR) id FROM (SELECT a.user_id id FROM trip_assignments a JOIN trips t ON t.id=a.trip_id WHERE t.order_id=?
