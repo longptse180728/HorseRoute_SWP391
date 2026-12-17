@@ -61,7 +61,9 @@ async function locateContact(contact: Contact | undefined, fallbackText: string 
     try { const found = await distance.locate({ country, city: contact.city, ward: contact.ward ?? '' }); area = { point: found.coordinates, precision: found.precision === 'ward' ? 'WARD' : 'CITY' }; }
     catch (error) { if (!(error instanceof BadRequestException)) serviceDown = true; /* thử tìm theo địa chỉ bên dưới */ }
   }
-  const text = [contact?.address, contact?.ward, contact?.city].filter(Boolean).join(', ') || fallbackText?.trim() || '';
+  // Bản đồ tìm địa danh nước ngoài theo chữ bản địa, nên bỏ phần tên Việt hoặc Latin.
+  const place = (name?: string) => name && country !== 'VN' ? nativeName(name) : name;
+  const text = [contact?.address, place(contact?.ward), place(contact?.city)].filter(Boolean).join(', ') || fallbackText?.trim() || '';
   if (text.length >= 3) {
     const accept = (point: LngLat | null) => point && (!area || distanceM(point, area.point) <= 25_000)
       ? { latitude: point[1], longitude: point[0], precision: (area ? 'ADDRESS' : 'SEARCH') as Precision } : null;
