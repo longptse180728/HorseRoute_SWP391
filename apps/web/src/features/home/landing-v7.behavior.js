@@ -20,6 +20,8 @@ INS=config?insuranceNames.map((name,i)=>[name,i?config.insurance[insuranceCodes[
 di=Math.min(2,Math.max(0,D.length-1)),ci=0,n=1,MX=config?Math.max(1,...P.flat()):1;
 $$("[data-fee]").forEach(e=>{e.textContent=config?fm(config.fees[e.dataset.fee])+e.dataset.unit:'—';});
 $$("[data-legacy-fuel]").forEach(e=>{e.hidden=!(config?.fees.fuelPer100Km>0);});
+$$("[data-legacy-crew]").forEach(e=>{e.hidden=!(config?.fees.crewPerDay>0);});
+$$("[data-legacy-staff]").forEach(e=>{e.hidden=!(config?.fees.crewPerDay>0||config?.fees.fuelPer100Km>0);});
 $("#pricing-version-note").textContent=config?'Bảng giá #'+priceBook.id+' · '+priceBook.title+' · Báo giá có hiệu lực '+config.quoteValidityHours+' giờ.':'Chưa tải được bảng giá. Vui lòng thử lại hoặc liên hệ để nhận báo giá.';
 function fm(v){return v.toLocaleString("vi-VN")+" ₫"}
 function pr(){
