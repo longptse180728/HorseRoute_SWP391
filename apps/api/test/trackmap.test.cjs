@@ -376,7 +376,12 @@ test('POST positions: validation, assignment, IN_TRANSIT, running non-air leg; d
   await bad({ points: [{ latitude: '11', longitude: 106.35, recordedAt: at(-1).toISOString() }] });
 
   await assert.rejects(() => service.recordPositions({ id: '3', role: Role.COORDINATOR }, '100', { points: [point()] }), e => e.getStatus() === 403);
-  await assert.rejects(() => service.recordPositions({ id: '8', role: Role.DRIVER_ESCORT }, '100', { points: [point()] }), e => e.getStatus() === 403 && /Chỉ tài xế của chuyến/.test(e.message), 'ESCORT không gửi GPS');
+  // Hộ tống được phân công cũng gửi được GPS, ghi dưới tên chính họ.
+  const byEscort = {};
+  assert.deepEqual(await new TrackingService(mapRepo({}, byEscort)).recordPositions({ id: '8', role: Role.DRIVER_ESCORT }, '100', { points: [point()] }), { legId: '10', accepted: 1, duplicates: 0 });
+  assert.equal(byEscort.inserted.userId, '8');
+  // Được phân công nhưng không có vai trò tài xế/hộ tống thì bị chặn.
+  await assert.rejects(() => new TrackingService(mapRepo({ getDriverAssignment: async () => ({ role: null }) })).recordPositions(driver, '100', { points: [point()] }), e => e.getStatus() === 403 && /Chỉ tài xế hoặc hộ tống/.test(e.message));
   await assert.rejects(() => service.recordPositions({ id: '9', role: Role.DRIVER_ESCORT }, '100', { points: [point()] }), e => e.getStatus() === 404);
   const conflict = repo => assert.rejects(() => new TrackingService(mapRepo(repo)).recordPositions(driver, '100', { points: [point()] }), e => e.getStatus() === 409);
   await conflict({ findTrip: async () => ({ id: '100', orderId: '50', orderCode: 'W', orderStatus: OrderStatus.READY, plannedBy: '3' }) });

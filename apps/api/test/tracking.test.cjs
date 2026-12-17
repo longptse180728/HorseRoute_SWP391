@@ -891,7 +891,7 @@ test('Realtime: transaction lỗi → không emit; socket/DB lỗi sau commit �
 });
 
 // ─── Chia quyền Tài xế / Hộ tống theo trip_assignments.role ───────────────────
-test('Role split: only the trip DRIVER records milestones / completes legs / sends GPS; only the ESCORT writes horse logs', async () => {
+test('Role split: only the trip DRIVER records milestones / completes legs; DRIVER and ESCORT send GPS; only the ESCORT writes horse logs', async () => {
   const stranger = { id: '9', role: Role.DRIVER_ESCORT };
   const by = (userId) => async (_trip, id) => (id === userId ? { role: userId === '6' ? 'ESCORT' : 'DRIVER' } : undefined);
   const repo = (overrides = {}) => {
@@ -910,17 +910,17 @@ test('Role split: only the trip DRIVER records milestones / completes legs / sen
   const log = account => new TrackingService(repo()).createHorseLog(account, '10', { horseId: '21', conditionStatus: 'STABLE', note: 'ổn', loggedAt: when });
   const status = promise => promise.then(() => 200, e => e.getStatus());
 
-  // ESCORT bị chặn ở mọi thao tác của tài xế (403, đúng thông điệp); người không phân công 403/404 như cũ
+  // ESCORT bị chặn khi ghi mốc và hoàn thành chặng (403, đúng thông điệp); người không phân công 403/404 như cũ
   for (const action of [milestone, complete]) {
     assert.equal(await status(action(escort)), 403);
     assert.equal(await status(action(stranger)), 403);
   }
-  assert.equal(await status(positions(escort)), 403);
+  // Cả hai vai trò qua được kiểm tra quyền gửi GPS và dừng ở kiểm tra chặng đang chạy (409: chuyến mẫu không có chặng)
+  for (const account of [driver, escort]) assert.equal(await status(positions(account)), 409);
   assert.equal(await status(positions(stranger)), 404);
   await assert.rejects(() => milestone(escort), e => /Chỉ tài xế của chuyến mới được ghi mốc\/gửi vị trí/.test(e.message));
-  await assert.rejects(() => positions(escort), e => /Chỉ tài xế của chuyến mới được ghi mốc\/gửi vị trí/.test(e.message));
-  // DRIVER không qua được kiểm tra vai trò (kết quả khác 403 vai trò): mốc/hoàn thành/GPS tới các kiểm tra nghiệp vụ sau đó
-  for (const action of [milestone, complete, positions]) {
+  // DRIVER không qua được kiểm tra vai trò (kết quả khác 403 vai trò): mốc/hoàn thành tới các kiểm tra nghiệp vụ sau đó
+  for (const action of [milestone, complete]) {
     await action(driver).catch(e => assert.notEqual(e.message, 'Chỉ tài xế của chuyến mới được ghi mốc/gửi vị trí.'));
   }
   // Nhật ký ngựa: chỉ ESCORT; DRIVER 403 "Nhật ký ngựa do hộ tống ghi"; người không phân công 403

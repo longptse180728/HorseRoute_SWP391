@@ -120,7 +120,11 @@ test('React marker labels escape backend text, public keys never enter the provi
   const data = publicMap(); data.waypoints[1].label = '<img src=x onerror=alert(1)>';
   data.waypoints[1].key = 'PRIVATE_INTERNAL_ID';
   const view = draw(renderer.default, { model: adapter.publicMapModel(data) });
-  assert.match(view.html, /&lt;img/); assert.doesNotMatch(view.html, /<img|PRIVATE_INTERNAL_ID/);
+  assert.match(view.html, /&lt;img/);
+  // Ảnh duy nhất được phép là icon xe của ứng dụng; nhãn từ backend không được thành thẻ thật.
+  const images = view.html.match(/<img[^>]*>/g) || [];
+  assert.equal(images.length, 1); assert.match(images[0], /^<img src="\/brand\/truck-marker\.png" alt="" aria-hidden="true"/);
+  assert.doesNotMatch(view.html, /PRIVATE_INTERNAL_ID/);
 });
 
 test('Customer renderer keeps original layer IDs, complete-leg colors, stop icons, truck and viewport policy', () => {
@@ -146,7 +150,7 @@ test('Customer renderer keeps original layer IDs, complete-leg colors, stop icon
   assert.equal(customerAdapter.customerMapModel(moved).fitKey, model.fitKey, 'Customer marker change does not force viewport refit');
 });
 
-test('Customer timeline HTML matches five pre-extraction baselines including ETA window and border semantics', () => {
+test('Customer timeline HTML matches five reviewed baselines including ETA and border semantics', () => {
   const golden = JSON.parse(fs.readFileSync(path.join(__dirname, 'customer-journey-baseline.json'), 'utf8'));
   for (const [name, data] of Object.entries(customerCases())) {
     assert.equal(draw(customerTimeline.default, { timeline: data, now }).html, golden[name], name);
