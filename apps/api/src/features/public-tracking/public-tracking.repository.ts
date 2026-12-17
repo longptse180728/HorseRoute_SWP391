@@ -14,6 +14,7 @@ export interface ApprovalRow {
 export interface EventRow {
   kind: string; at: StoredTime;
   waypointLabel?: string | null; waypointKind?: string | null; borderStage?: string | null;
+  sourceKind?: 'MILESTONE' | 'WAYPOINT_CHECKIN' | null; sourceId?: string | null;
 }
 export interface OverviewRow {
   horseCount: number; actualDepartureAt: StoredTime; actualArrivalAt: StoredTime;
@@ -28,11 +29,15 @@ export interface CareRow {
 export interface CarePhotoRow {
   attachmentId: string; activityType: string; horseName: string | null; performedAt: StoredTime;
 }
+export interface CheckinPhotoRow {
+  attachmentId: string; sourceKind: 'MILESTONE' | 'WAYPOINT_CHECKIN'; sourceId: string; uploadedAt: StoredTime;
+}
 export interface StoredPhotoRow {
   storagePath: string; fileType: string;
 }
 export interface TrackingReader {
   order(code: string): Promise<TrackingOrder | null>;
+  orderById?(orderId: string): Promise<TrackingOrder | null>;
   approvals(orderId: string): Promise<ApprovalRow[]>;
   overview(orderId: string, tripId: string): Promise<OverviewRow>;
   events(orderId: string, tripId: string, international: boolean): Promise<EventRow[]>;
@@ -40,6 +45,8 @@ export interface TrackingReader {
   care?(orderId: string, tripId: string): Promise<CareRow[]>;
   carePhotos?(orderId: string, tripId: string): Promise<CarePhotoRow[]>;
   carePhotoFile?(attachmentId: string, orderId: string, tripId: string): Promise<StoredPhotoRow | null>;
+  checkinPhotos?(orderId: string, tripId: string): Promise<CheckinPhotoRow[]>;
+  checkinPhotoFile?(attachmentId: string, orderId: string, tripId: string): Promise<StoredPhotoRow | null>;
   journey(orderId: string, tripId: string): Promise<JourneyData | null>;
 }
 export interface PublicTrackingStore {
@@ -105,6 +112,29 @@ class Reader implements TrackingReader {
     row.destinationCity = unwrap(row.destinationCity);
     return row;
   }
+  async orderById(orderId: string): Promise<TrackingOrder | null> {
+    const rows: TrackingOrder[] = await this.db.query(`SELECT CAST(o.id AS CHAR) AS id, o.status,
+      o.recipient_phone AS recipientPhone, JSON_EXTRACT(o.booking_details,'$.recipient.phone') AS bookingPhone,
+      o.origin_country AS originCountry, o.destination_country AS destinationCountry,
+      JSON_EXTRACT(o.booking_details,'$.sender.city') AS originCity,
+      JSON_EXTRACT(o.booking_details,'$.recipient.city') AS destinationCity,
+      CAST(o.reviewed_by AS CHAR) AS reviewedBy, o.reviewed_at AS reviewedAt,
+      CAST(t.id AS CHAR) AS tripId, CAST(t.planned_by AS CHAR) AS plannedBy,
+      t.planned_departure_at AS plannedDepartureAt, t.planned_arrival_at AS plannedArrivalAt
+      FROM orders o LEFT JOIN trips t ON t.order_id=o.id WHERE o.id=? LIMIT 1`, [orderId]);
+    const row = rows[0];
+    if (!row) return null;
+    const unwrap = (value: unknown) => {
+      if (typeof value === 'string' && value.startsWith('"')) {
+        try { return JSON.parse(value); } catch { return null; }
+      }
+      return value;
+    };
+    row.bookingPhone = unwrap(row.bookingPhone);
+    row.originCity = unwrap(row.originCity);
+    row.destinationCity = unwrap(row.destinationCity);
+    return row;
+  }
   approvals(orderId: string): Promise<ApprovalRow[]> {
     return this.db.query(`SELECT CAST(actor_id AS CHAR) AS actorId, occurred_at AS occurredAt,
       old_value AS oldValue, new_value AS newValue FROM audit_logs
@@ -125,12 +155,12 @@ class Reader implements TrackingReader {
     return row;
   }
   events(orderId: string, tripId: string, international: boolean): Promise<EventRow[]> {
-    return this.db.query(`SELECT kind, at, waypointLabel, waypointKind, borderStage FROM (
-      SELECT m.milestone_type AS kind,m.occurred_at AS at,NULL AS waypointLabel,NULL AS waypointKind,NULL AS borderStage,0 AS source,m.id AS sortId
+    return this.db.query(`SELECT kind, at, waypointLabel, waypointKind, borderStage, sourceKind, sourceId FROM (
+      SELECT m.milestone_type AS kind,m.occurred_at AS at,NULL AS waypointLabel,NULL AS waypointKind,NULL AS borderStage,'MILESTONE' AS sourceKind,CAST(m.id AS CHAR) AS sourceId,0 AS source,m.id AS sortId
       FROM leg_milestones m JOIN legs l ON l.id=m.leg_id JOIN trips t ON t.id=l.trip_id
       WHERE t.id=? AND t.order_id=? AND (?=1 OR m.milestone_type<>'CUSTOMS_CLEARED')
       UNION ALL
-      SELECT 'WAYPOINT_CHECKIN' AS kind,w.occurred_at AS at,p.label AS waypointLabel,p.kind AS waypointKind,p.borderStage AS borderStage,1 AS source,w.id AS sortId
+      SELECT 'WAYPOINT_CHECKIN' AS kind,w.occurred_at AS at,p.label AS waypointLabel,p.kind AS waypointKind,p.borderStage AS borderStage,'WAYPOINT_CHECKIN' AS sourceKind,CAST(w.id AS CHAR) AS sourceId,1 AS source,w.id AS sortId
       FROM leg_waypoint_checkins w JOIN legs l ON l.id=w.leg_id JOIN trips t ON t.id=l.trip_id
       JOIN JSON_TABLE(t.route_plan,'$.waypoints[*]' COLUMNS(
         waypointId VARCHAR(64) PATH '$.id',kind VARCHAR(20) PATH '$.kind',label VARCHAR(160) PATH '$.label',borderStage VARCHAR(20) PATH '$.borderStage')) p ON p.waypointId=w.waypoint_id
@@ -184,6 +214,71 @@ class Reader implements TrackingReader {
       WHERE a.id=? AND t.id=? AND t.order_id=? AND a.file_type IN ('JPG','PNG')
         AND NOT EXISTS (SELECT 1 FROM horse_care_activities corr WHERE corr.corrects_activity_id=c.id)
       LIMIT 1`, [attachmentId, tripId, orderId]);
+    return row ?? null;
+  }
+  checkinPhotos(orderId: string, tripId: string): Promise<CheckinPhotoRow[]> {
+    return this.db.query(`SELECT attachmentId, sourceKind, sourceId, uploadedAt FROM (
+      SELECT CAST(a.id AS CHAR) AS attachmentId, 'MILESTONE' AS sourceKind, CAST(m.id AS CHAR) AS sourceId, a.uploaded_at AS uploadedAt, a.id AS sortId
+      FROM attachments a
+      JOIN leg_milestones m ON m.id=a.leg_milestone_id
+      JOIN legs l ON l.id=m.leg_id
+      JOIN trips t ON t.id=l.trip_id
+      LEFT JOIN locations dest ON dest.id=l.to_location_id
+      WHERE t.id=? AND t.order_id=? AND a.file_type IN ('JPG','PNG')
+        AND a.leg_milestone_id IS NOT NULL AND a.waypoint_checkin_id IS NULL
+        AND a.horse_log_id IS NULL AND a.incident_id IS NULL AND a.care_activity_id IS NULL
+        AND (
+          (m.milestone_type='DEPARTED' AND l.seq_no=1)
+          OR (m.milestone_type='DELIVERED' AND l.seq_no=(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id))
+          OR (m.milestone_type='ARRIVED_AT_STOP' AND l.seq_no<(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id) AND dest.location_type='REST_STOP')
+        )
+      UNION ALL
+      SELECT CAST(a.id AS CHAR) AS attachmentId, 'WAYPOINT_CHECKIN' AS sourceKind, CAST(w.id AS CHAR) AS sourceId, a.uploaded_at AS uploadedAt, a.id AS sortId
+      FROM attachments a
+      JOIN leg_waypoint_checkins w ON w.id=a.waypoint_checkin_id
+      JOIN legs l ON l.id=w.leg_id
+      JOIN trips t ON t.id=l.trip_id
+      JOIN JSON_TABLE(t.route_plan,'$.waypoints[*]' COLUMNS(
+        waypointId VARCHAR(64) PATH '$.id', kind VARCHAR(20) PATH '$.kind'
+      )) p ON p.waypointId=w.waypoint_id
+      WHERE t.id=? AND t.order_id=? AND a.file_type IN ('JPG','PNG')
+        AND a.waypoint_checkin_id IS NOT NULL AND a.leg_milestone_id IS NULL
+        AND a.horse_log_id IS NULL AND a.incident_id IS NULL AND a.care_activity_id IS NULL
+        AND t.plan_status='APPROVED' AND t.approved_at IS NOT NULL AND w.occurred_at>=t.approved_at
+        AND p.kind='REST_STOP'
+      ) checkin_photos ORDER BY uploadedAt ASC, sortId ASC`, [tripId, orderId, tripId, orderId]);
+  }
+  async checkinPhotoFile(attachmentId: string, orderId: string, tripId: string): Promise<StoredPhotoRow | null> {
+    const [row]: StoredPhotoRow[] = await this.db.query(`SELECT storagePath, fileType FROM (
+      SELECT a.storage_path AS storagePath, a.file_type AS fileType
+      FROM attachments a
+      JOIN leg_milestones m ON m.id=a.leg_milestone_id
+      JOIN legs l ON l.id=m.leg_id
+      JOIN trips t ON t.id=l.trip_id
+      LEFT JOIN locations dest ON dest.id=l.to_location_id
+      WHERE a.id=? AND t.id=? AND t.order_id=? AND a.file_type IN ('JPG','PNG')
+        AND a.leg_milestone_id IS NOT NULL AND a.waypoint_checkin_id IS NULL
+        AND a.horse_log_id IS NULL AND a.incident_id IS NULL AND a.care_activity_id IS NULL
+        AND (
+          (m.milestone_type='DEPARTED' AND l.seq_no=1)
+          OR (m.milestone_type='DELIVERED' AND l.seq_no=(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id))
+          OR (m.milestone_type='ARRIVED_AT_STOP' AND l.seq_no<(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id) AND dest.location_type='REST_STOP')
+        )
+      UNION ALL
+      SELECT a.storage_path AS storagePath, a.file_type AS fileType
+      FROM attachments a
+      JOIN leg_waypoint_checkins w ON w.id=a.waypoint_checkin_id
+      JOIN legs l ON l.id=w.leg_id
+      JOIN trips t ON t.id=l.trip_id
+      JOIN JSON_TABLE(t.route_plan,'$.waypoints[*]' COLUMNS(
+        waypointId VARCHAR(64) PATH '$.id', kind VARCHAR(20) PATH '$.kind'
+      )) p ON p.waypointId=w.waypoint_id
+      WHERE a.id=? AND t.id=? AND t.order_id=? AND a.file_type IN ('JPG','PNG')
+        AND a.waypoint_checkin_id IS NOT NULL AND a.leg_milestone_id IS NULL
+        AND a.horse_log_id IS NULL AND a.incident_id IS NULL AND a.care_activity_id IS NULL
+        AND t.plan_status='APPROVED' AND t.approved_at IS NOT NULL AND w.occurred_at>=t.approved_at
+        AND p.kind='REST_STOP'
+      ) allowed_checkin LIMIT 1`, [attachmentId, tripId, orderId, attachmentId, tripId, orderId]);
     return row ?? null;
   }
 }

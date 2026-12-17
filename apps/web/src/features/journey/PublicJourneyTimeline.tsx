@@ -2,6 +2,7 @@ import type { PublicJourneyTimelineData } from '@my-project/shared';
 import JourneyEventList from './JourneyEventList';
 import { publicJourneyEvents } from './public-journey-adapter';
 import type { JourneyLanguage } from './journey.types';
+import PublicCheckinPhotoStrip from './PublicCheckinPhotoStrip';
 import './journey-public.css';
 
 export default function PublicJourneyTimeline({ timeline, language = 'vi' }: {
@@ -27,7 +28,13 @@ export default function PublicJourneyTimeline({ timeline, language = 'vi' }: {
       ))}</dl>}
       {events.length === 0 ? <p>{vi ? 'Chưa có mốc hành trình được phép công bố.' : 'No publicly shareable journey events are available.'}</p> : (
         <JourneyEventList events={events} className="journey-events"
-          whenLabel={at => ({ day: day.format(new Date(at)), time: hour.format(new Date(at)) })} />
+          whenLabel={at => ({ day: day.format(new Date(at)), time: hour.format(new Date(at)) })}
+          renderExtra={event => {
+            const item = events.find(entry => entry.key === event.key);
+            return item?.photos?.length
+              ? <PublicCheckinPhotoStrip photos={item.photos} caption={item.title} language={language} />
+              : null;
+          }} />
       )}
       {timeline.eventsTruncated && <p role="note">{vi ? 'Danh sách chỉ hiển thị các mốc gần nhất.' : 'Only the most recent events are shown.'}</p>}
     </section>

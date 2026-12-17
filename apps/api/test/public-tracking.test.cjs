@@ -6,7 +6,7 @@ const path = require('node:path');
 require('reflect-metadata');
 require('ts-node').register({ project: path.resolve(__dirname, '../tsconfig.json'), transpileOnly: true });
 const { lookupSchema, snapshotSchema, normalizeRecipientPhone, officialRecipientPhone } = require('../src/features/public-tracking/public-tracking.validation');
-const { PublicTrackingService, approvalEligible } = require('../src/features/public-tracking/public-tracking.service');
+const { PublicTrackingService, approvalEligible, encryptCheckinPhotoToken, decryptCheckinPhotoToken } = require('../src/features/public-tracking/public-tracking.service');
 const { PublicTrackingRepository } = require('../src/features/public-tracking/public-tracking.repository');
 const { RedisTrackingLimiter, TrackingThrottle } = require('../src/features/public-tracking/public-tracking-limiter');
 const { createApp } = require('../src/app');
@@ -410,4 +410,138 @@ test('repository exception and aborted HTTP request settle their own reservation
     complete(null); await settled;
     assert.equal(pending.size, 0); assert.deepEqual(outcomes, [false, false]);
   } finally { await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }); }
+});
+
+test('encrypted v2 check-in photo tokens: round-trip, unique IV, no plaintext IDs, tampering and expiry return null', () => {
+  const t1 = encryptCheckinPhotoToken('9007199254740993', '11', '22', now);
+  const t2 = encryptCheckinPhotoToken('9007199254740993', '11', '22', now);
+  assert.notEqual(t1, t2, 'each token must use a fresh random IV');
+  assert.match(t1, /^v2\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+  for (const seg of t1.split('.')) {
+    const plain = Buffer.from(seg, 'base64url').toString('utf8');
+    assert.equal(plain.includes('9007199254740993'), false);
+    assert.equal(plain.includes('CHECKIN'), false);
+  }
+  assert.deepEqual(decryptCheckinPhotoToken(t1, now + 60_000), { a: '9007199254740993', o: '11', t: '22' });
+  assert.equal(decryptCheckinPhotoToken(t1, now + 15 * 60 * 1000 + 1), null, 'expired token rejected');
+
+  const flipChar = s => (s[0] === 'A' ? 'B' : 'A') + s.slice(1);
+  const [ver, iv, ct, tag] = t1.split('.');
+  assert.equal(decryptCheckinPhotoToken(`v1.${iv}.${ct}.${tag}`, now), null);
+  assert.equal(decryptCheckinPhotoToken(`${ver}.${flipChar(iv)}.${ct}.${tag}`, now), null);
+  assert.equal(decryptCheckinPhotoToken(`${ver}.${iv}.${flipChar(ct)}.${tag}`, now), null);
+  assert.equal(decryptCheckinPhotoToken(`${ver}.${iv}.${ct}.${flipChar(tag)}`, now), null);
+  assert.equal(decryptCheckinPhotoToken(`${iv}.${ct}`, now), null);
+});
+
+test('public check-in photos: exact sourceKind/sourceId mapping, max 5 limit, and CARE/CHECKIN scope isolation', async () => {
+  const f = fixture();
+  f.state.events = [
+    { kind: 'DELIVERED', at: '2026-12-09T05:00:00Z', sourceKind: 'MILESTONE', sourceId: '10' },
+    { kind: 'WAYPOINT_CHECKIN', at: '2026-12-09T03:00:00Z', waypointLabel: 'Trạm nghỉ 1', waypointKind: 'REST_STOP', sourceKind: 'WAYPOINT_CHECKIN', sourceId: '10' },
+    { kind: 'DEPARTED', at: '2026-12-09T01:02:00Z', sourceKind: 'MILESTONE', sourceId: '9' },
+  ];
+  const checkinRows = [
+    { attachmentId: '101', sourceKind: 'MILESTONE', sourceId: '9', uploadedAt: '2026-12-09T01:02:00Z' },
+    { attachmentId: '102', sourceKind: 'WAYPOINT_CHECKIN', sourceId: '10', uploadedAt: '2026-12-09T03:00:00Z' },
+    ...[1, 2, 3, 4, 5, 6].map(i => ({ attachmentId: String(200 + i), sourceKind: 'MILESTONE', sourceId: '10', uploadedAt: '2026-12-09T05:00:00Z' })),
+  ];
+  const carePhotoRows = [{ attachmentId: '501', activityType: 'FEED', horseName: 'H1', performedAt: '2026-12-09T02:00:00Z' }];
+  const fileCalls = [];
+  const reader = {
+    order: async () => structuredClone(f.state.order),
+    orderById: async () => structuredClone(f.state.order),
+    approvals: async () => structuredClone(f.state.approvals),
+    overview: async () => structuredClone(f.state.overview),
+    events: async () => structuredClone(f.state.events),
+    welfare: async () => structuredClone(f.state.welfare),
+    care: async () => [],
+    carePhotos: async () => carePhotoRows,
+    checkinPhotos: async () => checkinRows,
+    journey: async () => null,
+    carePhotoFile: async (...args) => { fileCalls.push(['care', ...args]); return null; },
+    checkinPhotoFile: async (...args) => { fileCalls.push(['checkin', ...args]); return null; },
+  };
+  const service = new PublicTrackingService({ read: work => work(reader) }, () => now);
+  const snap = await service.lookup(input);
+  assert.ok(snap);
+  assert.ok(snapshotSchema.safeParse(snap).success);
+  // reverse() puts DEPARTED at index 0, WAYPOINT_CHECKIN(10) at 1, DELIVERED(10) at 2
+  assert.equal(snap.events[0].photos.length, 1);
+  assert.equal(snap.events[1].photos.length, 1);
+  assert.equal(snap.events[2].photos.length, 5, 'capped at 5 photos per event');
+  assert.notEqual(snap.events[1].photos[0].key, snap.events[2].photos[0].key);
+
+  const checkinToken = snap.events[0].photos[0].url.split('/').pop();
+  const careToken = snap.care.photos[0].url.split('/').pop();
+  await service.photo(checkinToken);
+  await service.photo(careToken);
+  assert.deepEqual(fileCalls, [
+    ['checkin', '101', '11', '22'],
+    ['care', '501', '11', '22'],
+  ], 'strict scope isolation: never fallback across CARE and CHECKIN branches');
+
+  // Re-verify order eligibility at retrieval time: revoked approval must reject valid v2 token
+  f.state.approvals = [];
+  assert.equal(await service.photo(checkinToken), null);
+});
+
+test('public check-in repository SQL enforces order/trip scope, eligible milestones, and single-parent isolation', async () => {
+  const queries = [];
+  const db = { transaction: async (_iso, work) => work({ query: async (sql, params) => { queries.push({ sql, params }); return []; } }) };
+  const repo = new PublicTrackingRepository(db);
+  await repo.read(async r => {
+    await r.checkinPhotos('11', '22');
+    await r.checkinPhotoFile('99', '11', '22');
+  });
+  assert.equal(queries.length, 2);
+  for (const q of queries) {
+    assert.match(q.sql, /a\.file_type IN \('JPG','PNG'\)/);
+    assert.match(q.sql, /a\.horse_log_id IS NULL AND a\.incident_id IS NULL AND a\.care_activity_id IS NULL/);
+    assert.match(q.sql, /m\.milestone_type='DEPARTED' AND l\.seq_no=1/);
+    assert.match(q.sql, /p\.kind='REST_STOP'/);
+    assert.match(q.sql, /dest\.location_type='REST_STOP'/);
+  }
+});
+
+test('HTTP GET /public/tracking/photos/:token serves valid encrypted check-in photo and rejects tampered/missing with 404', async () => {
+  const fs = require('fs');
+  const os = require('os');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pt-checkin-photo-'));
+  const fileKey = '11111111-2222-3333-4444-555555555555';
+  const jpgPath = path.join(tmpDir, fileKey);
+  fs.writeFileSync(jpgPath, Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]));
+  const prevStorage = process.env.DOCUMENT_STORAGE_DIR;
+  process.env.DOCUMENT_STORAGE_DIR = tmpDir;
+  const f = fixture();
+  const reader = {
+    orderById: async id => (id === '11' ? structuredClone(f.state.order) : null),
+    approvals: async () => structuredClone(f.state.approvals),
+    checkinPhotoFile: async (attId, ordId, tripId) => (attId === '777' && ordId === '11' && tripId === '22'
+      ? { storagePath: fileKey, fileType: 'JPG' } : null),
+  };
+  const service = new PublicTrackingService({ read: work => work(reader) }, () => now);
+  const limiter = { total: async () => {}, admit: async () => 't', settle: async () => {} };
+  const tokens = new TokenService('synthetic-public-tracking-test-secret-long-enough');
+  const app = createApp({ services: { users: { getById: async () => null }, publicTracking: { service, limiter } }, tokens,
+    corsOrigin: 'http://localhost:5173', production: true, requestLimit: 1000 });
+  const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
+  try {
+    const validToken = encryptCheckinPhotoToken('777', '11', '22', now);
+    const okRes = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/public/tracking/photos/${validToken}`);
+    assert.equal(okRes.status, 200);
+    assert.equal(okRes.headers.get('content-type'), 'image/jpeg');
+    assert.equal(okRes.headers.get('cache-control'), 'private, no-store');
+    assert.equal(okRes.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(okRes.headers.get('x-content-type-options'), 'nosniff');
+
+    const badOrderToken = encryptCheckinPhotoToken('777', '999', '22', now);
+    assert.equal((await fetch(`http://127.0.0.1:${server.address().port}/api/v1/public/tracking/photos/${badOrderToken}`)).status, 404);
+    assert.equal((await fetch(`http://127.0.0.1:${server.address().port}/api/v1/public/tracking/photos/v2.bad.token.here`)).status, 404);
+  } finally {
+    await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
+    if (prevStorage === undefined) delete process.env.DOCUMENT_STORAGE_DIR;
+    else process.env.DOCUMENT_STORAGE_DIR = prevStorage;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

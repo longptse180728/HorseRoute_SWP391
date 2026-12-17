@@ -24,6 +24,9 @@ let StopTimeline;
 let PublicJourneyTimeline;
 let publicBundleInputs;
 let blobCalls;
+let PublicPhotoStrip;
+let photoAdapter;
+let InteractivePhotoStrip;
 
 function photo(id, name) {
   return {
@@ -84,11 +87,21 @@ before(async () => {
     },
   };
 
-  const [stripMod, customerMod, stopMod, publicMod] = await Promise.all([
+  const hookRuntime = { name: 'public-photo-unit-hook-runtime', setup(build) {
+    build.onResolve({ filter: /^react$/ }, () => ({ path: 'unit-hooks', namespace: 'task091-hooks' }));
+    build.onResolve({ filter: /^react-dom$/ }, () => ({ path: 'unit-portal', namespace: 'task091-hooks' }));
+    build.onLoad({ filter: /.*/, namespace: 'task091-hooks' }, ({ path: name }) => ({ loader: 'js', contents: name === 'unit-portal'
+      ? 'exports.createPortal=(node)=>node;'
+      : ['useState','useEffect','useRef'].map(name => `exports.${name}=(...args)=>globalThis.__TASK091_HOOKS__.${name}(...args);`).join('\n') }));
+  } };
+  const [stripMod, customerMod, stopMod, publicMod, photoMod, adapterMod, interactiveMod] = await Promise.all([
     bundle('src/features/tracking/CheckinPhotoStrip.tsx', [noCss, mockAttachmentImage, mockUi]),
     bundle('src/features/tracking/customer/CustomerJourneyTimeline.tsx', [noCss, mockAttachmentImage, mockUi]),
     bundle('src/features/tracking/driver/StopTimeline.tsx', [noCss, mockAttachmentImage, mockUi]),
     bundle('src/features/journey/PublicJourneyTimeline.tsx', [noCss]),
+    bundle('src/features/journey/PublicCheckinPhotoStrip.tsx', [noCss]),
+    bundle('src/features/journey/public-journey-adapter.ts'),
+    bundle('src/features/journey/PublicCheckinPhotoStrip.tsx', [noCss, hookRuntime]),
   ]);
 
   CheckinPhotoStrip = stripMod.default;
@@ -97,6 +110,9 @@ before(async () => {
   StopTimeline = stopMod.default;
   PublicJourneyTimeline = publicMod.default;
   publicBundleInputs = publicMod.__inputs;
+  PublicPhotoStrip = photoMod.default;
+  photoAdapter = adapterMod;
+  InteractivePhotoStrip = interactiveMod.default;
 });
 
 test('BR-PV-01 / 02 / 03: CheckinPhotoStrip renders 1..5 read-only photos, omits storagePath, and returns null when empty', () => {
@@ -240,22 +256,81 @@ test('BR-PV-01 / 02: StopTimeline maps route-plan and multi-leg photos to exact 
   assert.match(html.slice(idxDest), /data-att-id="att-end"/);
 });
 
-test('BR-PV-05: PublicJourneyTimeline stays isolated with zero photo code or tracking API in dependency graph', () => {
-  assert.equal(publicBundleInputs.some(f => /CheckinPhotoStrip|AttachmentImage|PhotoLightbox|tracking\.api/.test(f)), false);
+test('BR-PV-05: PublicJourneyTimeline stays isolated from private tracking API, preserves legacy DOM, and renders valid v2 check-in photos per event', () => {
+  assert.equal(publicBundleInputs.some(f => /(^|[\\/])CheckinPhotoStrip\.tsx$|AttachmentImage|PhotoLightbox|tracking\.api|public-tracking\.api/.test(f)), false);
 
-  const html = renderToStaticMarkup(
+  const legacyHtml = renderToStaticMarkup(
     React.createElement(PublicJourneyTimeline, {
       language: 'vi',
       timeline: {
+        international: false,
         plannedDepartureAt: '2026-12-15T06:00:00Z',
         actualDepartureAt: '2026-12-15T06:05:00Z',
-        estimatedArrivalAt: '2026-12-16T10:00:00Z',
-        events: [{ key: 'e1', at: '2026-12-15T06:05:00Z', label: 'Đã khởi hành', detail: null }],
+        plannedArrivalAt: '2026-12-16T10:00:00Z',
+        actualArrivalAt: null,
+        deliveredAt: null,
+        eventsTruncated: false,
+        events: [{ key: 'e1', kind: 'DEPARTED', at: '2026-12-15T06:05:00Z', title: 'Đã khởi hành', detail: null }],
       },
     }),
   );
-  assert.equal(html.includes('trk-thumbs'), false);
-  assert.equal(html.includes('Ảnh bằng chứng'), false);
+  assert.equal(legacyHtml.includes('trk-thumbs'), false);
+  assert.equal(legacyHtml.includes('public-checkin-photo-strip'), false);
+  assert.equal(legacyHtml.includes('<img'), false);
+
+  const photoHtml = renderToStaticMarkup(
+    React.createElement(PublicJourneyTimeline, {
+      language: 'vi',
+      timeline: {
+        international: false,
+        plannedDepartureAt: '2026-12-15T06:00:00Z',
+        actualDepartureAt: '2026-12-15T06:05:00Z',
+        plannedArrivalAt: '2026-12-16T10:00:00Z',
+        actualArrivalAt: null,
+        deliveredAt: '2026-12-15T18:00:00Z',
+        eventsTruncated: false,
+        events: [
+          {
+            key: 'e-dep', kind: 'DEPARTED', at: '2026-12-15T06:05:00Z', title: 'Tài xế đã bắt đầu chuyến đi', detail: 'Xuất phát',
+            photos: [{ key: 'pk-dep-1', url: '/public/tracking/photos/v2.iv1.ct1.tag1', takenAt: '2026-12-15T06:05:00Z' }],
+          },
+          {
+            key: 'e-wp', kind: 'WAYPOINT_CHECKIN', at: '2026-12-15T10:00:00Z', title: 'Xe đã đến điểm dừng Trạm nghỉ 1', detail: 'Điểm nghỉ',
+            photos: [
+              { key: 'pk-wp-1', url: '/public/tracking/photos/v2.iv2.ct2.tag2', takenAt: '2026-12-15T10:00:00Z' },
+              { key: 'pk-bad-ext', url: 'https://evil.example/x.jpg', takenAt: '2026-12-15T10:00:00Z' },
+              { key: 'pk-bad-js', url: 'javascript:alert(1)', takenAt: '2026-12-15T10:00:00Z' },
+            ],
+          },
+          {
+            key: 'e-legacy-rest', kind: 'ARRIVED_AT_STOP', at: '2026-12-15T12:00:00Z', title: 'Xe đã đến trạm nghỉ cũ', detail: 'Điểm nghỉ cũ',
+            photos: [{ key: 'pk-legacy-rest', url: '/public/tracking/photos/v2.ivlegacy.ctlegacy.taglegacy', takenAt: '2026-12-15T12:00:00Z' }],
+          },
+          {
+            key: 'e-del', kind: 'DELIVERED', at: '2026-12-15T18:00:00Z', title: 'Đã bàn giao ngựa thành công', detail: 'Hoàn tất',
+            photos: [1, 2, 3, 4, 5, 6].map(i => ({ key: `pk-del-${i}`, url: `/public/tracking/photos/v2.ivd${i}.ctd${i}.tagd${i}`, takenAt: '2026-12-15T18:00:00Z' })),
+          },
+        ],
+      },
+    }),
+  );
+  assert.match(photoHtml, /public-checkin-photo-strip/);
+  assert.equal(photoHtml.includes('evil.example'), false);
+  assert.equal(photoHtml.includes('javascript:alert'), false);
+  assert.equal(photoHtml.includes('v2.ivd6'), false, 'capped at 5 photos per milestone');
+
+  const idxDel = photoHtml.indexOf('Đã bàn giao ngựa thành công');
+  const idxWp = photoHtml.indexOf('Trạm nghỉ 1');
+  const idxDep = photoHtml.indexOf('Tài xế đã bắt đầu chuyến đi');
+  const idxLegacy = photoHtml.indexOf('Xe đã đến trạm nghỉ cũ');
+  assert.ok(idxDel < idxWp && idxWp < idxDep);
+  assert.ok(idxDel < idxLegacy && idxLegacy < idxWp);
+  assert.match(photoHtml.slice(idxLegacy, idxWp), /v2\.ivlegacy\.ctlegacy\.taglegacy/);
+  assert.equal(photoHtml.slice(idxWp, idxDep).includes('v2.ivlegacy'), false);
+  assert.match(photoHtml.slice(idxDel, idxWp), /v2\.ivd5\.ctd5\.tagd5/);
+  assert.equal(photoHtml.slice(idxDel, idxWp).includes('v2.iv2.ct2.tag2'), false);
+  assert.match(photoHtml.slice(idxWp, idxDep), /v2\.iv2\.ct2\.tag2/);
+  assert.match(photoHtml.slice(idxDep), /v2\.iv1\.ct1\.tag1/);
 });
 
 test('BR-PV-03 / 04 / 06 & Section 7: Authenticated attachment access, error safety, and lightbox wiring hold in source', () => {
@@ -305,4 +380,141 @@ test('BR-PV-03 / 04 / 06 & Section 7: Authenticated attachment access, error saf
   assert.equal(evidenceForWaypoint(sampleTl, { id: 'wp-r2', kind: 'REST_STOP' }).photos[0].id, 'a-r2');
   assert.equal(evidenceForWaypoint(sampleTl, { id: 'wp-b', kind: 'BORDER' }).photos, undefined);
   assert.equal(evidenceForWaypoint(sampleTl, { id: 'd', kind: 'DESTINATION' }).photos[0].id, 'a-del');
+});
+
+function publicPhoto(key, token = 'v2.iv.ct.tag') {
+  return { key, url: `/public/tracking/photos/${token}`, takenAt: '2026-12-15T10:00:00Z' };
+}
+
+test('Task09.1 public URL containment rejects external schemes, queries and dot path segments', () => {
+  for (const url of ['https://evil.example/x', '//evil.example/x', 'javascript:alert(1)', 'data:image/png;base64,x',
+    '/public/tracking/photos/.', '/public/tracking/photos/..', '/public/tracking/photos/%2e%2e',
+    '/public/tracking/photos/v2.a.b.c?x=1', '/public/tracking/photos/v2.a.b.c#x', '/tracking/photos/token']) {
+    assert.equal(photoAdapter.isSafePublicPhotoUrl(url), false, 'must stay inside the public photo endpoint');
+    assert.equal(renderToStaticMarkup(React.createElement(PublicPhotoStrip, { photos: [{ ...publicPhoto('safe'), url }] })), '');
+  }
+  assert.equal(photoAdapter.isSafePublicPhotoUrl(publicPhoto('safe').url), true);
+});
+
+test('Task09.1 adapter preserves event order/text/key and emits only unique public photo fields', () => {
+  const legacy = { international: true, events: [
+    { key: 'opaque', kind: 'DEPARTED', title: 'Đón ngựa', detail: 'Chi tiết công khai', at: '2026-12-15T06:00:00Z' },
+    { key: 'later', kind: 'DELIVERED', title: 'Đã giao', detail: null, at: '2026-12-15T18:00:00Z' },
+  ] };
+  const original = photoAdapter.publicJourneyEvents(legacy, 'vi');
+  const enriched = structuredClone(legacy);
+  enriched.events[0].photos = [
+    { ...publicPhoto('stable'), storagePath: 'PRIVATE_PATH', attachmentId: 'PRIVATE_ID' }, publicPhoto('stable'),
+    ...Array.from({length:6},(_,i)=>publicPhoto(`unique-${i}`)),
+  ];
+  const output = photoAdapter.publicJourneyEvents(enriched, 'vi');
+  assert.deepEqual(output.map(({photos,...event})=>event), original);
+  assert.equal(output[0].photos, undefined, 'no field or wrapper for a legacy event');
+  assert.equal(output[1].photos.length, 5);
+  assert.equal(new Set(output[1].photos.map(p=>p.key)).size, 5);
+  assert.deepEqual(Object.keys(output[1].photos[0]).sort(), ['key','takenAt','url']);
+  assert.doesNotMatch(JSON.stringify(output), /PRIVATE_/);
+  const html = renderToStaticMarkup(React.createElement(PublicPhotoStrip,{photos:output[1].photos}));
+  assert.equal((html.match(/<img/g)||[]).length,5); assert.equal((html.match(/referrerPolicy="no-referrer"/g)||[]).length,5);
+});
+
+/** Unit scheduler for hooks/DOM refs only. Executes the real component and its real event handlers;
+ * does not replace the gallery, image markup, effects, navigation or error behavior. No browser/E2E claim.
+ */
+class PhotoUnit {
+  constructor(props) {
+    this.props=props; this.slots=[]; this.cursor=0; this.effects=[]; this.hosts=new Map(); this.listeners=new Map();
+    this.oldWindow=globalThis.window; this.oldDocument=globalThis.document;
+    this.document={activeElement:null,body:{style:{overflow:'scroll'}}};
+    globalThis.document=this.document;
+    globalThis.window={addEventListener:(key,fn)=>{if(!this.listeners.has(key))this.listeners.set(key,new Set());this.listeners.get(key).add(fn);},
+      removeEventListener:(key,fn)=>this.listeners.get(key)?.delete(fn)};
+    globalThis.__TASK091_HOOKS__=this; this.render();
+  }
+  useState(initial) {
+    const index=this.cursor++; this.slots[index]??={value:typeof initial==='function'?initial():initial};
+    return [this.slots[index].value, next=>{const value=typeof next==='function'?next(this.slots[index].value):next;
+      if(!Object.is(value,this.slots[index].value)){this.slots[index].value=value;this.dirty=true;}}];
+  }
+  useRef(initial) { const index=this.cursor++; this.slots[index]??={current:initial}; return this.slots[index]; }
+  useEffect(run,deps) {
+    const index=this.cursor++, previous=this.slots[index];
+    if(!previous||deps.some((value,i)=>!Object.is(value,previous.deps[i])))this.effects.push({index,run,deps,cleanup:previous?.cleanup});
+  }
+  render(props=this.props) {
+    this.props=props;
+    for(let pass=0;pass<10;pass++) {
+      this.cursor=0;this.effects=[];this.dirty=false;this.tree=InteractivePhotoStrip(this.props);this.nodes=[];
+      for(const host of this.hosts.values())host.isConnected=false;
+      const walk=(node,parent='root')=>{
+        if(Array.isArray(node)){node.forEach((item,i)=>walk(item,`${parent}.${i}`));return;}
+        if(!React.isValidElement(node))return;
+        const identity=`${parent}:${String(node.type)}:${node.key??''}`;
+        if(typeof node.type==='string'){
+          let host=this.hosts.get(identity);if(!host){host={focus:()=>{this.document.activeElement=host;}};this.hosts.set(identity,host);}
+          host.isConnected=true;host.element=node;this.nodes.push(host);
+          host.querySelectorAll=()=>this.nodes.filter(h=>h.element.type==='button'&&!h.element.props.disabled&&h.element.props.className==='public-checkin-photo-lightbox-btn');
+          if(node.ref&&typeof node.ref==='object')node.ref.current=host;
+        }
+        walk(node.props.children,identity);
+      };
+      walk(this.tree);
+      for(const effect of this.effects){effect.cleanup?.();this.slots[effect.index]={deps:effect.deps,cleanup:effect.run()};}
+      if(!this.dirty)return;
+    }
+    throw new Error('Unit render did not stabilize');
+  }
+  thumbs(){return this.nodes.filter(h=>h.element.props.className==='public-checkin-photo-thumb');}
+  buttons(){return this.nodes.filter(h=>h.element.props.className==='public-checkin-photo-lightbox-btn');}
+  click(host){host.focus();host.element.props.onClick();this.render();}
+  press(key,shiftKey=false){const event={key,shiftKey,prevented:false,preventDefault(){this.prevented=true;}};
+    for(const run of [...(this.listeners.get('keydown')??[])])run(event);this.render();return event;}
+  html(){return renderToStaticMarkup(this.tree);}
+  dispose(){for(const slot of this.slots)slot?.cleanup?.();globalThis.window=this.oldWindow;globalThis.document=this.oldDocument;delete globalThis.__TASK091_HOOKS__;}
+}
+
+test('Task09.1 lightbox opens selected photo, navigates its milestone, traps focus and restores opener', () => {
+  const h=new PhotoUnit({photos:[publicPhoto('a','v2.iv.a.tag'),publicPhoto('b','v2.iv.b.tag'),publicPhoto('c','v2.iv.c.tag')],caption:'Mốc thử nghiệm'});
+  try {
+    const opener=h.thumbs()[1];h.click(opener);
+    assert.match(h.html(),/role="dialog"/);assert.match(h.html(),/aria-label="Ảnh 2\/3"/);
+    assert.ok(h.nodes.filter(n=>n.element.type==='img').at(-1).element.props.src.endsWith('/v2.iv.b.tag'));
+    assert.equal(h.document.body.style.overflow,'hidden');assert.equal(h.document.activeElement,h.buttons()[0]);
+    assert.equal(h.press('Tab',true).prevented,true);assert.equal(h.document.activeElement,h.buttons().at(-1));
+    assert.equal(h.press('Tab').prevented,true);assert.equal(h.document.activeElement,h.buttons()[0]);
+    h.press('ArrowRight');assert.match(h.html(),/aria-label="Ảnh 3\/3"/);
+    assert.ok(h.nodes.filter(n=>n.element.type==='img').at(-1).element.props.src.endsWith('/v2.iv.c.tag'));
+    h.press('ArrowLeft');assert.match(h.html(),/aria-label="Ảnh 2\/3"/);
+    h.press('Escape');assert.doesNotMatch(h.html(),/role="dialog"/);
+    assert.equal(h.document.activeElement,opener);assert.equal(h.document.body.style.overflow,'scroll');
+    h.click(h.thumbs()[0]);h.click(h.buttons()[0]);assert.doesNotMatch(h.html(),/role="dialog"/);
+  } finally {h.dispose();}
+});
+
+test('Task09.1 rotated URLs keep stable keys/active photo; new order photos close the previous lightbox', () => {
+  const h=new PhotoUnit({photos:[publicPhoto('stable','v2.iv.old.tag')]});
+  try {
+    const opener=h.thumbs()[0];h.click(opener);
+    const close=h.document.activeElement;
+    h.render({photos:[publicPhoto('stable','v2.iv.fresh.tag')]});
+    assert.equal(h.thumbs()[0],opener);assert.equal(h.document.activeElement,close);
+    assert.match(h.html(),/v2.iv.fresh.tag/);assert.doesNotMatch(h.html(),/v2.iv.old.tag/);
+    h.render({photos:[publicPhoto('new-order','v2.iv.other.tag')]});
+    assert.doesNotMatch(h.html(),/role="dialog"/);assert.doesNotMatch(h.html(),/v2.iv.fresh.tag/);
+    assert.equal(h.document.body.style.overflow,'scroll');
+  } finally {h.dispose();}
+});
+
+test('Task09.1 image errors stay local without retry/lookup, and a new URL can render once', () => {
+  const h=new PhotoUnit({photos:[publicPhoto('stable','v2.iv.old.tag')],language:'en'});
+  try {
+    const image=h.nodes.find(n=>n.element.type==='img').element;
+    image.props.onError();h.render();assert.equal(h.thumbs().length,0);
+    assert.match(h.html(),/Unable to load photo/);assert.doesNotMatch(h.html(),/expired|hết hạn/);
+    h.render();assert.equal(h.thumbs().length,0);
+    h.render({photos:[publicPhoto('stable','v2.iv.new.tag')],language:'en'});assert.equal(h.thumbs().length,1);
+    image.props.onError();h.render();assert.equal(h.thumbs().length,1,'late error for old URL cannot fail the refreshed photo');
+    const source=fs.readFileSync(path.join(webRoot,'src/features/journey/PublicCheckinPhotoStrip.tsx'),'utf8');
+    assert.doesNotMatch(source,/\bfetch\(|setInterval|setTimeout|localStorage|sessionStorage|console\.|trackingApi/);
+  } finally {h.dispose();}
 });
