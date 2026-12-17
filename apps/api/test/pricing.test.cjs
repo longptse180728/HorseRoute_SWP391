@@ -1,6 +1,6 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
 require('reflect-metadata');require('ts-node').register({project:require('node:path').resolve(__dirname,'../tsconfig.json'),transpileOnly:true});
-const {initialPricingConfig}=require('../src/features/pricing/pricing.seed');
+const {initialPricingConfig,withRouteTolls,withCrewInFare}=require('../src/features/pricing/pricing.seed');
 const {pricingConfigSchema,estimateSchema}=require('../src/features/pricing/pricing.validation');
 const {calculateEstimate}=require('@my-project/shared');
 const input={distanceKm:50,vehicleClass:'LIGHT',horseCount:2,durationDays:1,insurance:'NONE',feed:'STANDARD',extraStall:true,international:false,water:'EVERY_2_HOURS',waterRounds:4};
@@ -54,6 +54,18 @@ test('fare intervals retain coverage metadata and reject distance beyond coverag
  assert.equal(transport(6498),31815000+4998*15750);
  for(const [a,b] of [[1000,1499],[1499,1500],[1500,1501],[1501,2500],[2500,4500]])assert.ok(transport(b)>transport(a),`giá ${b} km phải lớn hơn ${a} km`);
  assert.throws(()=>calculateEstimate({...initialPricingConfig,distanceRates:[initialPricingConfig.distanceRates[0]]},{...input,distanceKm:51},'1'),/phạm vi/);
+});
+test('crew is folded into the vehicle fare: same total at every anchor, no crew line, trip days no longer matter',()=>{
+ const before=withRouteTolls(initialPricingConfig),after=withCrewInFare(before),tolls=[{kind:'STATION',country:'VN',name:'BOT',amount:80000}];
+ assert.equal(pricingConfigSchema.safeParse(after).success,true);assert.equal(after.fees.crewPerDay,0);
+ for(const row of before.distanceRates)for(const vehicleClass of ['LIGHT','MEDIUM','HEAVY']){
+  const trip={...input,vehicleClass,distanceKm:row.km,durationDays:Math.ceil(row.km/500),tolls};
+  const next=calculateEstimate(after,trip,'2');
+  assert.equal(next.total,calculateEstimate(before,trip,'1').total);
+  assert.deepEqual(next.items.map(i=>i.code),['TRANSPORT','TOLL','WATER','EXTRA_STALL']);
+  assert.equal(calculateEstimate(after,{...trip,durationDays:9},'2').total,next.total);
+ }
+ assert.equal(calculateEstimate(after,{...input,distanceKm:640,fleet:['LIGHT','MEDIUM'],tolls},'2').items.some(i=>i.code==='CREW'),false);
 });
 test('vehicle capacity is enforced for every class',()=>{
  for(const [vehicleClass,limit] of [['LIGHT',2],['MEDIUM',6],['HEAVY',9]])assert.throws(()=>calculateEstimate(initialPricingConfig,{...input,vehicleClass,horseCount:limit+1},'1'),/sức chứa/);

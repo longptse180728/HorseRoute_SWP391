@@ -10,7 +10,7 @@ const {draftOrderSchema,orderSchema}=require('../src/features/orders/orders.vali
 
 test('delete draft checks role, owner, locked status before deleting',async()=>{
  let row={id:'1',customer_id:'2',status:'DRAFT'},deleted=0;
- const m={query:async(sql)=>{if(sql.startsWith('SELECT')){assert.match(sql,/FOR UPDATE/);return [row];}if(sql.startsWith('DELETE'))deleted++;return {};}};
+ const m={query:async(sql)=>{if(sql.startsWith('SELECT')){assert.match(sql,/FOR UPDATE/);return sql.includes('order_clearance')?[]:[row];}if(sql.startsWith('DELETE FROM orders'))deleted++;return {};}};
  const service=new OrdersService({transaction:fn=>fn(m)});
  await assert.rejects(()=>service.deleteDraft({id:'2',role:'MANAGER'},'1'),e=>e.getStatus()===403);
  await assert.rejects(()=>service.deleteDraft({id:'3',role:'CUSTOMER'},'1'),e=>e.getStatus()===404);

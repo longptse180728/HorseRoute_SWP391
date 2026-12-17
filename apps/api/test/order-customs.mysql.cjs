@@ -91,6 +91,26 @@ const code = error => error.getResponse?.().code;
       assert.equal(Number((await q(`SELECT COUNT(*) n FROM audit_logs WHERE entity_id=100 AND action IN ('UPLOAD_CLEARANCE','REVIEW_CLEARANCE')`))[0].n), 4);
     });
 
+    await check('Khách xóa được đơn nháp đã nộp giấy thông quan: xóa cả giấy, bản ghi file và file', async () => {
+      const clearance = new ClearanceService(db), fs = require('fs'), dir = process.env.DOCUMENT_STORAGE_DIR;
+      const pdf = () => ({ buffer: Buffer.from('%PDF-1.4 test'), originalname: 'giay.pdf', size: 13 });
+      const n = async table => Number((await q(`SELECT COUNT(*) n FROM ${table}`))[0].n);
+      const tables = ['order_clearance_documents', 'order_clearance_versions', 'attachments'];
+      const counts = async () => Promise.all(tables.map(n));
+      const before = await counts(), files = fs.readdirSync(dir).length;
+      await q(`INSERT INTO orders(id,order_code,customer_id,status,origin_address,destination_address,origin_country,destination_country,booking_details) VALUES (105,'DEL-DRAFT',1,'DRAFT','Hà Nội','Nam Ninh','VN','CN','{}')`);
+      await clearance.upload(customer, '105', 'IMPORT_PERMIT', pdf());
+      await clearance.upload(customer, '105', 'IMPORT_PERMIT', pdf());
+      await clearance.upload(customer, '105', 'TRADE_CONTRACT', pdf());
+      assert.equal(fs.readdirSync(dir).length, files + 3);
+      await assert.rejects(() => orders.deleteDraft({ id: '2', role: 'CUSTOMER' }, '105'), error => error.getStatus?.() === 404, 'khách khác');
+      await assert.rejects(() => orders.deleteDraft(customer, '100'), error => error.getStatus?.() === 409, 'đơn đã gửi');
+      assert.equal(fs.readdirSync(dir).length, files + 3, 'xóa bị từ chối thì giữ nguyên file');
+      assert.deepEqual(await orders.deleteDraft(customer, '105'), { id: '105', deleted: true });
+      assert.deepEqual(await counts(), before, 'chỉ giấy của đơn nháp bị xóa');
+      assert.equal(fs.readdirSync(dir).length, files);
+    });
+
     await check('F-13: gửi đơn và kết luận thẩm định bị chặn khi thiếu giấy thông quan', async () => {
       assert.equal((await clearanceProblems(db, '103', 'submitted')).length, 4, 'đơn nháp KH→VN chưa nộp gì');
       assert.deepEqual(await clearanceProblems(db, '101', 'submitted'), [], 'đơn trong nước không cần');

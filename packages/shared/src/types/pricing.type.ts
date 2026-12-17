@@ -71,7 +71,8 @@ export function calculateEstimate(config: PricingConfig, input: EstimateInput, v
     const perKm = (to[vehicle] - from[vehicle]) / (to.km - from.km);
     add('EXCESS_DISTANCE', `Vượt ${excessKm} km × ${perKm.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} đ/km${fleet.length > 1 ? ` · xe ${vehicleClass}` : ''}`, excessKm * count, perKm);
   }
-  add('CREW', 'Tài xế + hộ tống / xe / ngày', input.durationDays * fleet.length, config.fees.crewPerDay);
+  // Bảng giá mới có crewPerDay = 0 vì tiền tài xế, hộ tống đã nằm trong cước xe.
+  if (config.fees.crewPerDay > 0) add('CREW', 'Tài xế + hộ tống / xe / ngày', input.durationDays * fleet.length, config.fees.crewPerDay);
   if (config.fees.fuelPer100Km > 0) add('FUEL', 'Nhiên liệu, cầu đường / 100 km', input.distanceKm / 100 * fleet.length, config.fees.fuelPer100Km);
   if (input.tolls) {
     const amount = input.tolls.reduce((sum, line) => sum + line.amount, 0);

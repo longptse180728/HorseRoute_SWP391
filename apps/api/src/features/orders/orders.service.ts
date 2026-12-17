@@ -18,6 +18,7 @@ import { DraftOrderDto, OrderDto, OrderQueryDto, ReviewDto } from './orders.dto'
 import { parse } from '../../shared/utils/validation.util';
 import { orderSchema } from './orders.validation';
 import { cancelOrder } from './order-cancel';
+import { removeFile } from '../documents/file-storage';
 import { clearanceProblems } from '../clearance/clearance.gate';
 import { checkHorseLocation } from './horse-location';
 import { customsOf, updateCustoms } from './order-customs';
@@ -146,16 +147,20 @@ export class OrdersService {
   }
   async deleteDraft(user:User,id:string){
     if(user.role!==Role.CUSTOMER)throw new ForbiddenException('Chỉ khách hàng được xóa đơn nháp.');
-    try{return await this.db.transaction(async m=>{
+    let files:string[]=[];
+    try{await this.db.transaction(async m=>{
       const order=await this.owned(m,user,id,true);
       if(order.status!=='DRAFT')throw new ConflictException('Chỉ được xóa đơn ở trạng thái Nháp.');
       await this.audit(m,user,id,'DELETE_DRAFT',{order_code:order.order_code,status:order.status},null);
+      files=await this.repository.deleteClearance(m,id);
       await this.repository.deleteDraft(m,[id,user.id]);
-      return {id,deleted:true};
     });}catch(e){
       if(dbCode(e)==='ER_ROW_IS_REFERENCED_2')throw new ConflictException('Đơn có dữ liệu liên quan nên không thể xóa.');
       throw e;
     }
+    // Đơn đã xóa xong mới dọn file; removeFile tự ghi log nếu dọn lỗi.
+    await Promise.all(files.map(removeFile));
+    return {id,deleted:true};
   }
 
   async list(user: User, p: OrderQueryDto) {
