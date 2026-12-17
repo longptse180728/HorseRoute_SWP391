@@ -36,7 +36,7 @@ test('list restrictions and document groups apply before pagination and counts',
  assert.match(calls[0].sql,/ORDER BY o.created_at ASC,o.id ASC/);
  calls.length=0;
  await service.list({id:'3',role:'MANAGER'},{page:1,limit:10,status:'DRAFT',group:'documents'});
- for(const call of calls){assert.match(call.sql,/o.status <> 'DRAFT'/);assert.match(call.sql,/EXISTS/);assert.match(call.sql,/NOT_SUBMITTED/);assert.match(call.sql,/UTC_DATE/);}
+ for(const call of calls){assert.match(call.sql,/o.status <> 'DRAFT'/);assert.match(call.sql,/EXISTS/);assert.match(call.sql,/NOT_SUBMITTED/);assert.doesNotMatch(call.sql,/expiry_date|UTC_DATE/);}
 });
 test('JWT ADMIN claim cannot grant Manager authority',async()=>{
  const req={headers:{authorization:'Bearer test'}};

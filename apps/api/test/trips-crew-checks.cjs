@@ -39,7 +39,8 @@ module.exports = async function crewChecks({ db, base, tokens, check }) {
       assert.deepEqual(mine.map(i=>i.id).sort(),[f.driver,f.driver2,f.escort,f.escort2].sort());
       assert.ok(mine.every(i=>i.selectable===true&&i.workStatus==='AVAILABLE'));
       assert.ok(!data.items.some(i=>['1','2','3003'].includes(i.id)),'customers, managers and locked accounts are not offered');
-      assert.ok(data.items.every(i=>JSON.stringify(Object.keys(i).sort())===JSON.stringify(['crewType','fullName','id','selectable','workStatus'])));
+      assert.ok(data.items.every(i=>JSON.stringify(Object.keys(i).sort())===JSON.stringify(['crewType','fullName','id','lastLocation','selectable','workStatus'])));
+      assert.ok(mine.every(i=>i.lastLocation===null),'chưa ai gửi GPS thì không có vị trí');
     }
     for(const suffix of ['assignment-options','assignments']) {
       assert.equal((await request(f.id,{suffix,user:'4'})).status,404);

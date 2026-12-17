@@ -27,7 +27,7 @@ export default function CustomerOrderDetail({detail,...p}:Props){
    setReturned(items.filter(i=>i.status==='INVALID').map(i=>({label:i.label,reason:i.invalidReason})));
    if(p.initialSection==='clearance'&&!jumped.current){jumped.current=true;setTimeout(()=>document.getElementById('customer-order-clearance')?.scrollIntoView({block:'start'}),400);}
  },[p.initialSection]);
- const missing=d.documents.filter(doc=>['NOT_SUBMITTED','INVALID','EXPIRED'].includes(doc.status));
+ const missing=d.documents.filter(doc=>['NOT_SUBMITTED','INVALID'].includes(doc.status));
  const names=[...new Set(missing.map(doc=>doc.horse_name))];
  const desiredPickupTime = (() => {
    const raw = d.booking_details;

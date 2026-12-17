@@ -22,7 +22,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  Object.assign(v,{status:'PUBLISHED',publishedAt:now,effectiveFrom:now,revision:v.revision+1});active=id;return route.fulfill({json:{id,revision:v.revision}});
  });
  await page.goto('http://127.0.0.1:5188/dashboard?view=pricing');await page.getByRole('heading',{name:'Phiên bản #1',exact:true}).waitFor();await page.getByRole('heading',{name:'Đơn giá km vượt theo khoảng',exact:true}).waitFor();assert.equal(await page.getByRole('row').filter({hasText:'Trên 150 đến 300 km'}).getByRole('cell',{name:'38.220',exact:true}).count(),1);
- await page.locator('.mgr-sidebar').getByRole('button',{name:/Quản lý bảng giá/}).click();assert.equal(await page.locator('.mgr-sidebar').getByRole('button',{name:/Quản lý bảng giá/}).getAttribute('class'),'active');
+ await page.locator('.staff-sidebar').getByRole('button',{name:/Quản lý bảng giá/}).click();assert.equal(await page.locator('.staff-sidebar').getByRole('button',{name:/Quản lý bảng giá/}).getAttribute('aria-current'),'page');
  assert.equal(await page.getByLabel('Tài xế + hộ tống',{exact:true}).isDisabled(),true);
  const landing=await page.context().newPage();landing.on('pageerror',e=>errors.push(e.message));
  await landing.goto('http://127.0.0.1:5188/');await landing.waitForFunction(()=>document.querySelector('#pricing-version-note')?.textContent.includes('#1'));

@@ -28,7 +28,7 @@ import {
 } from '../orders/pickup-schedule.ui';
 
 type StoredFile={id:string;kind:'PHOTO'|'DOCUMENT';slot:string;original_name:string};
-type ProfileDocument={id:string;document_type_id:string;status:string;invalid_reason:string|null;expiry_date:string|null;order_id:string;order_code:string;order_status:string;attachment_id:string|null};
+type ProfileDocument={id:string;document_type_id:string;status:string;invalid_reason:string|null;order_id:string;order_code:string;order_status:string;attachment_id:string|null};
 export type Profile={activeOrderId?:string|null;activeOrderCode?:string|null;id?:string;revision?:number;name:string;passportNo:string;breed:string;birthDate:string;sex:string;coatColor:string;microchip:string;weightKg:number|null;heightCm:number|null;ownerName:string;feed:string;note:string;documentNote:string;files:StoredFile[];documents:ProfileDocument[];lastDelivery?:HorseDelivery|null};
 type Contact=BookingContact;
 type Booking=Omit<EstimateInput,'horseCount'|'international'>&{sender:Contact;recipient:Contact;pickupTime:string;documentLanguage:string;paymentMethod:'BANK'|'WALLET'|'CARD';termsAccepted:boolean};

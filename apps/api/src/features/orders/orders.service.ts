@@ -90,7 +90,7 @@ export class OrdersService {
         FROM orders o WHERE o.customer_id=? ORDER BY o.created_at DESC,o.id DESC`,[user.id]),
       this.db.query(`SELECT h.id,h.order_id,h.name,h.passport_no,h.breed,h.birth_date,h.sex,h.coat_color,h.note,o.order_code,o.status order_status,
         (SELECT COUNT(*) FROM documents d WHERE d.horse_id=h.id) document_count,
-        (SELECT COUNT(*) FROM documents d WHERE d.horse_id=h.id AND (d.status IN ('NOT_SUBMITTED','INVALID','EXPIRED') OR (d.status='VALID' AND d.expiry_date<UTC_DATE()))) missing_documents,
+        (SELECT COUNT(*) FROM documents d WHERE d.horse_id=h.id AND d.status IN ('NOT_SUBMITTED','INVALID')) missing_documents,
         (SELECT COUNT(*) FROM documents d WHERE d.horse_id=h.id AND d.status='SUBMITTED') pending_documents
         FROM horses h JOIN orders o ON o.id=h.order_id WHERE h.owner_id=? AND o.customer_id=? AND h.order_status<>'REMOVED' ORDER BY h.id DESC`,[user.id,user.id]),
       this.db.query(`SELECT r.id, r.order_id, o.order_code, r.quote_id, r.amount, r.method, r.source, r.reference, r.received_at
@@ -164,7 +164,7 @@ export class OrdersService {
     else {clauses.push("o.status <> 'DRAFT'");}
     if(p.group==='pending')clauses.push("o.status IN ('PENDING','NEED_INFO')");
     if(p.group==='approved')clauses.push("o.status IN ('APPROVED','PREPARING','READY','IN_TRANSIT','DELIVERED')");
-    if(p.group==='documents')clauses.push("o.status IN ('APPROVED','PREPARING','READY') AND EXISTS (SELECT 1 FROM horses gh JOIN documents gd ON gd.horse_id=gh.id WHERE gh.order_id=o.id AND (gd.status IN ('NOT_SUBMITTED','INVALID','EXPIRED') OR (gd.status='VALID' AND gd.expiry_date < UTC_DATE())))");
+    if(p.group==='documents')clauses.push("o.status IN ('APPROVED','PREPARING','READY') AND EXISTS (SELECT 1 FROM horses gh JOIN documents gd ON gd.horse_id=gh.id WHERE gh.order_id=o.id AND gd.status IN ('NOT_SUBMITTED','INVALID'))");
     if(p.group==='closed')clauses.push("o.status IN ('REJECTED','CANCELLED')");
     if(p.status){clauses.push('o.status=?');args.push(p.status);}
     if(p.search?.trim()){clauses.push('(LOCATE(?,o.order_code)>0 OR EXISTS(SELECT 1 FROM users su WHERE su.id=o.customer_id AND LOCATE(?,su.full_name)>0))');args.push(p.search.trim(),p.search.trim());}
@@ -355,7 +355,7 @@ export class OrdersService {
         await m.query('UPDATE orders SET booking_details=? WHERE id=?',[JSON.stringify(dto.booking),id]);
       }
       // F-13: chuyến quốc tế phải nộp đủ giấy tờ thông quan nhóm A trước khi gửi đơn.
-      const clearance=await clearanceProblems(m,id,'submitted',new Date().toISOString().slice(0,10),true);
+      const clearance=await clearanceProblems(m,id,'submitted',true);
       if(clearance.length)throw new ConflictException({code:'CLEARANCE_REQUIRED',message:clearance.join(' ')});
       const location=await checkHorseLocation(m,{ownerId:String(user.id),origin:{address:dto.originAddress,country:dto.originCountry},horses:dto.horses,saved:order.horse_location_check,confirmed:confirmHorseLocation});
       if(location||order.horse_location_check)await m.query('UPDATE orders SET horse_location_check=? WHERE id=?',[location&&JSON.stringify(location),id]);
@@ -412,7 +412,7 @@ export class OrdersService {
         if(types.length!==3)throw new ConflictException('Chưa cấu hình đủ 3 giấy tờ ngựa bắt buộc.');
         for(const expected of snapshot.horses){
           for(const type of types){
-            expected.documents.push({documentTypeId:String(type.id),hasExpiry:Boolean(type.has_expiry)});
+            expected.documents.push({documentTypeId:String(type.id)});
             await this.repository.ensureDocument(m,[expected.horseId,type.id,expected.horseId,type.id]);
           }
         }

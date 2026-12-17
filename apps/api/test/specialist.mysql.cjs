@@ -41,12 +41,15 @@ const name='wdp_flow1_test_'+require('crypto').randomBytes(8).toString('hex');
  await assert.rejects(()=>specialist.conclude(owner,'1','APPROVED','Repeat',Number(completed.assessment.revision)),e=>e.getStatus()===409);
  await assert.rejects(()=>docs.request(owner,'1','3','Change after approval'),e=>e.getStatus()===409);
  assert.equal((await specialist.detail(owner,'1')).assessment.status,'APPROVED');
- await db.query("UPDATE documents SET expiry_date='2020-01-01' WHERE id=3");const expired=await specialist.detail(owner,'1');assert.equal(expired.assessment.status,'IN_REVIEW');assert.equal(expired.documents[2].status,'EXPIRED');
- await assert.rejects(()=>specialist.conclude(owner,'1','APPROVED','',Number(expired.assessment.revision)),e=>e.getStatus()===409);
- await specialist.conclude(owner,'1','REJECTED','Hồ sơ không đạt',Number(expired.assessment.revision));
+ // Hạn cũ trong database không còn ảnh hưởng: giấy và kết luận giữ nguyên.
+ await db.query("UPDATE documents SET expiry_date='2020-01-01' WHERE id=3");const kept=await specialist.detail(owner,'1');assert.equal(kept.assessment.status,'APPROVED');assert.equal(kept.documents[2].status,'VALID');
+ // Giấy nộp lại thì mở lại thẩm định.
+ await db.transaction(async m=>{await m.query('SELECT id FROM orders WHERE id=1 FOR UPDATE');await docs.repository.markSubmitted(m,['3']);});const reopened=await specialist.detail(owner,'1');assert.equal(reopened.assessment.status,'IN_REVIEW');
+ await assert.rejects(()=>specialist.conclude(owner,'1','APPROVED','',Number(reopened.assessment.revision)),e=>e.getStatus()===409);
+ await specialist.conclude(owner,'1','REJECTED','Hồ sơ không đạt',Number(reopened.assessment.revision));
  const rejected=await specialist.detail(owner,'1');assert.equal(rejected.assessment.note,'Hồ sơ không đạt');
  await assert.rejects(()=>specialist.conclude(owner,'1','NEED_INFO','Repeat',Number(rejected.assessment.revision)),e=>e.getStatus()===409);
  await assert.rejects(()=>docs.request(owner,'1','3','Repeat request'),e=>e.getStatus()===409);
- console.log('PASS specialist atomic claim, ownership, per-horse supplement, revision conflict, expiry, conclusion notifications, assessment reset and Manager booking/estimate/result.');
+ console.log('PASS specialist atomic claim, ownership, per-horse supplement, revision conflict, conclusion notifications, assessment reset and Manager booking/estimate/result.');
  }finally{if(db?.isInitialized)await db.destroy();if(admin){if(created&&/^wdp_flow1_test_[0-9a-f]{16}$/.test(name))await admin.query('DROP DATABASE `'+name+'`');await admin.end();}}})().catch(e=>{console.error(e.message);process.exitCode=1;});
 

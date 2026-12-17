@@ -47,7 +47,6 @@ export async function startServer(overrides: Partial<typeof defaults> = {}) {
       try {
         // Stop scheduling jobs immediately, drain active work before closing MySQL.
         await Promise.all([
-          cleanup('expiry_job', () => services?.documents.stopExpiryJob()),
           cleanup('position_retention_job', () => services?.tracking.stopPositionRetentionJob()),
           cleanup('quote_expiry_job', () => services?.manager.stopQuoteExpiryJob()),
           cleanup('notification_relay', () => relay?.stop()),
@@ -104,7 +103,6 @@ export async function startServer(overrides: Partial<typeof defaults> = {}) {
       server!.once('listening', onListening);
       server!.listen(env.PORT);
     }));
-    await step('expiry_job', () => services!.documents.startExpiryJob());
     await step('position_retention_job', () => services!.tracking.startPositionRetentionJob());
     await step('quote_expiry_job', () => services!.manager.startQuoteExpiryJob());
     // Mọi thông báo mới → socket `notification:new` (toast web, popup app). Lỗi không chặn API khởi động.

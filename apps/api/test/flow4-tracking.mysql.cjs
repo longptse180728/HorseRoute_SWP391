@@ -180,14 +180,13 @@ async function main() {
     assert.deepEqual(await snapshot(), before, 'rejected requests change nothing');
   });
 
-  await check('Role split: ESCORT cannot record milestones / complete legs / send GPS; DRIVER cannot write horse logs', async () => {
+  await check('Role split: ESCORT cannot record milestones / complete legs; DRIVER cannot write horse logs', async () => {
     const before = await snapshot();
     const logs = await count('SELECT COUNT(*) AS n FROM horse_logs');
     const positions = await count('SELECT COUNT(*) AS n FROM trip_positions');
     for (const [method, url, body] of [
       ['POST', '/legs/10/milestones', { milestoneType: 'DEPARTED', occurredAt: minutesAgo(1) }],
       ['POST', '/legs/10/complete', { occurredAt: minutesAgo(1) }],
-      ['POST', '/trips/100/positions', { points: [{ latitude: 10.9, longitude: 106.4, recordedAt: minutesAgo(1) }] }],
     ]) {
       const res = await expectStatus(403, method, url, { as: ids.escort, body });
       assert.match(JSON.stringify(res), /Chỉ tài xế của chuyến mới được ghi mốc\/gửi vị trí/);
@@ -710,14 +709,10 @@ async function main() {
     const batch = { points: [pointAt(2, { speedMps: 15, accuracyM: 8 }), pointAt(1, { latitude: 10.96, longitude: 106.39, speedMps: 17.8, headingDeg: 300 })] };
     assert.deepEqual(await expectStatus(201, 'POST', '/trips/100/positions', { as: ids.driver, body: batch }), { legId: '10', accepted: 2, duplicates: 0 });
     assert.deepEqual(await expectStatus(201, 'POST', '/trips/100/positions', { as: ids.driver, body: batch }), { legId: '10', accepted: 0, duplicates: 2 }, 'resend after a network error is idempotent');
-    // Hộ tống không được gửi GPS; "cùng giây, người gửi khác" kiểm bằng một tài xế thứ hai của chuyến (user 11, bỏ phân công ngay sau đó)
-    await expectStatus(403, 'POST', '/trips/100/positions', { as: ids.escort, body: { points: [pointAt(1)] } });
-    await q(`INSERT INTO users(id,email,password_hash,full_name,role,account_status,phone) VALUES (11,'driver3@t.local','!','Tài Xế Ba','DRIVER_ESCORT','ACTIVE',NULL)`);
-    await q(`INSERT INTO trip_assignments(trip_id,user_id,role,assigned_by,assigned_at) VALUES (100,11,'DRIVER',3,UTC_TIMESTAMP())`);
-    assert.deepEqual(await expectStatus(201, 'POST', '/trips/100/positions', { as: '11', body: { points: [pointAt(1)] } }), { legId: '10', accepted: 1, duplicates: 0 }, 'same second, different sender');
-    await q('DELETE FROM trip_assignments WHERE trip_id = 100 AND user_id = 11');
+    // Hộ tống được phân công cũng gửi được GPS, kể cả cùng giây với tài xế
+    assert.deepEqual(await expectStatus(201, 'POST', '/trips/100/positions', { as: ids.escort, body: { points: [pointAt(1)] } }), { legId: '10', accepted: 1, duplicates: 0 }, 'same second, different sender');
     const stored = await q('SELECT CAST(user_id AS CHAR) AS u, CAST(leg_id AS CHAR) AS l, CAST(latitude AS CHAR) AS lat, speed_mps AS s FROM trip_positions ORDER BY recorded_at, user_id');
-    assert.deepEqual(stored.map(r => [r.u, r.l, r.lat]), [['6', '10', '10.950000'], ['6', '10', '10.960000'], ['11', '10', '10.950000']]);
+    assert.deepEqual(stored.map(r => [r.u, r.l, r.lat]), [['6', '10', '10.950000'], ['6', '10', '10.960000'], [ids.escort, '10', '10.950000']]);
 
     const after = await expectStatus(200, 'GET', '/trips/100/map', { as: ids.coordA });
     assert.equal(after.position.source, 'GPS');
