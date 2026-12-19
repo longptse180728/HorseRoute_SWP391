@@ -151,7 +151,7 @@ function DriverShellInner({ account, logout, view, onNavigate, crewRole, heading
         extra={<Button size="small" type="text" icon={<ReloadIcon />} aria-label="Làm mới thông báo" onClick={panelProps.onRefresh} loading={panelProps.loading} />}
       >
         {alertsListOpen && <OpenAlertsList alerts={alerts.openAlerts} onClose={alerts.close} />}
-        <NotificationsPanel {...panelProps} compact onOpen={openNotice} />
+        <NotificationsPanel {...panelProps} compact compactError onOpen={openNotice} />
       </Drawer>
     </div>
   );

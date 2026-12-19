@@ -70,8 +70,7 @@ export default function RouteMapCard({ trip, map, track, running, gps, failed = 
           </button>
         )}
         {failed && (
-          <div className="drv-map-error" role="alert">
-            <span>Không tải được dữ liệu bản đồ.</span>
+          <div className="drv-map-error" role="status">
             {onRetry && <Button size="small" onClick={onRetry}>Thử lại</Button>}
           </div>
         )}

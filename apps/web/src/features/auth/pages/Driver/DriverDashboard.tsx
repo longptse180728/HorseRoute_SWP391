@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import PageLoader from '../../../../components/ui/PageLoader';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CrewRole } from '@my-project/shared';
-import { Alert, Button } from '../../../../components/ui';
+import { Button } from '../../../../components/ui';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../../../lib/axios';
 import type { WorkspaceProps } from '../workspace.types';
@@ -11,6 +11,7 @@ import DriverWorkspace from '../../../tracking/driver/DriverWorkspace';
 import EscortArea from '../../../tracking/escort/EscortArea';
 import { useDriverTrips, type DriverTrips } from '../../../tracking/driver/useDriverTrips';
 import '../../../tracking/tracking.css';
+import { reportOperationalError } from '../../../notifications/reportOperationalError';
 
 const HEADINGS: Record<string, { title: string; description: string }> = {
   trip: { title: 'Chuyến vận chuyển', description: 'Chuyến được điều phối giao cho bạn hôm nay' },
@@ -23,9 +24,13 @@ const HEADINGS: Record<string, { title: string; description: string }> = {
 export default function DriverDashboard({ account, logout }: WorkspaceProps) {
   const data = useDriverTrips();
   const profile = useQuery({ queryKey: ['crew-profile', account.id], queryFn: async () => (await api.get<{crewType: 'DRIVER' | 'ESCORT'}>('/users/me/crew')).data });
+  const profileInvalid = profile.isError || (!profile.isPending && !['DRIVER', 'ESCORT'].includes(profile.data?.crewType ?? ''));
+  useEffect(() => {
+    if (profileInvalid) reportOperationalError('Chưa xác định được vai trò tổ lái. Thử lại hoặc liên hệ quản trị viên kiểm tra hồ sơ nhân sự.');
+  }, [profileInvalid]);
   // Chưa biết vai trò thì chưa vẽ khung nào, tránh nhấp nháy khung tài xế rồi đổi sang hộ tống.
   if (data.loading || profile.isPending) return <PageLoader variant="content" label="Đang tải công việc" />;
-  if (profile.isError || !['DRIVER', 'ESCORT'].includes(profile.data?.crewType ?? '')) return <Alert type="error" title="Chưa xác định được vai trò tổ lái" description="Thử lại hoặc liên hệ quản trị viên kiểm tra hồ sơ nhân sự." action={<Button onClick={() => void profile.refetch()}>Thử lại</Button>} />;
+  if (profileInvalid) return <main role="status" className="drv-load-error"><Button onClick={() => void profile.refetch()}>Thử lại</Button></main>;
   return profile.data?.crewType === 'ESCORT' ? <EscortArea account={account} logout={logout} data={data} /> : <DriverArea account={account} logout={logout} data={data} />;
 }
 

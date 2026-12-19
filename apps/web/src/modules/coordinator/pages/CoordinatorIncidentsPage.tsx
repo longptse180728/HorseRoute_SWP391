@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, Empty, Input, InputNumber, Modal, Segmented, Spin } from '../../../components/ui';
+import { Button, Empty, Input, InputNumber, Modal, Segmented, Spin } from '../../../components/ui';
 import { CheckCircleIcon, ReloadIcon, SendIcon } from '../../../components/ui/icons';
 import type { ICoordinatorIncident } from '@my-project/shared';
 import { useFeedback } from '../../../components/useFeedback';
@@ -8,6 +8,7 @@ import { errorMessage, trackingApi } from '../../../features/tracking/tracking.a
 import { IncidentFacts, IncidentHeading, IncidentHistory } from '../incidents/IncidentDetail';
 import DeliveryExceptionPanel from '../../../features/tracking/DeliveryExceptionPanel';
 import { useIncidentCenter } from '../incidents/IncidentCenter';
+import { reportOperationalError } from '../../../features/notifications/reportOperationalError';
 import { REPORTER_ROLE, STATUS_TEXT, WAIT_PRESETS, incidentTitle, minutesText, noteSuggestions, severityOf, waitText, whenText } from '../incidents/incident-ui';
 
 type Scope = 'open' | 'closed';
@@ -40,6 +41,12 @@ export default function CoordinatorIncidentsPage() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!error) return;
+    reportOperationalError(error);
+    setError('');
+  }, [error]);
+
   useEffect(() => { void load(); }, [load, center.version]);
 
   // Sự cố mới qua socket: chèn ngay lên đầu timeline trong lúc chờ tải lại.
@@ -57,7 +64,7 @@ export default function CoordinatorIncidentsPage() {
     if (!selectedId || loading) return;
     if (found) { setScope(found.status === 'CLOSED' ? 'closed' : 'open'); setOutside(null); return; }
     trackingApi.incident(selectedId).then(item => { setOutside(item); setScope(item.status === 'CLOSED' ? 'closed' : 'open'); })
-      .catch(() => setOutside(null));
+      .catch(error => { setOutside(null); reportOperationalError(errorMessage(error, 'Không tải được sự cố.')); });
   }, [selectedId, found, loading]);
 
   const selected = found ?? (outside?.id === selectedId ? outside : null);
@@ -83,7 +90,6 @@ export default function CoordinatorIncidentsPage() {
           />
           <Button icon={<ReloadIcon />} onClick={() => void load()} aria-label="Tải lại" />
         </header>
-        {error && <Alert type="error" showIcon title={error} />}
         {loading ? <div className="coord-inc-loading"><Spin /></div>
           : !shown.length ? <Empty description={scope === 'open' ? 'Không có sự cố đang mở' : 'Chưa có sự cố đã xử lý'} />
             : (
@@ -152,6 +158,12 @@ function HandleForm({ incident, onDone }: { incident: ICoordinatorIncident; onDo
   const [result, setResult] = useState('');
   const suggestions = noteSuggestions(incident);
 
+  useEffect(() => {
+    if (!error) return;
+    reportOperationalError(error);
+    setError('');
+  }, [error]);
+
   async function send() {
     if (!note.trim()) return setError('Ghi hướng xử lý để gửi cho tài xế / hộ tống.');
     setBusy(true);
@@ -208,7 +220,6 @@ function HandleForm({ incident, onDone }: { incident: ICoordinatorIncident; onDo
           <InputNumber min={1} max={1440} precision={0} placeholder="Tự nhập" addonAfter="phút" value={wait} disabled={busy} onChange={value => setWait(value ?? null)} />
         </div>
       </div>
-      {error && !resolving && <Alert type="error" showIcon title={error} />}
       <div className="coord-inc-actions hr-action-group">
         <Button size="large" className="coord-inc-resolve" icon={<CheckCircleIcon />} disabled={busy || incident.status === 'NEW'}
           title={incident.status === 'NEW' ? 'Gửi hướng xử lý trước rồi mới báo đã xử lý xong' : undefined}
@@ -226,7 +237,6 @@ function HandleForm({ incident, onDone }: { incident: ICoordinatorIncident; onDo
       >
         <p className="coord-inc-muted">Sự cố sẽ chuyển sang "Đã xử lý" và tổ lái nhận thông báo kết quả.</p>
         <Input.TextArea rows={4} maxLength={2000} value={result} placeholder="Kết quả: đã thay lốp, xe tiếp tục hành trình lúc 15:40…" onChange={event => { setResult(event.target.value); setError(''); }} />
-        {error && resolving && <Alert type="error" showIcon title={error} style={{ marginTop: 12 }} />}
       </Modal>
     </section>
   );

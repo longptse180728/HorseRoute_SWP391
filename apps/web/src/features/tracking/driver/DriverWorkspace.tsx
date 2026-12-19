@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PageLoader from '../../../components/ui/PageLoader';
-import { Alert, Button, Empty, Tooltip } from '../../../components/ui';
+import { Alert, Button, Empty, Tooltip, notification } from '../../../components/ui';
 import { HistoryIcon, ReloadIcon } from '../../../components/ui/icons';
 import type { IDriverTripDetail, IDriverTripSummary } from '@my-project/shared';
 import { currentLeg } from '../tracking.format';
@@ -23,6 +23,7 @@ import { useWaypointCheckins } from './useWaypointCheckins';
 import { nextStopView, tripPhase } from './trip-phase';
 import { CHECKIN_RADIUS_KM, PRE_DEPARTURE_CHECKS, checkInLabel, checkInTitle, distanceKm } from './driver-ui';
 import type { DriverTrips } from './useDriverTrips';
+import { reportOperationalError } from '../../notifications/reportOperationalError';
 import './driver.css';
 
 /** Màn tài xế (hộ tống có khung riêng: escort/EscortArea): chuyến đang hoạt động (D1 khi READY, D1b khi IN_TRANSIT), ?view=incident (D2), ?view=history (lịch sử, chỉ xem). */
@@ -40,10 +41,14 @@ export default function DriverWorkspace({ data, userId, view, historyTripId, sea
   const [flash, setFlash] = useState('');
   const clearFlash = useCallback(() => setFlash(''), []);
 
+  useEffect(() => {
+    if (error) reportOperationalError(error);
+  }, [error]);
+
   if (loading) return <PageLoader variant="content" label="Đang tải chuyến" />;
 
   const retry = error && (
-    <Alert type="error" showIcon title={error} action={<Button size="small" onClick={() => void load()}>Thử lại</Button>} />
+    <div role="status" className="drv-load-error"><Button size="small" aria-label="Thử tải lại chuyến" onClick={() => void load()}>Thử lại</Button></div>
   );
 
   if (view === 'history') {
@@ -142,6 +147,23 @@ function TripScreen({ trip, detail, upcoming, onChanged, onNavigate, flash, onFl
     return () => window.clearInterval(timer);
   }, [waitingPayment, onChanged]);
 
+  useEffect(() => {
+    if (!waitingPayment) return;
+    const key = `driver:payment-pending:${trip.id}`;
+    notification.open({
+      key,
+      type: 'warning',
+      title: 'Khách chưa thanh toán đủ',
+      description: 'Chưa xác nhận giao được. Hệ thống đã báo khách. Gọi người nhận hoặc điều phối nếu phải đợi lâu; báo sự cố loại Giao ngựa nếu không liên lạc được.',
+      actions: <Button size="small" onClick={() => void onChanged()}>Kiểm tra lại</Button>,
+      duration: 8,
+      placement: 'topRight',
+      className: 'hr-toast',
+      role: 'status',
+    });
+    return () => notification.destroy(key);
+  }, [waitingPayment, trip.id, onChanged]);
+
   // Thông báo thành công là toast tự tắt sau 5 giây (không còn banner đẩy bản đồ xuống).
   const toast = useDriverNotice();
   const { notice: legNotice, setNotice: setLegNotice } = legAction;
@@ -207,13 +229,6 @@ function TripScreen({ trip, detail, upcoming, onChanged, onNavigate, flash, onFl
       />
 
       {legAction.pendingAlert}
-      {waitingPayment && (
-        <Alert
-          type="warning" showIcon title="Khách chưa thanh toán đủ"
-          description="Chưa xác nhận giao được. Hệ thống đã báo khách. Gọi người nhận hoặc điều phối nếu phải đợi lâu; báo sự cố loại Giao ngựa nếu không liên lạc được."
-          action={<Button onClick={() => void onChanged()}>Kiểm tra lại</Button>}
-        />
-      )}
       {trip.deliveryExceptionReason && action?.kind === 'milestone' && action.milestone === 'DELIVERED' && (
         <Alert type="info" showIcon title={`Điều phối cho phép giao: ${trip.deliveryExceptionReason}`} />
       )}

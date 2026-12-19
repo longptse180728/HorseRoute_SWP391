@@ -1,10 +1,12 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Card, Empty, Tag } from '../../../components/ui';
+import { Card, Empty, Tag } from '../../../components/ui';
 import CheckinPhotoStrip, { evidenceForWaypoint } from '../../../features/tracking/CheckinPhotoStrip';
 import { trackingApi } from '../../../features/tracking/tracking.api';
 import { MILESTONE_LABEL } from '../../../features/tracking/tracking.format';
 import type { TripAssignments, TripDetail } from '../../trips/types/trip.types';
 import { RouteMap } from '../maps/RouteMap';
+import { reportOperationalError } from '../../../features/notifications/reportOperationalError';
 
 const when = (value:string|null) => value ? new Date(value).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}) : 'Chưa có lịch';
 export default function TripPlanReadView({trip,assignments}:{trip:TripDetail;assignments?:TripAssignments}) {
@@ -14,6 +16,9 @@ export default function TripPlanReadView({trip,assignments}:{trip:TripDetail;ass
     queryFn: () => trackingApi.tripTimeline(trip.id),
     enabled: trip.planStatus === 'APPROVED' && ['READY', 'IN_TRANSIT', 'DELIVERED'].includes(trip.orderStatus),
   });
+  useEffect(() => {
+    if (evidenceTimeline.isError) reportOperationalError('Không tải được minh chứng hành trình.');
+  }, [evidenceTimeline.isError]);
   return <>
     <Card title="Lộ trình đã lưu">
       {route ? <>
@@ -33,7 +38,7 @@ export default function TripPlanReadView({trip,assignments}:{trip:TripDetail;ass
     </Card>
     <Card title="Lịch dự kiến"><p>Khởi hành: <strong>{when(trip.plannedDepartureAt)}</strong></p><p>Đến nơi: <strong>{when(trip.plannedArrivalAt)}</strong></p><small>Giờ Việt Nam (UTC+7).</small></Card>
     <Card title="Phương tiện và tổ lái">
-      {!assignments ? <Alert type="info" title="Chưa tải được phân công. Dùng nút Thử lại phía trên để tải lại."/> : !assignments.vehicles?.length ? <Empty description="Chưa phân công phương tiện"/> : assignments.vehicles.map(v=><section key={v.id}><h4>{v.plateNumber} <Tag>{v.horseCount ?? 0}/{v.capacityStalls} ngựa</Tag></h4><p>Tài xế: {v.crew.filter(p=>p.role==='DRIVER').map(p=>p.fullName).join(', ')||'Chưa phân công'}</p><p>Hộ tống: {v.crew.filter(p=>p.role==='ESCORT').map(p=>p.fullName).join(', ')||'Chưa phân công'}</p></section>)}
+      {!assignments ? null : !assignments.vehicles?.length ? <Empty description="Chưa phân công phương tiện"/> : assignments.vehicles.map(v=><section key={v.id}><h4>{v.plateNumber} <Tag>{v.horseCount ?? 0}/{v.capacityStalls} ngựa</Tag></h4><p>Tài xế: {v.crew.filter(p=>p.role==='DRIVER').map(p=>p.fullName).join(', ')||'Chưa phân công'}</p><p>Hộ tống: {v.crew.filter(p=>p.role==='ESCORT').map(p=>p.fullName).join(', ')||'Chưa phân công'}</p></section>)}
     </Card>
   </>;
 }

@@ -16,5 +16,14 @@ export class NotificationsRepository {
     WHERE n.recipient_id=? ORDER BY n.created_at DESC,n.id DESC LIMIT 100`, [recipient]); }
   readAll(recipient: string) { return this.db.query('UPDATE notifications SET is_read=1 WHERE recipient_id=? AND is_read=0', [recipient]); }
   read(id: string, recipient: string) { return this.db.query('UPDATE notifications SET is_read=1 WHERE id=? AND recipient_id=?', [id, recipient]); }
+  async recordOperationalError(recipient: string, eventType: string, content: string) {
+    const [recent] = await this.db.query(`SELECT CAST(id AS CHAR) id FROM notifications
+      WHERE recipient_id=? AND event_type=? AND content=? AND is_read=0 AND created_at>=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 MINUTE)
+      ORDER BY id DESC LIMIT 1`, [recipient, eventType, content]);
+    if (recent) return { id: String(recent.id), content, eventType };
+    const result = await this.db.query(`INSERT INTO notifications(recipient_id,event_type,content,related_type,related_id,channel)
+      VALUES (?,?,?,NULL,NULL,'IN_APP')`, [recipient, eventType, content]);
+    return { id: String(result.insertId), content, eventType };
+  }
 }
 

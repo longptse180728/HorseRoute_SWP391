@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { DRIVER_CHECKIN_MAX_PHOTOS, DRIVER_CHECKIN_MIN_PHOTOS } from '@my-project/shared';
-import { Alert, Button, DatePicker, Modal } from '../../../components/ui';
+import { Button, DatePicker, Modal } from '../../../components/ui';
 import { CheckCircleSolidIcon, ClockCircleIcon, EnvironmentSolidIcon } from '../../../components/ui/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { formatDateTime } from '../tracking.format';
 import PhotoPicker from './PhotoPicker';
+import { reportOperationalError } from '../../notifications/reportOperationalError';
 
 /**
  * Hộp thoại xác nhận mọi thao tác ghi mốc của tài xế (bắt đầu chuyến, check-in điểm dừng, giao ngựa...): tiêu đề to trên nền teal,
@@ -58,6 +59,10 @@ export default function CheckInDialog({ open, tapAt, kicker, heading, routeLabel
 
   const shown = backfill ? customTime : tapAt ? dayjs(tapAt) : null;
   const message = localError || error;
+
+  useEffect(() => {
+    if (message) reportOperationalError(message);
+  }, [message]);
 
   return (
     <Modal
@@ -113,7 +118,6 @@ export default function CheckInDialog({ open, tapAt, kicker, heading, routeLabel
           </div>
         )}
 
-        {message && <Alert type="error" showIcon title={message} />}
       </div>
 
       <footer className="drv-dialog-foot">

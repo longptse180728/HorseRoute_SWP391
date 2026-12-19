@@ -13,6 +13,7 @@ import type { IDriverTripSummary } from '@my-project/shared';
 import type { DriverTrips } from '../driver/useDriverTrips';
 import type { RealtimeHorseReportViewed } from '../driver/useDriverRealtime';
 import { useDriverNotice } from '../driver/DriverNotices';
+import { reportOperationalError } from '../../notifications/reportOperationalError';
 import '../driver/driver.css';
 import './escort.css';
 
@@ -39,10 +40,14 @@ export default function EscortWorkspace({ data, userId, view, historyTripId, sea
     if (done && view === 'care') { notice.success(done); setDone(''); }
   }, [done, view, notice]);
 
+  useEffect(() => {
+    if (error) reportOperationalError(error);
+  }, [error]);
+
   if (loading) return <PageLoader variant="content" label="Đang tải chuyến" />;
 
   const retry = error && (
-    <Alert type="error" showIcon title={error} action={<Button size="small" onClick={() => void load()}>Thử lại</Button>} />
+    <div role="status" className="drv-load-error"><Button size="small" aria-label="Thử tải lại chuyến" onClick={() => void load()}>Thử lại</Button></div>
   );
 
   if (view === 'history') {

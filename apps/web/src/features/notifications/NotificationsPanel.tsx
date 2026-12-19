@@ -21,11 +21,13 @@ type Props = {
   onMarkAllRead?: () => void;
   /** Khung tài xế: ẩn đầu trang, mô tả và 3 ô thống kê (mặc định giữ nguyên cho các vai trò khác). */
   compact?: boolean;
+  /** Vai trò coordinator/driver: tải lỗi được báo bằng toast; chỉ giữ nút thử lại trong panel. */
+  compactError?: boolean;
   /** Màu viền trái / chấm của thông báo chưa đọc theo loại. */
   accentOf?: (notice: Notice) => string;
 };
 
-export default function NotificationsPanel({notifications,loading,error,unreadOnly,markingId,onUnreadChange,onRefresh,onMarkRead,onOpen,canOpen,onMarkAllRead,compact,accentOf}:Props) {
+export default function NotificationsPanel({notifications,loading,error,unreadOnly,markingId,onUnreadChange,onRefresh,onMarkRead,onOpen,canOpen,onMarkAllRead,compact,compactError,accentOf}:Props) {
   const unreadCount=notifications.filter(notification=>!notification.is_read).length;
   const filtered=notifications.filter(notification=>!unreadOnly||!notification.is_read);
   return <Card className={compact?"notification-center is-compact":"notification-center"} bordered={false}>
@@ -34,7 +36,9 @@ export default function NotificationsPanel({notifications,loading,error,unreadOn
 
     </>}
     <div className="notification-center__toolbar"><Segmented value={unreadOnly?'unread':'all'} options={[{label:`Tất cả (${notifications.length})`,value:'all'},{label:`Chưa đọc (${unreadCount})`,value:'unread'}]} onChange={value=>onUnreadChange(value==='unread')}/>{onMarkAllRead&&unreadCount>0&&<Button type="link" size="small" className="notification-center__mark-all" onClick={onMarkAllRead}>Đánh dấu tất cả đã đọc</Button>}</div>
-    {error&&<Alert type="error" showIcon title="Không thể tải thông báo" description={error} action={<Button size="small" danger onClick={onRefresh}>Thử lại</Button>}/>}
+    {error&&(compactError
+      ? <div className="notification-center__retry" role="status"><Button size="small" onClick={onRefresh} aria-label="Thử tải lại thông báo">Thử lại</Button></div>
+      : <Alert type="error" showIcon title="Không thể tải thông báo" description={error} action={<Button size="small" danger onClick={onRefresh}>Thử lại</Button>}/>)}
     <List className="notification-center__list" loading={loading} dataSource={error?[]:filtered} locale={{emptyText:!loading&&!error?<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={unreadOnly?'Bạn đã đọc tất cả thông báo':'Chưa có thông báo'}/>:null}} renderItem={notification=>{const unread=!notification.is_read;const openable=onOpen&&(canOpen?canOpen(notification):notification.order_id||notification.trip_id||(notification.related_type==='ORDER'&&notification.related_id));const accent=accentOf?.(notification)||noticeToneColor(noticeTone(toLiveNotice(notification)));
       // Bấm cả dòng là mở đúng trang; thông báo không có trang để mở thì chỉ đánh dấu đã đọc.
       const act=openable?()=>onOpen(notification):unread&&markingId===null?()=>onMarkRead(notification.id):undefined;return <List.Item className={unread?'notification-center__item is-unread':'notification-center__item'} style={unread?({'--nc-accent':accent} as React.CSSProperties):undefined}>

@@ -17,7 +17,7 @@ export class SpecialistService {
     if(user.role!=='SPECIALIST') throw new ForbiddenException('Chỉ chuyên viên được thẩm định hồ sơ.');
   }
 
-  async queue(user:User){
+  async queue(user:User,assignedOnly=false){
     this.allow(user);
     return this.db.query(`SELECT o.id,o.order_code,o.status,o.origin_country,o.destination_country,o.origin_address,o.destination_address,o.desired_departure_date,o.reviewed_at,
     u.full_name customer_name,a.specialist_id,a.status assessment_status,a.accepted_at,a.note,a.revision,
@@ -28,8 +28,8 @@ export class SpecialistService {
     FROM orders o JOIN users u ON u.id=o.customer_id LEFT JOIN specialist_assessments a ON a.order_id=o.id
     WHERE o.status IN ('APPROVED','PREPARING','READY','IN_TRANSIT','DELIVERED')
     AND EXISTS(SELECT 1 FROM horses h JOIN documents d ON d.horse_id=h.id WHERE h.order_id=o.id)
-    AND (a.specialist_id=? OR (a.order_id IS NULL AND o.status IN ('APPROVED','PREPARING','READY')))
-    ORDER BY o.desired_departure_date,o.id`,[user.id]);
+    AND (a.specialist_id=? OR (?=0 AND a.order_id IS NULL AND o.status IN ('APPROVED','PREPARING','READY')))
+    ORDER BY o.desired_departure_date,o.id`,[user.id,assignedOnly?1:0]);
   }
 
   async accept(user:User,id:string){
