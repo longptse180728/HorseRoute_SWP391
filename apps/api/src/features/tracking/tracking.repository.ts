@@ -1,4 +1,4 @@
-import { syncTripResources, resourceOwners, lockResources } from '../trips/trip-resources';
+import { syncTripResources, resourceConflicts, resourceFree, lockResources } from '../trips/trip-resources';
 import { DataSource, EntityManager } from 'typeorm';
 import { LegStatus, MilestoneType, CrewRole, OrderStatus, PlanStatus } from '@my-project/shared';
 import { checkCrewReadiness } from '../trips/trips.crew';
@@ -173,7 +173,7 @@ export class TrackingRepository {
   async getWaypointCheckins(legIds: string[]): Promise<WaypointCheckinRow[]> {
     if (!legIds.length) return [];
     return this.db.query(
-      `SELECT CAST(w.leg_id AS CHAR) AS legId, w.waypoint_id AS waypointId, w.waypoint_label AS label,
+      `SELECT CAST(w.id AS CHAR) AS id, CAST(w.leg_id AS CHAR) AS legId, w.waypoint_id AS waypointId, w.waypoint_label AS label,
         w.occurred_at AS occurredAt, u.full_name AS recordedByName, tr.route_plan AS routePlan
       FROM leg_waypoint_checkins w JOIN users u ON u.id = w.recorded_by
       JOIN legs l ON l.id = w.leg_id JOIN trips tr ON tr.id = l.trip_id
@@ -187,11 +187,12 @@ export class TrackingRepository {
     }));
   }
 
-  async insertWaypointCheckin(legId: string, waypointId: string, label: string, occurredAt: string, recordedBy: string): Promise<void> {
-    await this.db.query(
+  async insertWaypointCheckin(legId: string, waypointId: string, label: string, occurredAt: string, recordedBy: string): Promise<string> {
+    const result = await this.db.query(
       `INSERT INTO leg_waypoint_checkins (leg_id, waypoint_id, waypoint_label, occurred_at, recorded_by) VALUES (?, ?, ?, ?, ?)`,
       [legId, waypointId, label, new Date(occurredAt), recordedBy]
     );
+    return String(result.insertId);
   }
 
   /** Điểm dừng giữa đường (điểm nghỉ, hai phía cửa khẩu) theo thứ tự của route_plan; rỗng với chuyến cũ không có route_plan. */
@@ -268,6 +269,8 @@ export class TrackingRepository {
     planStatus: PlanStatus;
     plannedBy: string;
     customerId: string;
+    desiredDepartureDate?: string | null;
+    bookingDetails?: unknown;
   } | undefined> {
     const [scope] = await this.db.query('SELECT CAST(t.order_id AS CHAR) orderId,CAST(t.id AS CHAR) tripId FROM legs l JOIN trips t ON t.id=l.trip_id WHERE l.id=?',[legId]);
     if (!scope) return undefined;
@@ -280,6 +283,7 @@ export class TrackingRepository {
         l.actual_departure_at AS actualDepartureAt, l.actual_arrival_at AS actualArrivalAt,
         CAST(t.order_id AS CHAR) AS orderId, o.order_code AS orderCode, o.status AS orderStatus,
         t.plan_status AS planStatus, CAST(t.planned_by AS CHAR) AS plannedBy, CAST(o.customer_id AS CHAR) AS customerId,
+        DATE_FORMAT(o.desired_departure_date, '%Y-%m-%d') AS desiredDepartureDate, o.booking_details AS bookingDetails,
         t.route_plan AS routePlan
       FROM legs l
       JOIN trips t ON t.id = l.trip_id
@@ -395,6 +399,26 @@ export class TrackingRepository {
   async deleteMilestones(ids: string[]): Promise<void> {
     if (!ids.length) return;
     await this.db.query(`DELETE FROM leg_milestones WHERE id IN (${ids.map(() => '?').join(',')})`, ids);
+  }
+
+  /** Kiểm tra danh sách mốc sắp bị xóa có ảnh check-in làm bằng chứng hay không (bảo vệ trước FK ON DELETE RESTRICT). */
+  async hasMilestoneAttachments(milestoneIds: string[]): Promise<boolean> {
+    if (!milestoneIds.length) return false;
+    const rows = await this.db.query(
+      `SELECT 1 FROM attachments WHERE leg_milestone_id IN (${milestoneIds.map(() => '?').join(',')}) LIMIT 1`,
+      milestoneIds
+    );
+    return rows.length > 0;
+  }
+
+  /** Xác minh xem các storage_path của request đã được ghi nhận vào DB hay chưa (dùng khi kết quả commit không xác định). */
+  async hasStoredAttachmentKeys(storagePaths: string[]): Promise<boolean> {
+    if (!storagePaths.length) return false;
+    const rows = await this.db.query(
+      `SELECT 1 FROM attachments WHERE storage_path IN (${storagePaths.map(() => '?').join(',')}) LIMIT 1`,
+      storagePaths
+    );
+    return rows.length > 0;
   }
 
   async insertMilestone(
@@ -652,20 +676,27 @@ export class TrackingRepository {
     horseLogId: string | null;
     incidentId: string | null;
     careActivityId: string | null;
+    legMilestoneId: string | null;
+    waypointCheckinId: string | null;
     /** Chỉ có với ảnh của nhật ký ngựa: trạng thái báo cáo và người tạo (ảnh nháp chỉ người tạo xem được). */
     reportStatus?: string | null;
     logCreatedBy?: string | null;
   } | undefined> {
     const [row] = await this.db.query(
       `SELECT CAST(a.id AS CHAR) AS id, a.original_name AS originalName, a.file_type AS fileType,
-        a.storage_path AS storagePath, CAST(COALESCE(l.trip_id, i.trip_id, c.trip_id) AS CHAR) AS tripId,
+        a.storage_path AS storagePath, CAST(COALESCE(l.trip_id, i.trip_id, c.trip_id, l_lm.trip_id, l_wc.trip_id) AS CHAR) AS tripId,
         CAST(a.horse_log_id AS CHAR) AS horseLogId, CAST(a.incident_id AS CHAR) AS incidentId, CAST(a.care_activity_id AS CHAR) AS careActivityId,
+        CAST(a.leg_milestone_id AS CHAR) AS legMilestoneId, CAST(a.waypoint_checkin_id AS CHAR) AS waypointCheckinId,
         h.report_status AS reportStatus, CAST(h.created_by AS CHAR) AS logCreatedBy
       FROM attachments a
       LEFT JOIN horse_logs h ON h.id = a.horse_log_id
       LEFT JOIN legs l ON l.id = h.leg_id
       LEFT JOIN incidents i ON i.id = a.incident_id
       LEFT JOIN horse_care_activities c ON c.id = a.care_activity_id
+      LEFT JOIN leg_milestones lm ON lm.id = a.leg_milestone_id
+      LEFT JOIN legs l_lm ON l_lm.id = lm.leg_id
+      LEFT JOIN leg_waypoint_checkins wc ON wc.id = a.waypoint_checkin_id
+      LEFT JOIN legs l_wc ON l_wc.id = wc.leg_id
       WHERE a.id = ?`,
       [id]
     );
@@ -713,9 +744,9 @@ export class TrackingRepository {
     for(const person of crew) {
       const [profile] = await this.db.query('SELECT cp.work_status workStatus,cp.crew_type crewType,u.account_status accountStatus,u.role accountRole FROM users u LEFT JOIN crew_profiles cp ON cp.user_id=u.id WHERE u.id=?',[person.userId]);
       Object.assign(person,profile);
-      const owners = await resourceOwners(this.db,'crew',person.userId);
-      person.reservedHere = owners.some(o=>o.tripId===tripId) && !owners.some(o=>o.tripId!==tripId);
-      if(owners.some(o=>o.tripId!==tripId)) person.workStatus='IN_TRIP';
+      const busy = !!person.workStatus && !await resourceFree(this.db,'crew',person.userId,tripId,person.workStatus);
+      person.reservedHere = !busy;
+      if(person.workStatus) person.workStatus = busy ? 'IN_TRIP' : 'RESERVED';
     }
     blockers.push(...checkCrewReadiness(crew).blockers);
 
@@ -729,17 +760,15 @@ export class TrackingRepository {
       blockers.push({ code: 'HORSE_FLAGGED', message: 'Có ngựa đang bị đánh dấu, cần xử lý trước khi xuất phát.', horseId: horse.id });
     }
 
-    const fleet: {id:string;vehicleStatus:string;capacity:number;horseCount:number|null;busy:number}[] = await this.db.query(
-      `SELECT CAST(tv.id AS CHAR) id,v.status vehicleStatus,v.capacity_stalls capacity,tv.horse_count horseCount,
-        EXISTS(SELECT 1 FROM trip_vehicles other JOIN trips t ON t.id=other.trip_id JOIN orders o ON o.id=t.order_id
-          WHERE other.vehicle_id=tv.vehicle_id AND other.trip_id<>tv.trip_id AND o.status NOT IN ('DELIVERED','CANCELLED')) busy
+    const fleet: {id:string;vehicleStatus:string;capacity:number;horseCount:number|null;vehicleId:string}[] = await this.db.query(
+      `SELECT CAST(tv.id AS CHAR) id,v.status vehicleStatus,v.capacity_stalls capacity,tv.horse_count horseCount,CAST(tv.vehicle_id AS CHAR) vehicleId
         FROM trip_vehicles tv JOIN vehicles v ON v.id=tv.vehicle_id WHERE tv.trip_id=?`, [tripId]);
     if (!fleet.length) blockers.push({code:'VEHICLE_MISSING',message:'Chưa phân công xe.'});
     if (fleet.reduce((n,v)=>n+Number(v.horseCount || 0),0)!==normal) blockers.push({code:'VEHICLE_CAPACITY',message:'Số ngựa bố trí không khớp số ngựa NORMAL.'});
     for (const vehicle of fleet) {
       if (!vehicle.horseCount || vehicle.horseCount>vehicle.capacity) blockers.push({code:'VEHICLE_CAPACITY',message:'Số ngựa của xe vượt sức chứa hoặc chưa được phân bổ.'});
       if (!['AVAILABLE','RESERVED'].includes(vehicle.vehicleStatus)) blockers.push({code:'VEHICLE_BUSY',message:'Xe không sẵn sàng xuất phát.'});
-      if (Number(vehicle.busy)) blockers.push({code:'VEHICLE_BUSY',message:'Xe đang vận hành chuyến khác.'});
+      if ((await resourceConflicts(this.db,'vehicle',vehicle.vehicleId,tripId)).length) blockers.push({code:'VEHICLE_BUSY',message:'Xe đang vận hành chuyến khác.'});
       for (const role of ['DRIVER','ESCORT']) {
         const count=crew.filter((p: {tripVehicleId:string;role:string})=>p.tripVehicleId===vehicle.id && p.role===role).length;
         if(count<1 || count>2) blockers.push({code:'INELIGIBLE_CREW',message:`Mỗi xe cần 1–2 ${role==='DRIVER'?'tài xế':'hộ tống'}.`});
@@ -1225,6 +1254,61 @@ export class TrackingRepository {
     return rows.length > 0;
   }
 
+  /** Ảnh bằng chứng mốc hành trình / check-in trạm nghỉ khách xem được: đúng chủ đơn, kế hoạch đã duyệt, đơn READY / IN_TRANSIT / DELIVERED. */
+  async isJourneyPhotoVisibleToCustomer(attachmentId: string, customerId: string): Promise<boolean> {
+    const rows = await this.db.query(
+      `SELECT a.id FROM attachments a
+      LEFT JOIN leg_milestones lm ON lm.id = a.leg_milestone_id
+      LEFT JOIN legs l_lm ON l_lm.id = lm.leg_id
+      LEFT JOIN leg_waypoint_checkins wc ON wc.id = a.waypoint_checkin_id
+      LEFT JOIN legs l_wc ON l_wc.id = wc.leg_id
+      JOIN trips t ON t.id = COALESCE(l_lm.trip_id, l_wc.trip_id)
+      JOIN orders o ON o.id = t.order_id
+      WHERE a.id = ? AND (a.leg_milestone_id IS NOT NULL OR a.waypoint_checkin_id IS NOT NULL)
+        AND o.customer_id = ? AND t.plan_status = 'APPROVED' AND o.status IN ('READY', 'IN_TRANSIT', 'DELIVERED') LIMIT 1`,
+      [attachmentId, customerId]
+    );
+    return rows.length > 0;
+  }
+
+  async getMilestoneAttachments(milestoneIds: string[]): Promise<import('./tracking.dto').AttachmentRow[]> {
+    if (!milestoneIds.length) return [];
+    return this.db.query(
+      `SELECT CAST(id AS CHAR) AS id,
+        original_name AS originalName,
+        file_type AS fileType,
+        size_bytes AS sizeBytes,
+        uploaded_at AS uploadedAt,
+        caption,
+        CAST(horse_log_id AS CHAR) AS horseLogId,
+        CAST(incident_id AS CHAR) AS incidentId,
+        CAST(leg_milestone_id AS CHAR) AS legMilestoneId
+      FROM attachments
+      WHERE leg_milestone_id IN (${milestoneIds.map(() => '?').join(',')})
+      ORDER BY id ASC`,
+      milestoneIds
+    );
+  }
+
+  async getWaypointCheckinAttachments(checkinIds: string[]): Promise<import('./tracking.dto').AttachmentRow[]> {
+    if (!checkinIds.length) return [];
+    return this.db.query(
+      `SELECT CAST(id AS CHAR) AS id,
+        original_name AS originalName,
+        file_type AS fileType,
+        size_bytes AS sizeBytes,
+        uploaded_at AS uploadedAt,
+        caption,
+        CAST(horse_log_id AS CHAR) AS horseLogId,
+        CAST(incident_id AS CHAR) AS incidentId,
+        CAST(waypoint_checkin_id AS CHAR) AS waypointCheckinId
+      FROM attachments
+      WHERE waypoint_checkin_id IN (${checkinIds.map(() => '?').join(',')})
+      ORDER BY id ASC`,
+      checkinIds
+    );
+  }
+
   async getIncidentAttachments(incidentIds: string[]): Promise<import('./tracking.dto').AttachmentRow[]> {
     if (!incidentIds.length) return [];
     return this.db.query(
@@ -1332,12 +1416,19 @@ export class TrackingRepository {
     horseLogId: string | null = null,
     incidentId: string | null = null,
     caption: string | null = null,
-    careActivityId: string | null = null
+    careActivityId: string | null = null,
+    legMilestoneId: string | null = null,
+    waypointCheckinId: string | null = null
   ): Promise<string> {
+    // Invariant: mỗi tệp đính kèm chỉ gắn tối đa một thực thể nghiệp vụ (không trộn ảnh Escort với ảnh mốc Driver).
+    const owners = [horseLogId, incidentId, careActivityId, legMilestoneId, waypointCheckinId].filter(v => v !== null && v !== undefined);
+    if (owners.length > 1) {
+      throw new Error('Attachment must belong to at most one parent entity.');
+    }
     const result = await this.db.query(
-      `INSERT INTO attachments (original_name, file_type, size_bytes, storage_path, uploaded_by, horse_log_id, incident_id, caption, care_activity_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [originalName, fileType, sizeBytes, storagePath, uploadedBy, horseLogId, incidentId, caption, careActivityId]
+      `INSERT INTO attachments (original_name, file_type, size_bytes, storage_path, uploaded_by, horse_log_id, incident_id, caption, care_activity_id, leg_milestone_id, waypoint_checkin_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [originalName, fileType, sizeBytes, storagePath, uploadedBy, horseLogId, incidentId, caption, careActivityId, legMilestoneId, waypointCheckinId]
     );
     return String(result.insertId);
   }

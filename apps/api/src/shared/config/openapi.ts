@@ -4,6 +4,7 @@ import { trackingPaths, trackingSchemas, trackingTag } from './openapi.tracking'
 import { vehiclePaths, vehicleSchemas, vehiclesTag } from './openapi.vehicles';
 import { locationPaths, locationSchemas, locationsTag } from './openapi.locations';
 import { z } from 'zod';
+import { CLEARANCE_KINDS } from '@my-project/shared';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { loginSchema, registerSchema } from '../../features/auth/auth.validation';
 import { draftOrderSchema, orderSchema, reviewSchema, orderQuerySchema, draftHorseSchema, horseSchema } from '../../features/orders/orders.validation';
@@ -11,6 +12,7 @@ import { documentReviewSchema, supplementSchema, dossierUpdateSchema } from '../
 import { paginationSchema } from '../utils/pagination.util';
 import { draftPricingSchema, updatePricingSchema, publishPricingSchema, estimateSchema } from '../../features/pricing/pricing.validation';
 import { quoteSchema,quoteReviewSchema,receiptSchema,reportSchema } from '../../features/manager/manager.validation';
+import { operationalErrorSchema } from '../../features/notifications/notifications.validation';
 
 // Runtime schema conversion does not need recursive inference of every DTO union.
 const toJsonSchema = zodToJsonSchema as (schema: unknown, options: Record<string, unknown>) => Record<string, any>;
@@ -23,6 +25,7 @@ const definitions = {
   DocumentReviewDto: documentReviewSchema, SupplementDto: supplementSchema, DossierUpdateDto: dossierUpdateSchema,
   PaginationDto: paginationSchema,
   DraftPricingDto: draftPricingSchema, UpdatePricingDto: updatePricingSchema, PublishPricingDto: publishPricingSchema, EstimateDto: estimateSchema,
+  OperationalErrorDto: operationalErrorSchema,
 };
 const schemas: Record<string, any> = {};
 for (const [name, schema] of Object.entries(definitions)) {
@@ -75,11 +78,12 @@ route('get', '/orders/sender-profile', 'Customer: thông tin người gửi cho 
 route('get', '/orders/{id}', 'Chi tiết đơn và lịch sử', 'Flow 1 - Orders');
 route('delete', '/orders/{id}', 'Customer: xóa đơn DRAFT của chính mình; đơn đã gửi trả 409', 'Flow 1 - Orders');
 route('put', '/orders/{id}', 'Customer: sửa đơn DRAFT hoặc NEED_INFO', 'Flow 1 - Orders', { body: 'DraftOrderDto' });
-route('put', '/orders/{id}/customs', 'B13: Customer (chủ đơn), Specialist, Manager bổ sung số tờ khai hải quan (customsCode), giấy phép nhập khẩu (importPermit), cửa khẩu dự kiến (border) cho chuyến quốc tế, từ khi gửi đơn tới khi đang vận chuyển. Body strict cả ba trường (chuỗi, có thể rỗng). Ghi audit UPDATE_CUSTOMS và báo điều phối viên phụ trách. Đơn trong nước hoặc trạng thái khác trả 409', 'Flow 1 - Orders');
+route('put', '/orders/{id}/customs', 'B13, F-14: Specialist được giao nhập số tờ khai hải quan { customsCode }; Coordinator chọn cửa khẩu dự kiến { border }. Body strict, gửi một trong hai trường. Customer, Manager, vai trò khác hoặc sai trường của mình trả 403. Ghi audit UPDATE_CUSTOMS, báo điều phối phụ trách. Đơn nháp 404; đơn trong nước hoặc trạng thái ngoài PENDING..IN_TRANSIT trả 409', 'Flow 1 - Orders');
 route('get', '/orders/{id}/review-options', 'Manager: điều phối viên và quy định phù hợp', 'Flow 1 - Orders');
 route('post', '/orders/{id}/submit', 'Customer: gửi duyệt đơn hoàn chỉnh', 'Flow 1 - Orders', { status: 201 });
 route('post', '/orders/{id}/review', 'Manager: duyệt, yêu cầu bổ sung hoặc từ chối', 'Flow 1 - Orders', { body: 'ReviewDto', status: 201 });
 route('get', '/notifications', '100 thông báo mới nhất của mình', 'Notifications');
+route('post', '/notifications/operational-error', 'Điều phối viên và tài xế/hộ tống ghi nhận lỗi thao tác vào hộp thông báo cá nhân', 'Notifications', { body: 'OperationalErrorDto', status: 201 });
 route('post', '/notifications/read-all', 'Đánh dấu mọi thông báo của mình đã đọc', 'Notifications');
 route('post', '/notifications/{id}/read', 'Đánh dấu thông báo của mình đã đọc', 'Notifications', { status: 201 });
 route('get', '/documents/orders', 'Danh sách đơn có checklist', 'Flow 2 - Documents', { query: paginationSchema });
@@ -90,6 +94,13 @@ route('post', '/documents/orders/{orderId}/items/{id}/request', 'Specialist: yê
 route('post', '/documents/orders/{orderId}/dossiers/{id}', 'Specialist: cập nhật hồ sơ; APPROVED cần file giấy phép', 'Flow 2 - Documents', { status: 201, multipart: { ...schemas.DossierUpdateDto, properties: { ...schemas.DossierUpdateDto.properties, file: { type: 'string', format: 'binary' } } } });
 route('get', '/documents/orders/{orderId}/files/{id}', 'Tải file sau khi kiểm tra quyền', 'Flow 2 - Documents', { binary: true });
 
+// F-13: giấy tờ thông quan nhóm A của đơn quốc tế (VN↔CN, VN↔KH).
+route('get', '/clearance/orders/{orderId}', 'F-13: danh sách giấy thông quan cần nộp theo chiều đi và trạng thái từng giấy (MISSING, SUBMITTED, VALID, INVALID). Customer chủ đơn, Specialist, Manager, Coordinator', 'Flow 2 - Documents');
+route('post', '/clearance/orders/{orderId}/{kind}', 'F-13: Customer chủ đơn nộp hoặc nộp lại một giấy (PDF/JPG/PNG ≤ 5 MB) khi đơn ở DRAFT, NEED_INFO, PENDING, APPROVED, PREPARING. Đơn trong nước hoặc loại giấy không cần cho chiều đi trả 400; giấy đã VALID trả 409. Ghi audit UPLOAD_CLEARANCE', 'Flow 2 - Documents', { multipart: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } }, status: 201 });
+route('post', '/clearance/orders/{orderId}/{kind}/review', 'F-13: Specialist được giao duyệt giấy nhóm A đang SUBMITTED: { decision: VALID } hoặc { decision: INVALID, reason 5–255 ký tự }. Giấy đã VALID trả 409. Ghi audit REVIEW_CLEARANCE và báo khách', 'Flow 2 - Documents');
+route('post', '/clearance/orders/{orderId}/{kind}/company', 'F-15 nhóm B: Specialist được giao tải giấy công ty làm (EXPORT_HEALTH_CERT, CERT_OF_ORIGIN, IMPORT_QUARANTINE_CERT, CUSTOMS_DECLARATION theo chiều đi) khi đơn APPROVED/PREPARING; có hiệu lực ngay (VALID), tải lại để thay bản sai. Chuyển chuyến bị chặn CLEARANCE_REQUIRED khi thiếu. Ghi audit UPLOAD_COMPANY_CLEARANCE', 'Flow 2 - Documents', { multipart: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } }, status: 201 });
+for (const path of ['/api/v1/clearance/orders/{orderId}/{kind}', '/api/v1/clearance/orders/{orderId}/{kind}/review', '/api/v1/clearance/orders/{orderId}/{kind}/company'])
+  for (const operation of Object.values(paths[path]) as any[]) operation.parameters = operation.parameters.map((p: any) => p.name === 'kind' ? { ...p, schema: { type: 'string', enum: [...CLEARANCE_KINDS] } } : p);
 Object.assign(paths, tripPaths, trackingPaths, vehiclePaths, locationPaths);
 route('get','/manager/overview','Manager: thống kê tiếp nhận đơn','Manager');
 route('get','/manager/quote-orders','Manager: đơn đã duyệt để lập giá','Manager');

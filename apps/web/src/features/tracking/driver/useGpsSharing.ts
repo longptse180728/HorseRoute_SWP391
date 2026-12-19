@@ -46,8 +46,8 @@ const enabledKey = (userId: string) => `gps-enabled:${userId}`;
 type WakeLockSentinelLike = { release: () => Promise<void> };
 
 /**
- * Chia sẻ GPS của tài xế (D1b). Chỉ chạy khi trang đang mở (giới hạn của web), `eligible` (đơn IN_TRANSIT, chặng hiện
- * tại không phải chặng bay) và tài xế đã bật công tắc sau khi đồng ý ở lần đầu (dữ liệu cá nhân, tự xóa sau 30 ngày).
+ * Chia sẻ GPS của tài xế/hộ tống. Chỉ chạy khi trang đang mở (giới hạn của web), `eligible` (đơn IN_TRANSIT, chặng hiện
+ * tại không phải chặng bay) và nhân sự đã bật công tắc sau khi đồng ý ở lần đầu (dữ liệu cá nhân, tự xóa sau 30 ngày).
  * Mất mạng: giữ hàng đợi trong localStorage và gửi bù (API chống trùng theo recordedAt).
  */
 export function useGpsSharing({ tripId, userId, eligible }: { tripId: string; userId: string; eligible: boolean }) {

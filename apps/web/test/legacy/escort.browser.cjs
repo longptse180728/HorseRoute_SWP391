@@ -86,7 +86,7 @@ run('escort.browser', async h => {
   // Chọn ngày khác: ngày giữa trống, ngày cũ có bữa ăn; ngày ngoài khoảng chuyến bị khóa
   const pickDay = async day => {
     await picker.click();
-    await page.locator(`.ant-picker-dropdown:not(.ant-picker-dropdown-hidden) td[title="${day}"]`).click();
+    await page.locator(`.hr-picker-dropdown:not(.hr-picker-dropdown-hidden) td[title="${day}"]`).click();
   };
   await pickDay(dayOf(-24 * 3600e3));
   await page.getByText('Không có hoạt động nào trong ngày này.').waitFor();
@@ -94,7 +94,7 @@ run('escort.browser', async h => {
   assert.equal(await history.count(), 1);
   assert.match(await history.first().innerText(), /Cho ăn · Hắc Mã[\s\S]*Cỏ khô 3 kg/);
   await picker.click();
-  assert.match(await page.locator(`.ant-picker-dropdown:not(.ant-picker-dropdown-hidden) td[title="${dayOf(-74 * 3600e3)}"]`).getAttribute('class'), /ant-picker-cell-disabled/, 'ngày trước chuyến bị khóa');
+  assert.match(await page.locator(`.hr-picker-dropdown:not(.hr-picker-dropdown-hidden) td[title="${dayOf(-74 * 3600e3)}"]`).getAttribute('class'), /hr-picker-cell-disabled/, 'ngày trước chuyến bị khóa');
   await page.keyboard.press('Escape');
   await pickDay(dayOf(0));
   assert.equal(await history.count(), 4);
@@ -157,7 +157,7 @@ run('escort.browser', async h => {
   const beforeWarn = calls.care.length;
   await field('Lượng nước (lít)').fill('61');
   await warning.waitFor();
-  assert.equal(await page.locator('.esc-quick .ant-alert-warning').count(), 1, 'cảnh báo màu vàng');
+  assert.equal(await page.locator('.esc-quick .hr-alert-warning').count(), 1, 'cảnh báo màu vàng');
   await save().click();
   await page.waitForFunction(() => document.querySelector('.esc-today dl')?.innerText.includes('86,5 L'));
   assert.deepEqual([calls.care.length - beforeWarn, lastCare().amountLiters], [1, 61], 'vẫn lưu được');
@@ -222,14 +222,14 @@ run('escort.browser', async h => {
   assert.equal(calls.care.length, noHorse, 'nghỉ chân cũng bắt buộc chọn');
   await field('Ngựa').click();
   await page.clock.fastForward('00:01');
-  assert.equal(await page.locator('.ant-select-dropdown', { hasText: 'Tất cả ngựa (2 con)' }).locator('.ant-select-item-option').first().innerText(), 'Tất cả ngựa (2 con)', 'mục đầu tiên là Tất cả ngựa');
+  assert.equal(await page.locator('.hr-select-dropdown', { hasText: 'Tất cả ngựa (2 con)' }).locator('.hr-select-item-option').first().innerText(), 'Tất cả ngựa (2 con)', 'mục đầu tiên là Tất cả ngựa');
   await page.keyboard.press('Escape');
   await pick('Hoạt động', 'Cho ăn');
 
   // Phân trang lịch sử: 13 hoạt động hôm nay → 10 + 3; đổi ngày về trang 1
   await page.locator('.esc-pager').waitFor();
   assert.equal(await history.count(), 10, 'trang 1: 10 dòng');
-  await page.locator('.esc-pager .ant-pagination-item-2').click();
+  await page.locator('.esc-pager .hr-pagination-item-2').click();
   assert.equal(await history.count(), 3, 'trang 2: 3 dòng còn lại');
   await pickDay(dayOf(-50 * 3600e3));
   await page.waitForFunction(() => !document.querySelector('.esc-pager'));
@@ -271,7 +271,7 @@ run('escort.browser', async h => {
   await heading('Báo sự cố').waitFor();
   assert.match(page.url(), /view=incident$/);
   await page.locator('.drv-severity').waitFor();
-  assert.equal(await page.locator('.ant-select', { hasText: 'Y tế ngựa · Khác' }).count(), 1, 'hộ tống: loại mặc định Y tế ngựa');
+  assert.equal(await page.locator('.hr-select', { hasText: 'Y tế ngựa · Khác' }).count(), 1, 'hộ tống: loại mặc định Y tế ngựa');
   await page.getByRole('radio', { name: /^Trung bình/ }).click();
   await page.getByLabel('Mô tả chi tiết').fill('Bạch Mã đổ mồ hôi nhiều, bỏ ăn buổi trưa');
   await page.getByRole('radio', { name: 'Ngựa', exact: true }).click();
@@ -294,12 +294,12 @@ run('escort.browser', async h => {
   await page.locator('.drs-sidebar nav button', { hasText: 'Lịch sử hộ tống' }).click();
   await heading('Lịch sử hộ tống').waitFor();
   assert.match(page.url(), /view=history$/);
-  const rows = () => page.locator('.drv-history .ant-table-tbody > tr:not([aria-hidden])');
+  const rows = () => page.locator('.drv-history .hr-table-tbody > tr:not([aria-hidden])');
   await rows().first().waitFor();
   assert.equal(await page.locator('.drv-history').getAttribute('aria-label'), 'Lịch sử hộ tống');
   assert.equal(await page.getByText('WDP-OLD-D1').count(), 0, 'chuyến làm tài xế không nằm trong lịch sử hộ tống');
   assert.equal(await rows().count(), 10, 'phân trang 10 dòng');
-  await page.locator('.drv-history .ant-pagination-item-2').click();
+  await page.locator('.drv-history .hr-pagination-item-2').click();
   await page.waitForFunction(() => document.querySelectorAll('.drv-history tbody tr:not([aria-hidden])').length === 3);
   await page.locator('.drs-search input').fill('OLD-E1');
   await page.waitForFunction(() => document.querySelectorAll('.drv-history tbody tr:not([aria-hidden])').length === 1);

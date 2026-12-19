@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isAxiosError } from 'axios';
-import { Alert, Button } from 'antd';
-import type { IDriverTripSummary, MilestoneType } from '@my-project/shared';
+import { Button } from '../../../components/ui';
+import type { IDriverTripSummary, ILegTracking, MilestoneType } from '@my-project/shared';
 import { trackingApi, errorMessage, isNetworkError } from '../tracking.api';
 import { MILESTONE_LABEL, currentLeg, formatDateTime, nextAction, type NextAction } from '../tracking.format';
 import { pendingStore, type PendingMilestone } from './useDraft';
@@ -16,6 +16,33 @@ export function describeAction(type: string) {
 /** Nút "Bắt đầu chuyến đi" chính là mốc xuất phát của chặng đầu khi đơn còn READY. */
 export function isTripStart(action: NextAction | null, seqNo: number | undefined) {
   return action?.kind === 'milestone' && action.milestone === 'DEPARTED' && seqNo === 1;
+}
+
+/** Task 09: đồng bộ điều kiện bắt buộc 1–5 ảnh với Backend Phase 1 (không phụ thuộc label hiển thị). */
+export function milestoneActionRequiresPhotos(action: NextAction | null, leg: Pick<ILegTracking, 'seqNo' | 'toLocationType'> | null | undefined, totalLegs: number): boolean {
+  if (!action || !leg || action.kind !== 'milestone') return false;
+  const isFirstLeg = leg.seqNo === 1;
+  const isLastLeg = leg.seqNo === totalLegs;
+  if (action.milestone === 'DEPARTED' && isFirstLeg) return true;
+  if (action.milestone === 'DELIVERED' && isLastLeg) return true;
+  if (action.milestone === 'ARRIVED_AT_STOP' && !isLastLeg && (leg.toLocationType === 'REST_STOP' || leg.toLocationType === 'BORDER')) return true;
+  if (action.milestone === 'CUSTOMS_CLEARED' && leg.toLocationType === 'BORDER') return true;
+  return false;
+}
+
+/** Task 09: xác minh đúng mốc (và có ảnh nếu bắt buộc) đã tồn tại trong dữ liệu server. */
+export function isMilestoneConfirmedOnServer(
+  legs: ILegTracking[],
+  legId: string,
+  action: NextAction,
+  requiresPhoto: boolean,
+): boolean {
+  const target = legs.find(l => l.id === legId);
+  if (!target) return false;
+  if (action.kind === 'complete') return target.status === 'COMPLETED';
+  const recorded = target.milestones.find(m => m.milestoneType === action.milestone);
+  if (!recorded) return false;
+  return requiresPhoto ? (recorded.photos?.length ?? 0) > 0 : true;
 }
 
 type Options = {
@@ -36,6 +63,7 @@ export function useLegAction(trip: IDriverTripSummary, onChanged: () => Promise<
   const action = leg ? nextAction(leg, trip.legs, trip.orderStatus) : null;
   const [confirming, setConfirming] = useState<{ action: NextAction; tapAt: Date; legId: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const inFlightRef = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState<PendingMilestone | null>(() => (leg ? pendingStore.get(leg.id) : null));
@@ -46,13 +74,27 @@ export function useLegAction(trip: IDriverTripSummary, onChanged: () => Promise<
 
   useEffect(() => {
     if (!confirming || !error) return;
-    const sameAction = action?.kind === confirming.action.kind
-      && (action?.kind !== 'milestone' || (confirming.action.kind === 'milestone' && action.milestone === confirming.action.milestone));
-    if (leg?.id !== confirming.legId || !sameAction) {
+    const reqPhoto = milestoneActionRequiresPhotos(
+      confirming.action,
+      trip.legs.find(l => l.id === confirming.legId),
+      trip.legs.length,
+    );
+    if (isMilestoneConfirmedOnServer(trip.legs, confirming.legId, confirming.action, reqPhoto)) {
+      const type = confirming.action.kind === 'complete' ? COMPLETE : confirming.action.milestone;
       setConfirming(null);
-      setNotice('Trạng thái chặng đã thay đổi, đã tải lại.');
+      setError('');
+      setNotice(`Đã ghi nhận: ${describeAction(type)}.`);
+      return;
     }
-  }, [leg?.id, action, confirming, error]);
+    if (!reqPhoto) {
+      const sameAction = action?.kind === confirming.action.kind
+        && (action?.kind !== 'milestone' || (confirming.action.kind === 'milestone' && action.milestone === confirming.action.milestone));
+      if (leg?.id !== confirming.legId || !sameAction) {
+        setConfirming(null);
+        setNotice('Trạng thái chặng đã thay đổi, đã tải lại.');
+      }
+    }
+  }, [trip.legs, leg?.id, action, confirming, error]);
 
   const labelOf = (next: NextAction) => options.label?.(next) ?? next.label;
 
@@ -63,12 +105,14 @@ export function useLegAction(trip: IDriverTripSummary, onChanged: () => Promise<
     if (leg) setConfirming({ action: next, tapAt, legId: leg.id });
   }
 
-  async function send(legId: string, type: string, occurredAt: string) {
+  async function send(legId: string, type: string, occurredAt: string, photos: File[] = [], requiresPhoto = false) {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setBusy(true);
     setError('');
     try {
       if (type === COMPLETE) await trackingApi.completeLeg(legId, occurredAt);
-      else await trackingApi.recordMilestone(legId, type as MilestoneType, occurredAt);
+      else await trackingApi.recordMilestone(legId, type as MilestoneType, occurredAt, photos);
       pendingStore.clear(legId);
       setPending(null);
       setConfirming(null);
@@ -76,11 +120,21 @@ export function useLegAction(trip: IDriverTripSummary, onChanged: () => Promise<
       await onChanged();
     } catch (e) {
       if (isNetworkError(e)) {
-        // Mất mạng: giữ nguyên giờ thực tế đã chốt để gửi lại đúng thời điểm.
-        const keep = { legId, type, occurredAt };
-        pendingStore.set(keep);
-        setPending(keep);
-        setError(errorMessage(e));
+        if (requiresPhoto) {
+          // Mốc bắt buộc ảnh: không lưu JSON thiếu ảnh vào pendingStore; giữ ảnh trong modal và đối chiếu lại trạng thái từ server.
+          setError(errorMessage(e));
+          try {
+            await onChanged();
+          } catch {
+            // Không che lỗi mạng ban đầu.
+          }
+        } else {
+          // Mất mạng: giữ nguyên giờ thực tế đã chốt để gửi lại đúng thời điểm.
+          const keep = { legId, type, occurredAt };
+          pendingStore.set(keep);
+          setPending(keep);
+          setError(errorMessage(e));
+        }
       } else if (isAxiosError(e) && e.response?.status === 409) {
         pendingStore.clear(legId);
         setPending(null);
@@ -96,15 +150,18 @@ export function useLegAction(trip: IDriverTripSummary, onChanged: () => Promise<
         setError(errorMessage(e));
       }
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
   }
 
-  function confirm(when: Date) {
+  const confirmRequiresPhotos = confirming ? milestoneActionRequiresPhotos(confirming.action, leg, trip.legs.length) : false;
+
+  function confirm(when: Date, photos?: File[]) {
     if (!confirming || !leg) return;
     const type = confirming.action.kind === 'complete' ? COMPLETE : confirming.action.milestone;
     // Giữ lại giờ chốt khi bấm để nút "Gửi lại" dùng đúng giờ đó.
-    void send(leg.id, type, when.toISOString());
+    void send(leg.id, type, when.toISOString(), photos ?? [], confirmRequiresPhotos);
   }
 
   function resend() {
@@ -122,17 +179,13 @@ export function useLegAction(trip: IDriverTripSummary, onChanged: () => Promise<
   const pendingHere = pending && !confirming && leg && pending.legId === leg.id ? pending : null;
 
   const pendingAlert = pendingHere && (
-    <Alert
-      type="warning" showIcon
-      title="Có thao tác chưa gửi được"
-      description={<>{describeAction(pendingHere.type)} lúc {formatDateTime(pendingHere.occurredAt)}.{error && <><br /><span className="drv-error-text">{error}</span></>}</>}
-      action={(
-        <span className="drv-alert-actions">
-          <Button type="primary" loading={busy} onClick={resend}>Gửi lại</Button>
-          <Button disabled={busy} onClick={discard}>Bỏ</Button>
-        </span>
-      )}
-    />
+    <section className="drv-card drv-pending-action" role="status">
+      <span>{describeAction(pendingHere.type)} lúc {formatDateTime(pendingHere.occurredAt)} chưa gửi được.</span>
+      <span className="drv-alert-actions hr-action-group">
+        <Button type="primary" loading={busy} onClick={resend}>Gửi lại</Button>
+        <Button disabled={busy} onClick={discard}>Bỏ</Button>
+      </span>
+    </section>
   );
 
   const modal = (
@@ -143,6 +196,7 @@ export function useLegAction(trip: IDriverTripSummary, onChanged: () => Promise<
       routeLabel="Lộ trình chuyến"
       route={leg ? <>{leg.fromLocationName} → {leg.toLocationName}</> : null}
       detail={confirming ? (confirming.action.kind === 'complete' ? 'Hoàn thành chặng' : MILESTONE_LABEL[confirming.action.milestone]) : undefined}
+      requirePhotos={confirmRequiresPhotos}
       confirmLabel={error && pending ? 'Gửi lại' : 'Xác nhận'}
       onCancel={() => setConfirming(null)} onConfirm={confirm}
     >

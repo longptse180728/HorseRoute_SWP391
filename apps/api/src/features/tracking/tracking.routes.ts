@@ -3,7 +3,7 @@ import { Role } from '@my-project/shared';
 import { authorize } from '../../shared/middlewares/auth.middleware';
 import { TrackingController } from './tracking.controller';
 import { TrackingService } from './tracking.service';
-import { uploadPhotos } from './tracking.upload';
+import { uploadPhotos, uploadCheckinPhotos } from './tracking.upload';
 import { createUserRateLimiter } from '../../shared/middlewares/rateLimiter.middleware';
 
 export function trackingRoutes(service: TrackingService) {
@@ -14,8 +14,8 @@ export function trackingRoutes(service: TrackingService) {
   // Giai đoạn 1: chặng và mốc
   router.get('/driver/trips', authorize(Role.DRIVER_ESCORT), controller.driverTrips);
   router.get('/trips/:id', authorize(...internal), controller.tripDetail);
-  router.post('/legs/:legId/milestones', authorize(Role.DRIVER_ESCORT), controller.recordMilestone);
-  router.post('/legs/:legId/waypoints/:waypointId/checkin', authorize(Role.DRIVER_ESCORT), controller.recordWaypointCheckin);
+  router.post('/legs/:legId/milestones', authorize(Role.DRIVER_ESCORT), uploadCheckinPhotos, controller.recordMilestone);
+  router.post('/legs/:legId/waypoints/:waypointId/checkin', authorize(Role.DRIVER_ESCORT), uploadCheckinPhotos, controller.recordWaypointCheckin);
   router.post('/legs/:legId/complete', authorize(Role.DRIVER_ESCORT), controller.completeLeg);
   router.patch('/legs/:legId/correct', authorize(Role.COORDINATOR, Role.MANAGER), controller.correctLeg);
 

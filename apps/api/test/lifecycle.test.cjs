@@ -8,14 +8,12 @@ const { startServer, createServerlessHandler } = require('../src/index');
 const { mysqlSsl } = require('../src/database/mysql-ssl');
 const { envValidationSchema } = require('../src/shared/config/env.validation');
 const { safeError, ConfigurationError } = require('../src/shared/utils/logger.util');
-const { DocumentsService } = require('../src/features/documents/documents.service');
 
 function fixture() {
   const calls = [];
   const db = { isInitialized: false, async initialize() { calls.push('mysql.connect'); this.isInitialized = true; }, async destroy() { calls.push('mysql.close'); this.isInitialized = false; } };
   const redis = { async connect() { calls.push('redis.connect'); }, disconnect() { calls.push('redis.close'); } };
-  const documents = { startExpiryJob() { calls.push('job.start'); }, async stopExpiryJob() { calls.push('job.stop'); } };
-  const tracking = { startPositionRetentionJob() { calls.push('positions.start'); }, async stopPositionRetentionJob() { calls.push('positions.stop'); } };
+  const tracking = { startPositionRetentionJob() { calls.push('job.start'); }, async stopPositionRetentionJob() { calls.push('job.stop'); } };
   const server = new EventEmitter();
   server.listening = false;
   server.listen = () => { calls.push('http.listen'); server.listening = true; queueMicrotask(() => server.emit('listening')); };
@@ -23,9 +21,9 @@ function fixture() {
   const dependencies = {
     loadEnvironment: () => ({ PORT: 0, JWT_SECRET: 'test-secret', CORS_ORIGIN: 'http://localhost' }),
     createDatabase: () => db, createRedis: () => redis,
-    createServices: () => ({ documents, tracking }), createApp: () => (_req, res) => res.end(), createServer: () => server,
+    createServices: () => ({ tracking, manager: { startQuoteExpiryJob() { calls.push('quotes.start'); }, async stopQuoteExpiryJob() { calls.push('quotes.stop'); } } }), createApp: () => (_req, res) => res.end(), createServer: () => server,
   };
-  return { calls, db, redis, documents, server, dependencies };
+  return { calls, db, redis, tracking, server, dependencies };
 }
 
 async function capture(action) {
@@ -48,7 +46,7 @@ test('Redis failure survives cleanup failure and remaining resources close', asy
   const f = fixture();
   const original = Object.assign(new Error('sensitive-password'), { code: 'ECONNREFUSED' });
   f.redis.connect = async () => { throw original; };
-  f.documents.stopExpiryJob = async () => { throw new Error('cleanup-secret'); };
+  f.tracking.stopPositionRetentionJob = async () => { throw new Error('cleanup-secret'); };
   f.redis.disconnect = () => { f.calls.push('redis.close'); throw new Error('disconnect-secret'); };
   await assert.rejects(startServer(f.dependencies), error => error === original);
   assert.ok(f.calls.includes('mysql.close'));
@@ -80,7 +78,7 @@ test('shutdown is idempotent and waits for active job before closing database', 
   const f = fixture();
   const signalsBefore = process.listenerCount('SIGTERM');
   let release;
-  f.documents.stopExpiryJob = () => new Promise(resolve => { release = resolve; });
+  f.tracking.stopPositionRetentionJob = () => new Promise(resolve => { release = resolve; });
   const api = await startServer(f.dependencies);
   const first = api.stop();
   assert.equal(api.stop(), first);
@@ -91,25 +89,6 @@ test('shutdown is idempotent and waits for active job before closing database', 
   assert.equal(f.calls.filter(x => x === 'mysql.close').length, 1);
   assert.equal(process.listenerCount('SIGTERM'), signalsBefore);
 }));
-
-test('document expiry stop waits for actual in-flight query and prevents overlap', async () => {
-  let release;
-  let queries = 0;
-  const service = new DocumentsService({}, {
-    findOrdersWithExpiredDocuments: () => { queries++; return new Promise(resolve => { release = resolve; }); },
-  });
-  service.startExpiryJob();
-  service.startExpiryJob();
-  const run = service.expireAll();
-  let stopped = false;
-  const stopping = service.stopExpiryJob().then(() => { stopped = true; });
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(stopped, false);
-  assert.equal(queries, 1);
-  release([]);
-  await Promise.all([run, stopping]);
-  assert.equal(stopped, true);
-});
 
 test('diagnostics omit raw messages, SQL, credentials and provider bodies', () => {
   const result = safeError({ code: 'ER_ACCESS_DENIED_ERROR', message: 'password-secret', sql: 'SQL-secret', driverError: { code: 'ER_ACCESS_DENIED_ERROR', sql: 'SQL-secret' } });

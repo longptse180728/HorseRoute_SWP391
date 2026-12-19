@@ -1,6 +1,6 @@
 import { DateInput } from '../../../components/DateInput';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Input, Select } from 'antd';
+import { Alert, Button, Input, Select } from '../../../components/ui';
 import { isAxiosError } from 'axios';
 import { CareActivityType, PHOTO_REQUIRED, type ICareActivity, type ITripHorse } from '@my-project/shared';
 import { errorMessage, trackingApi } from '../tracking.api';
@@ -10,8 +10,9 @@ import { useDriverNotice } from '../driver/DriverNotices';
 import PhotoPicker from '../driver/PhotoPicker';
 import { shrinkPhoto } from '../../../lib/shrink-photo';
 import { CARE_TYPES, EMPTY_CARE_FORM, WATER_WARN_LITERS, WHOLE_HERD, careLabel, formFromActivity, isUnusualWater, toInput, validateCare, type CareForm } from './care-ui';
+import { reportOperationalError } from '../../notifications/reportOperationalError';
 
-type Retry = { form: CareForm; photos: File[]; remaining: string[]; total: number; at: Date; error: string };
+type Retry = { form: CareForm; photos: File[]; remaining: string[]; total: number; at: Date };
 
 /**
  * "Ghi nhận nhanh" (Figma E1): cho ăn / uống nước / nghỉ chân. Ô nhập đổi theo loại và khớp ràng buộc của API.
@@ -56,6 +57,12 @@ export default function QuickLogCard({ tripId, writable, horses, editing, onCanc
     setPhotos([]);
   }, [editing]);
 
+  useEffect(() => {
+    if (!error) return;
+    reportOperationalError(error);
+    setError('');
+  }, [error]);
+
   const form = editing ? editForm : draft;
   const update = (patch: Partial<CareForm>) => (editing ? setEditForm(previous => ({ ...previous, ...patch })) : setDraft(previous => ({ ...previous, ...patch })));
   const errors = validateCare(form, performedAt);
@@ -98,8 +105,10 @@ export default function QuickLogCard({ tripId, writable, horses, editing, onCanc
           }
           setLocked(true);
         }
-        if (targets.length > 1 && index > 0) setRetry({ form: snapshot, photos: files, remaining: targets.slice(index), total, at, error: message });
-        else setError(message);
+        if (targets.length > 1 && index > 0) {
+          reportOperationalError(message);
+          setRetry({ form: snapshot, photos: files, remaining: targets.slice(index), total, at });
+        } else setError(message);
         if (index > 0) await onSaved();
         return;
       }
@@ -110,7 +119,12 @@ export default function QuickLogCard({ tripId, writable, horses, editing, onCanc
 
   const submit = async () => {
     setTried(true);
-    if (!canWrite || busy || Object.keys(errors).length || photoMissing) return;
+    if (!canWrite || busy) return;
+    const validationMessages = [...Object.values(errors).filter(Boolean), ...(photoMissing ? ['Thêm ít nhất 1 ảnh cho khách.'] : [])];
+    if (validationMessages.length) {
+      reportOperationalError(validationMessages.join(' '));
+      return;
+    }
     const at = fromLocalInput(performedAt)!;
     // Tất cả ngựa: nghỉ chân = một bản ghi cả đoàn; cho ăn / uống nước = từng con.
     const targets = editing || form.horseId !== WHOLE_HERD || type === CareActivityType.REST ? [form.horseId] : horses.map(horse => horse.id);
@@ -191,20 +205,14 @@ export default function QuickLogCard({ tripId, writable, horses, editing, onCanc
             status={showError('performedAt') ? 'error' : undefined} onChange={event => setEditedAt(event.target.value)} />
           {showError('performedAt') && <small className="esc-error" role="alert">{errors.performedAt}</small>}
         </label>
-        {error && (
-          <Alert
-            type="error" showIcon title={error}
-            action={locked ? <Button size="small" onClick={() => void onTripChanged()}>Tải lại chuyến</Button> : undefined}
-          />
-        )}
         {retry && (
-          <Alert
-            type="warning" showIcon title={`Đã ghi ${retry.total - retry.remaining.length}/${retry.total} ngựa. ${retry.error}`}
-            description={`Chưa ghi: ${retry.remaining.map(horseName).join(', ')}.`}
-            action={<Button size="small" onClick={() => void retryRest()} loading={busy}>Thử lại ngựa còn lại</Button>}
-          />
+          <section className="drv-card esc-retry-status" role="status">
+            <span>Đã ghi {retry.total - retry.remaining.length}/{retry.total} ngựa. Chưa ghi: {retry.remaining.map(horseName).join(', ')}.</span>
+            <Button size="small" onClick={() => void retryRest()} loading={busy}>Thử lại ngựa còn lại</Button>
+          </section>
         )}
-        <div className="esc-form-actions">
+        {locked && <div role="status"><Button size="small" onClick={() => void onTripChanged()}>Tải lại chuyến</Button></div>}
+        <div className="esc-form-actions hr-action-group">
           {editing && <Button size="large" className="drv-btn-ghost" disabled={busy} onClick={onCancelEdit}>Hủy sửa</Button>}
           <Button size="large" htmlType="submit" className="esc-save" loading={busy} disabled={!canWrite}>
             {editing ? 'Lưu bản đính chính' : 'Lưu nhật ký'}

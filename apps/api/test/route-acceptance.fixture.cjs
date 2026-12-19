@@ -68,6 +68,10 @@ module.exports = async function fixture() {
   assert.equal(await db.showMigrations(), false);
   console.log('PASS route/fleet/representative-leg migrations on isolated MySQL: ' + name + '; old rows preserved');
 
+  const runner = db.createQueryRunner();
+  await new (require('../src/database/migrations/1800000099000-VehicleGarages').VehicleGarages1800000099000)().up(runner);
+  await runner.release();
+
   const control = { delay: 0, searchDelay: 0, mode: 'ok' };
   const provider = http.createServer(async (req,res) => {
     const url = new URL(req.url, 'http://127.0.0.1');

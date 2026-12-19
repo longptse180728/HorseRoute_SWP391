@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from 'antd';
+import { Button } from '../../components/ui/Button';
 import { unavailableMessage, type MapUnavailableReason } from './map-style';
 
 /** Shown instead of the map: the page around it keeps working, it is never blank. */

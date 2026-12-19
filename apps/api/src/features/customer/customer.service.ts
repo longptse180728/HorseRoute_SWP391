@@ -1,5 +1,6 @@
 import {requiredHorseDocuments} from '../documents/required-horse-documents';
 import { DataSource } from 'typeorm';
+import { lastDeliveries } from '../orders/horse-location';
 import { User } from '../users/users.model';
 import { z } from 'zod';
 import { profileSchema } from './customer.validation';
@@ -9,16 +10,17 @@ export class CustomerService {
  constructor(private db:DataSource){}
  async owned(user:User,id:string){const [row]=await this.db.query('SELECT * FROM customer_horse_profiles WHERE id=? AND owner_id=?',[id,user.id]);if(!row)throw new NotFoundException('Không tìm thấy hồ sơ ngựa.');return row;}
  async list(user:User){
-  const rows=await this.db.query(`SELECT p.id,p.payload,p.revision,
+  const rows=await this.db.query(`SELECT p.id,p.passport_no,p.payload,p.revision,
    (SELECT o.id FROM horses h JOIN orders o ON o.id=h.order_id LEFT JOIN specialist_assessments a ON a.order_id=o.id WHERE h.owner_id=p.owner_id AND h.passport_no=p.passport_no AND h.order_status<>'REMOVED' AND o.status NOT IN ('DRAFT','DELIVERED','CANCELLED','REJECTED') AND (a.status IS NULL OR a.status<>'REJECTED') ORDER BY o.id DESC LIMIT 1) active_order_id,
    (SELECT o.order_code FROM horses h JOIN orders o ON o.id=h.order_id LEFT JOIN specialist_assessments a ON a.order_id=o.id WHERE h.owner_id=p.owner_id AND h.passport_no=p.passport_no AND h.order_status<>'REMOVED' AND o.status NOT IN ('DRAFT','DELIVERED','CANCELLED','REJECTED') AND (a.status IS NULL OR a.status<>'REJECTED') ORDER BY o.id DESC LIMIT 1) active_order_code
    FROM customer_horse_profiles p WHERE p.owner_id=? AND NOT EXISTS(SELECT 1 FROM horses h JOIN orders o ON o.id=h.order_id WHERE h.owner_id=p.owner_id AND h.passport_no=p.passport_no AND h.order_status<>'REMOVED' AND o.status='IN_TRANSIT') ORDER BY p.id`,[user.id]);
   const files=await this.db.query('SELECT f.id,f.profile_id,f.kind,f.slot,f.original_name,f.file_type,f.created_at FROM customer_profile_files f JOIN customer_horse_profiles p ON p.id=f.profile_id WHERE p.owner_id=? ORDER BY f.id DESC',[user.id]);
-  const documents=await this.db.query(`SELECT p.id profile_id,d.id,d.document_type_id,d.status,d.invalid_reason,d.expiry_date,h.order_id,o.order_code,o.status order_status,
+  const documents=await this.db.query(`SELECT p.id profile_id,d.id,d.document_type_id,d.status,d.invalid_reason,h.order_id,o.order_code,o.status order_status,
    (SELECT v.attachment_id FROM document_versions v WHERE v.document_id=d.id ORDER BY v.version_no DESC LIMIT 1) attachment_id
    FROM customer_horse_profiles p JOIN horses h ON h.passport_no=p.passport_no AND h.owner_id=p.owner_id
    JOIN orders o ON o.id=h.order_id JOIN documents d ON d.horse_id=h.id WHERE p.owner_id=? ORDER BY o.id DESC`,[user.id]);
-  return rows.map((r:any)=>({...(typeof r.payload==='string'?JSON.parse(r.payload):r.payload),id:String(r.id),revision:r.revision,activeOrderId:r.active_order_id?String(r.active_order_id):null,activeOrderCode:r.active_order_code||null,documents:documents.filter((d:any)=>String(d.profile_id)===String(r.id)),files:files.filter((f:any)=>String(f.profile_id)===String(r.id))}));
+  const deliveries=await lastDeliveries(this.db,String(user.id));
+  return rows.map((r:any)=>({...(typeof r.payload==='string'?JSON.parse(r.payload):r.payload),id:String(r.id),revision:r.revision,activeOrderId:r.active_order_id?String(r.active_order_id):null,activeOrderCode:r.active_order_code||null,lastDelivery:deliveries.get(String(r.passport_no||'').toLowerCase())??null,documents:documents.filter((d:any)=>String(d.profile_id)===String(r.id)),files:files.filter((f:any)=>String(f.profile_id)===String(r.id))}));
  }
  async save(user:User,data:z.infer<typeof profileSchema>,id?:string){
   if(data.birthDate&&data.birthDate>new Date().toISOString().slice(0,10))throw new BadRequestException('Ngày sinh không được ở tương lai.');

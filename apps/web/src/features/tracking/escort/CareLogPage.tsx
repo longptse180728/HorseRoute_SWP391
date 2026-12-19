@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import PageLoader from '../../../components/ui/PageLoader';
-import { Alert, Button } from 'antd';
+import { Alert, Button } from '../../../components/ui';
 import type { ICareActivity, IDriverTripDetail, IDriverTripSummary } from '@my-project/shared';
 import type { RealtimeHorseReportViewed } from '../driver/useDriverRealtime';
 import { useDriverNotice } from '../driver/DriverNotices';
@@ -11,6 +11,7 @@ import CareHistoryList from './CareHistoryList';
 import CareGallery from '../CareGallery';
 import { inRange, latestReportByHorse } from './care-ui';
 import { useCareActivities } from './useCareActivities';
+import { reportOperationalError } from '../../notifications/reportOperationalError';
 
 /** E1 "Quản lý ngựa": thẻ từng ngựa, ghi nhận nhanh, tổng hôm nay và lịch sử hoạt động của chuyến. */
 export default function CareLogPage({ trip, detail, viewedEvent, onTripChanged }: {
@@ -29,6 +30,10 @@ export default function CareLogPage({ trip, detail, viewedEvent, onTripChanged }
   const reports = useMemo(() => latestReportByHorse(data.logs), [data.logs]);
   const todayRows = useMemo(() => data.activities.filter(activity => inRange(activity, data.range)), [data.activities, data.range]);
 
+  useEffect(() => {
+    if (data.error) reportOperationalError(data.error);
+  }, [data.error]);
+
   // Khách vừa mở một báo cáo: báo cho hộ tống bằng thông báo nổi rồi tải lại để trạng thái "đã xem" cập nhật.
   const { reload } = data;
   const { reportId } = viewedEvent ?? {};
@@ -45,7 +50,7 @@ export default function CareLogPage({ trip, detail, viewedEvent, onTripChanged }
 
   return (
     <div className="esc">
-      {data.error && <Alert type="error" showIcon title={data.error} action={<Button size="small" onClick={() => void reload()}>Thử lại</Button>} />}
+      {data.error && <div role="status" className="drv-load-error"><Button size="small" aria-label="Thử tải lại nhật ký chăm sóc" onClick={() => void reload()}>Thử lại</Button></div>}
       {!writable && <Alert type="info" showIcon title="Chuyến không còn nhận nhật ký chăm sóc (đã giao hoặc đã đổi trạng thái). Bạn vẫn xem được lịch sử." />}
       <div className="esc-columns">
         <div className="esc-main">

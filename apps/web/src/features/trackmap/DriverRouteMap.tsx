@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layer, Marker, Source, type MapRef } from 'react-map-gl/maplibre';
 import type { ITripMap, ITripTrackPoint } from '@my-project/shared';
 import BaseMap from './BaseMap';
-import { applyDriverMapTheme, driverMapColors } from './driver-map-theme';
+import Truck3DMarker from './Truck3DMarker';
+import { applyRouteMapTheme, routeMapColors } from './route-map-theme';
 import { DEFAULT_VIEW } from './map-style';
 import { planView, VN_VIEW } from './map-view-plan';
 import { OFF_ROUTE_KM, routeBearingAt, travelledRoute } from './route-progress';
@@ -33,8 +34,8 @@ export default function DriverRouteMap({ map, track, running, ownFix, navigating
 }) {
   const ref = useRef<MapRef>(null);
   const fittedFor = useRef<string | null>(null);
-  // Màu từ biến CSS --drs-* (xem driver-map-theme.ts): đọc một lần khi dựng bản đồ.
-  const colors = useMemo(() => driverMapColors(document.querySelector('.drs')), []);
+  // Màu từ biến CSS --drs-* (xem route-map-theme.ts): đọc một lần khi dựng bản đồ.
+  const colors = useMemo(() => routeMapColors(document.querySelector('.drs')), []);
 
   const mapLegs = useMemo(() => map?.legs ?? [], [map?.legs]);
   const legs = useMemo(() => ({
@@ -161,7 +162,7 @@ export default function DriverRouteMap({ map, track, running, ownFix, navigating
   return (
     <BaseMap
       ref={ref} initialViewState={DEFAULT_VIEW} maxPitch={60}
-      onLoad={event => { applyDriverMapTheme(event.target, colors); loaded.current = true; if (navigating) { fittedFor.current = map?.tripId ?? null; follow(); } else fit(); }}
+      onLoad={event => { applyRouteMapTheme(event.target, colors); loaded.current = true; if (navigating) { fittedFor.current = map?.tripId ?? null; follow(); } else fit(); }}
       onMoveEnd={updateFlips}
       // Chỉ thao tác của người dùng (có originalEvent) mới ngừng bám xe; easeTo của chính bản đồ thì không.
       onDragStart={event => { if (navigating && (event as { originalEvent?: unknown }).originalEvent) setFollowing(false); }}
@@ -202,9 +203,9 @@ export default function DriverRouteMap({ map, track, running, ownFix, navigating
       {vehicle && (
         <Marker
           longitude={vehicle.lng} latitude={vehicle.lat} anchor="center" className="drm-vehicle-marker"
-          rotation={navigating ? bearing : 0} rotationAlignment={navigating ? 'map' : 'viewport'} pitchAlignment={navigating ? 'map' : 'viewport'}
+          rotation={0} rotationAlignment="viewport" pitchAlignment="viewport"
         >
-          <span className={'drm-vehicle' + (navigating ? ' is-nav' : '') + (vehicle.estimated ? ' is-estimated' : '')} role="img" aria-label={vehicle.label} title={vehicle.label} />
+          <Truck3DMarker label={vehicle.label} className={[navigating && 'is-nav', running && 'is-running', vehicle.estimated && 'is-estimated'].filter(Boolean).join(' ')} />
         </Marker>
       )}
       {navigating && !following && vehicle && (

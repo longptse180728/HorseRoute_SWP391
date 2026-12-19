@@ -34,6 +34,8 @@ export interface ILegMilestone {
   /** Mốc DELIVERED: người nhận thực tế khi khác người nhận trên đơn */
   actualRecipientName?: string | null;
   actualRecipientPhone?: string | null;
+  /** Ảnh bằng chứng tại mốc hành trình (Task 09); mốc cũ không có ảnh trả mảng rỗng. */
+  photos?: ILogAttachment[];
 }
 
 /** Ngoại lệ giao ngựa khi chưa trả đủ: quản lý duyệt (APPROVED), rồi điều phối mở cho tài xế (OPENED). */
@@ -59,6 +61,7 @@ export interface IDeliveryClearance {
 
 /** Check-in điểm nghỉ giữa đường (leg_waypoint_checkins) của chuyến theo lộ trình mới. */
 export interface IWaypointCheckin {
+  id?: string;
   waypointId: string;
   label: string;
   occurredAt: string; // ISO UTC
@@ -66,6 +69,8 @@ export interface IWaypointCheckin {
   /** BORDER: điểm cửa khẩu; ARRIVED = xe đang ở cửa khẩu, CLEARED = đã qua cửa khẩu. Thiếu ở dữ liệu cũ = điểm nghỉ. */
   kind?: 'REST_STOP' | 'BORDER';
   borderStage?: 'ARRIVED' | 'CLEARED' | null;
+  /** Ảnh bằng chứng check-in điểm nghỉ (Task 09); bản ghi cũ không có ảnh trả mảng rỗng. */
+  photos?: ILogAttachment[];
 }
 
 // ─── Leg with operational data (legs + leg_milestones) ───────────────────────
@@ -399,6 +404,7 @@ export interface ITimelineMilestone {
   milestoneType: MilestoneType;
   occurredAt: string;
   recordedByName: string;
+  photos?: ILogAttachment[];
 }
 
 /** Một chặng như Customer nhìn thấy: chỉ tiến độ, không có dữ liệu nội bộ. */

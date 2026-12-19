@@ -1,8 +1,9 @@
 const assert = require('node:assert/strict');
 module.exports = async function planChecks({ db, base, tokens, read, check }) {
   const id = '9007199254740995', vehicle = '9007199254740993', a = '9007199254740993', b = '9007199254740994';
+  const planDay = new Date(Date.now() + 30 * 86400e3).toISOString().slice(0, 10);
   // Chặng chỉ còn lộ trình và giờ; xe gán cho cả chuyến qua API assignments (trip_vehicles).
-  const leg = (from, to, departure, arrival) => ({ fromLocationId: from, toLocationId: to, plannedDepartureAt: `2026-10-20T${departure}:00:00Z`, plannedArrivalAt: `2026-10-20T${arrival}:00:00Z` });
+  const leg = (from, to, departure, arrival) => ({ fromLocationId: from, toLocationId: to, plannedDepartureAt: `${planDay}T${departure}:00:00Z`, plannedArrivalAt: `${planDay}T${arrival}:00:00Z` });
   const initial = { legs: [leg(a,b,'01','03'), leg(b,a,'04','05')] };
   const put = (body, user = '3', tripId = id) => fetch(`${base}/${tripId}/plan`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...(user ? { Authorization: 'Bearer ' + tokens.sign({ sub: user, email: 'test@test.local', role: 'ADMIN' }) } : {}) }, body: JSON.stringify(body) });
   const save = async body => { const res = await put(body); const data = await res.json(); assert.equal(res.status, 200, JSON.stringify(data)); return data; };
@@ -18,7 +19,7 @@ module.exports = async function planChecks({ db, base, tokens, read, check }) {
   await check('Save two legs atomically, return exact generated IDs and matching GET', async () => {
     detail = await save(initial); assert.equal(detail.legs.length, 2); assert.deepEqual(detail.legs.map(l => l.seqNo), [1,2]);
     assert.ok(detail.legs.every(l => typeof l.id === 'string' && BigInt(l.id) > BigInt(Number.MAX_SAFE_INTEGER) && l.status === 'NOT_STARTED'));
-    assert.equal(detail.planStatus, 'DRAFT'); assert.equal(detail.plannedDepartureAt, '2026-10-20T01:00:00.000Z'); assert.equal(detail.plannedArrivalAt, '2026-10-20T05:00:00.000Z');
+    assert.equal(detail.planStatus, 'DRAFT'); assert.equal(detail.plannedDepartureAt, `${planDay}T01:00:00.000Z`); assert.equal(detail.plannedArrivalAt, `${planDay}T05:00:00.000Z`);
     assert.deepEqual(await read('/' + id), detail);
     const [audit] = await db.query("SELECT CAST(actor_id AS CHAR) actor,action,old_value,new_value FROM audit_logs WHERE entity_id=? AND entity_type='TRIP'", [id]);
     assert.equal(audit.actor, '3'); assert.equal(audit.action, 'SAVE_PLAN'); assert.deepEqual(JSON.parse(audit.old_value).legs, []); assert.equal(JSON.parse(audit.new_value).legs[0].id, detail.legs[0].id);
@@ -28,7 +29,7 @@ module.exports = async function planChecks({ db, base, tokens, read, check }) {
     await db.query("INSERT INTO carriers(id,name) VALUES (1,'Test carrier')");
     await db.query('UPDATE legs SET carrier_id=1 WHERE id=?', [detail.legs[0].id]);
     const oldIds = detail.legs.map(l => l.id), body = input(detail);
-    body.legs[0].plannedArrivalAt = '2026-10-20T02:00:00Z';
+    body.legs[0].plannedArrivalAt = `${planDay}T02:00:00Z`;
     detail = await save(body); assert.deepEqual(detail.legs.map(l => l.id), oldIds);
     assert.equal(String((await db.query('SELECT carrier_id FROM legs WHERE id=?',[oldIds[0]]))[0].carrier_id), '1');
     const appended = input(detail); appended.legs.push(leg(a,b,'06','07')); detail = await save(appended);
@@ -38,12 +39,12 @@ module.exports = async function planChecks({ db, base, tokens, read, check }) {
   await check('Invalid payloads return 400 with fields and do not change plan/audit', async () => {
     const good = input(detail), count = await auditCount();
     const mutations = [
-      body => { body.planStatus = 'APPROVED'; }, body => { body.legs[0].actualDepartureAt = '2026-10-20T01:00:00Z'; },
+      body => { body.planStatus = 'APPROVED'; }, body => { body.legs[0].actualDepartureAt = `${planDay}T01:00:00Z`; },
       body => { body.legs.pop(); }, body => { body.legs.reverse(); }, body => { body.legs[0].id = '9007199254740993'; },
       body => { body.legs[1].id = body.legs[0].id; }, body => { delete body.legs[0].id; },
       body => { body.legs[0].fromLocationId = '999'; }, body => { body.legs[0].vehicleId = vehicle; },
       body => { body.legs[0].toLocationId = a; },
-      body => { body.legs[1].plannedDepartureAt = '2026-10-20T00:00:00Z'; },
+      body => { body.legs[1].plannedDepartureAt = `${planDay}T00:00:00Z`; },
       body => { body.legs[1].fromLocationId = a; }, body => { body.legs[0].plannedDepartureAt = '2026-02-30T01:00:00Z'; },
     ];
     for (const mutate of mutations) { const body = structuredClone(good); mutate(body); const res = await put(body); assert.equal(res.status, 400); assert.ok((await res.json()).fields); }
@@ -84,7 +85,7 @@ module.exports = async function planChecks({ db, base, tokens, read, check }) {
     assert.equal(await auditCount(),count); assert.deepEqual(await read('/'+id),detail);
   });
   await check('Failure during audit rolls back leg updates, inserts and Trip timestamps', async () => {
-    const count = await auditCount(), body = input(detail); body.legs[0].plannedArrivalAt='2026-10-20T03:00:00Z'; body.legs.push(leg(b,a,'08','09'));
+    const count = await auditCount(), body = input(detail); body.legs[0].plannedArrivalAt=`${planDay}T03:00:00Z`; body.legs.push(leg(b,a,'08','09'));
     await db.query("CREATE TRIGGER fail_plan_audit BEFORE INSERT ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test rollback'");
     try { assert.equal((await put(body)).status,500); } finally { await db.query('DROP TRIGGER fail_plan_audit'); }
     assert.deepEqual(await read('/'+id),detail); assert.equal(await auditCount(),count);

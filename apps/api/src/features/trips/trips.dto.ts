@@ -16,19 +16,26 @@ export interface TripDetail extends TripSummary {
   routePlan: import('./trip-route-plan').RoutePlan | null; routePlanRevision: number; legs: TripLeg[];
 }
 export interface TripListItem extends TripSummary {
+  originAddress?: string; destinationAddress?: string; customerName?: string;
   tripId: string; orderStatus: string; desiredDepartureDate: string | null;
   requestedPickupTime: string | null; horseCount: number;
 }
 export interface TripList { items: TripListItem[]; total: number; page: number; limit: number }
 export interface TripPlanOptions {
   requiredHorseCount: number;
-  locations: { id: string; name: string; locationType: 'BORDER' | 'QUARANTINE_STATION' | 'REST_STOP' | 'AIRPORT' | 'FUEL_STOP'; country: string; timezone: string; address: string | null; latitude: number | null; longitude: number | null }[];
+  locations: { id: string; name: string; locationType: 'BORDER' | 'QUARANTINE_STATION' | 'REST_STOP' | 'AIRPORT' | 'FUEL_STOP' | 'GARAGE'; country: string; timezone: string; address: string | null; latitude: number | null; longitude: number | null }[];
   vehicles: { id: string; plateOrCode: string; vehicleType: 'LIGHT' | 'MEDIUM' | 'HEAVY'; capacityStalls: number;
-    status: 'AVAILABLE' | 'RESERVED' | 'IN_TRANSIT'; currentTrips: {tripId:string;orderCode:string}[]; selectable: boolean }[];
+    status: 'AVAILABLE' | 'RESERVED' | 'IN_TRANSIT'; currentTrips: {tripId:string;orderCode:string}[];
+    /** Rảnh trong khung giờ của chuyến này, tính cả thời gian rời gara và về gara; `conflicts` là các chuyến gây trùng. */
+    selectable: boolean; conflicts: {tripId:string;orderCode:string}[];
+    place: import('./vehicle-garages').VehiclePlace | null;
+    departGarage: {id:string;name:string} | null; approachKm: number | null; returnGarage: {id:string;name:string} | null }[];
 }
 
 export interface CrewOption { id: string; fullName: string; crewType: 'DRIVER' | 'ESCORT' | null;
-  workStatus: 'AVAILABLE' | 'RESERVED' | 'IN_TRIP' | null; selectable: boolean }
+  workStatus: 'AVAILABLE' | 'RESERVED' | 'IN_TRIP' | null; selectable: boolean;
+  /** GPS mới nhất trong 24 giờ qua, chỉ có khi nhân sự đã bật chia sẻ ở một chuyến đang chạy. */
+  lastLocation: { latitude: number; longitude: number; recordedAt: string } | null }
 export interface TripAssignment {
   tripVehicleId?: string | null; id: string; userId: string; fullName: string; role: 'DRIVER' | 'ESCORT';
   assignedBy: string; assignedAt: string; crewType: 'DRIVER' | 'ESCORT' | null; workStatus: 'AVAILABLE' | 'RESERVED' | 'IN_TRIP' | null;

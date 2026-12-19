@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 // except: tên class migration không chạy ở đây, cho test tự chạy để kiểm tra chính migration đó trên lược đồ chưa có nó.
 module.exports = async function loadSchema(db, { except = [] } = {}) {
-  const skip = new Set(except);
+  // Gara thêm cột vào trip_vehicles nên phải chạy sau TripFleet: test nào tự chạy TripFleet thì tự chạy luôn VehicleGarages.
+  const skip = new Set(except.includes('TripFleet1800000015000') ? [...except, 'VehicleGarages1800000099000'] : except);
   const runner = db.createQueryRunner();
   await runner.connect();
   try {
@@ -40,7 +41,7 @@ module.exports = async function loadSchema(db, { except = [] } = {}) {
     // RemoveQuarantineRules is left out on purpose: it seeds document_types, and flow2 tests approval before they exist.
     for (const file of ['1800000007000-PricingVersions', '1800000008000-ManagerQuotes',
       '1800000012000-PaymentSimulation', '1800000013000-TripRoutePlan', '1800000015000-TripFleet', '1800000016000-RepresentativeTripLeg',
-      '1800000017000-LegWaypointCheckins', '1800000018000-CareActivityPhotos', '1800000019000-IncidentResponses', '1800000090000-AccountAvatars', '1800000094000-AuthCodes', '1800000095000-OrderRefunds']) {
+      '1800000017000-LegWaypointCheckins', '1800000018000-CareActivityPhotos', '1800000019000-IncidentResponses', '1800000090000-AccountAvatars', '1800000094000-AuthCodes', '1800000095000-OrderRefunds', '1800000097000-JourneyCheckinPhotos', '1800000097000-OrderClearanceDocuments', '1800000098000-CompanyClearanceKinds', '1800000099000-VehicleGarages', '1800000099500-RouteQuotes', '1800000100000-HorseLocationCheck', '1800000101000-RemoveDocumentExpiry', '1800000102000-CrewInFare']) {
       const Migration = Object.values(require('../src/database/migrations/' + file))[0];
       await up(Migration);
     }

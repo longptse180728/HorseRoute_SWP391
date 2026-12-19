@@ -1,5 +1,5 @@
 .coordinator-scope .osm-planner { display: grid; gap: 18px; }
-.coordinator-scope .osm-planner .ant-alert { margin: 0; }
+.coordinator-scope .osm-planner .hr-alert { margin: 0; }
 .coordinator-scope .osm-planner .route-stage-heading { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 .coordinator-scope .osm-planner .route-stage-heading > span { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; color: #fff; background: var(--navy); font-weight: 800; }
 .coordinator-scope .osm-planner .route-stage-heading > div { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
@@ -7,15 +7,18 @@
 .coordinator-scope .osm-planner .route-stage-heading small { color: var(--muted); line-height: 1.45; }
 .coordinator-scope .osm-planner .osm-toolbar, .coordinator-scope .osm-planner .waypoint-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .coordinator-scope .osm-planner .osm-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.coordinator-scope .osm-planner .osm-toolbar .ant-btn { min-height: 44px; height: auto; border-radius: 10px; font-weight: 700; white-space: normal; }
+.coordinator-scope .osm-planner .osm-toolbar .hr-btn { min-height: 44px; height: auto; border-radius: 10px; font-weight: 700; white-space: normal; }
+.coordinator-scope .osm-planner .osm-toolbar .route-save-button { border-color: #815d3b; background: #815d3b; color: #fff; }
+.coordinator-scope .osm-planner .osm-toolbar .route-save-button:not(:disabled):hover { border-color: #684729; background: #684729; color: #fff; box-shadow: 0 3px 9px rgb(104 71 41 / 18%); }
+.coordinator-scope .osm-planner .osm-toolbar .route-save-button:disabled { border-color: #d7ded8; background: #e8ece8; color: #66736c; opacity: 1; }
 .coordinator-scope .osm-planner .waypoint-list { display: grid; gap: 12px; padding: 0; }
 .coordinator-scope .osm-planner .waypoint-editor { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: #fbfdfd; overflow: hidden; }
 .coordinator-scope .osm-planner .waypoint-editor::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: #b88a31; }
 .coordinator-scope .osm-planner .waypoint-editor[data-kind='ORIGIN']::before { background: var(--navy); }
 .coordinator-scope .osm-planner .waypoint-editor[data-kind='DESTINATION']::before { background: #b13e48; }
-.coordinator-scope .osm-planner .waypoint-search { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin: 10px 0 8px; }
-.coordinator-scope .osm-planner .waypoint-search .ant-input,
-.coordinator-scope .osm-planner .waypoint-search .ant-btn { min-height: 42px; border-radius: 9px; }
+.coordinator-scope .osm-planner .waypoint-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; margin: 10px 0 8px; }
+.coordinator-scope .osm-planner .waypoint-search .hr-input,
+.coordinator-scope .osm-planner .waypoint-search .hr-btn { min-height: 42px; border-radius: 9px; }
 .coordinator-scope .osm-planner .waypoint-editor small { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .coordinator-scope .osm-planner .waypoint-actions { display: flex; gap: 6px; }
 .coordinator-scope .osm-planner .waypoint-editor textarea { margin-top: 10px; }
@@ -23,12 +26,14 @@
 .coordinator-scope .osm-planner .address-results button { text-align: left; background: white; color: var(--ink); padding: 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 .coordinator-scope .osm-planner .address-results button:hover { border-color: var(--navy); }
 .coordinator-scope .osm-planner .osm-source, .coordinator-scope .osm-planner .osm-map-help { margin: -8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
-.coordinator-scope .osm-map-frame { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; isolation: isolate; box-shadow: 0 8px 24px rgba(18,55,60,.07); }
-.coordinator-scope .osm-map-frame .osm-map { width: 100%; height: 420px; }
-.coordinator-scope .osm-map-frame.is-picking .leaflet-container { cursor: crosshair; }
-.coordinator-scope .osm-number-marker span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: white; border: 2px solid white; box-shadow: 0 2px 6px #0005; font-weight: 700; background: #0f4d55; }
-.coordinator-scope .osm-number-marker .osm-point-destination { background: #b13e48; }
-.coordinator-scope .osm-number-marker .osm-point-stop { background: #926314; }
+.coordinator-scope .osm-map-frame { position: relative; height: 420px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; isolation: isolate; box-shadow: 0 8px 24px rgba(18,55,60,.07); }
+.coordinator-scope .osm-map-frame .trackmap { width: 100%; height: 100% !important; border: 0; border-radius: 0; box-shadow: none; }
+.coordinator-scope .osm-map-frame.is-picking .maplibregl-canvas { cursor: crosshair; }
+.coordinator-scope .osm-number-marker { display: grid; place-items: center; width: 32px; height: 32px; cursor: grab; }
+.coordinator-scope .osm-number-marker:active { cursor: grabbing; }
+.coordinator-scope .osm-number-marker span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #193e32; border: 2px solid white; box-shadow: 0 2px 6px #0005; font-weight: 700; background: #f4b942; }
+.coordinator-scope .osm-number-marker .osm-point-destination { color: white; background: #16a34a; }
+.coordinator-scope .osm-number-marker .osm-point-stop { color: #14606a; border-color: #14606a; background: white; }
 .coordinator-scope .osm-planner .osm-loading { display: flex; gap: 12px; align-items: center; padding: 20px; }
 .coordinator-scope .osm-planner .saved-route { padding: 14px 16px; border: 1px solid #b9ddd6; border-radius: 12px; background: #eef8f6; }
 .coordinator-scope .osm-planner .saved-route p { margin: 4px 0 0; color: var(--muted); }
@@ -40,7 +45,7 @@
 .coordinator-scope .osm-planner .osm-route-options small { display: block; color: var(--muted); margin-top: 5px; }
 @media (max-width: 767px) {
   .coordinator-scope .osm-planner { gap: 15px; }
-  .coordinator-scope .osm-map-frame .osm-map { height: 340px; }
+  .coordinator-scope .osm-map-frame { height: 340px; }
   .coordinator-scope .osm-planner .osm-route-options { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
@@ -49,11 +54,11 @@
   .coordinator-scope .osm-planner .waypoint-editor { padding: 14px 12px 14px 15px; }
   .coordinator-scope .osm-planner .waypoint-heading { align-items: flex-start; }
   .coordinator-scope .osm-planner .waypoint-actions { gap: 4px; }
-  .coordinator-scope .osm-planner .waypoint-actions .ant-btn { width: 32px; padding-inline: 0; }
-  .coordinator-scope .osm-planner .waypoint-search { grid-template-columns: 1fr 1fr; }
-  .coordinator-scope .osm-planner .waypoint-search .ant-input { grid-column: 1 / -1; }
+  .coordinator-scope .osm-planner .waypoint-actions .hr-btn { width: 32px; padding-inline: 0; }
+  .coordinator-scope .osm-planner .waypoint-search { grid-template-columns: 1fr; }
+  .coordinator-scope .osm-planner .waypoint-search .hr-input { grid-column: 1 / -1; }
   .coordinator-scope .osm-planner .osm-toolbar { grid-template-columns: 1fr; }
-  .coordinator-scope .osm-map-frame .osm-map { height: 280px; }
+  .coordinator-scope .osm-map-frame { height: 280px; }
 }
 /* Tự lập lộ trình (kế hoạch điều phối tự động) */
 .coordinator-scope .auto-plan-panel { display: grid; gap: 12px; padding: 16px; border: 1px solid #c9d7ee; border-radius: 12px; background: #f5f8fe; }

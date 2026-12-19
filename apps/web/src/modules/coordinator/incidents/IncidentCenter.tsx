@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Modal, Spin, notification } from 'antd';
-import { ExclamationCircleFilled } from '@ant-design/icons';
+import { Button, Modal, Spin } from '../../../components/ui';
+import { ExclamationCircleSolidIcon } from '../../../components/ui/icons';
 import type { ICoordinatorIncident } from '@my-project/shared';
 import { connectSocket } from '../../../lib/socket';
 import { getAccessToken } from '../../../lib/auth-storage';
 import { errorMessage, trackingApi } from '../../../features/tracking/tracking.api';
 import { useNotifications } from '../../../features/notifications/useNotifications';
+import { reportOperationalError } from '../../../features/notifications/reportOperationalError';
 import { IncidentFacts, IncidentHeading } from './IncidentDetail';
 import { incidentTitle, playChime, severityOf, whenText } from './incident-ui';
 import { coordinatorPaths } from '../routes/coordinator.paths';
@@ -52,29 +53,25 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
   const navigate = useNavigate();
   const notifications = useNotifications(accountId);
   const { addNotice, refresh: refreshNotices } = notifications;
-  const [toast, holder] = notification.useNotification({ placement: 'bottomRight', bottom: 24, maxCount: 4, stack: { threshold: 3 } });
   const [openCount, setOpenCount] = useState(0);
   const [version, setVersion] = useState(0);
   const [latest, setLatest] = useState<ICoordinatorIncident | null>(null);
   const [detail, setDetail] = useState<ICoordinatorIncident | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState('');
   const [connected, setConnected] = useState(false);
   const seen = useRef(readSeen());
 
   const goHandle = useCallback((incidentId: string) => {
     setDetail(null);
-    toast.destroy('incident:' + incidentId);
     navigate(`${coordinatorPaths.incidents}?incident=${incidentId}`);
-  }, [navigate, toast]);
+  }, [navigate]);
 
   const showDetail = useCallback((value: ICoordinatorIncident | string) => {
-    setDetailError('');
     if (typeof value !== 'string') { setDetail(value); return; }
     setDetailLoading(true);
     trackingApi.incident(value)
       .then(setDetail)
-      .catch(error => setDetailError(errorMessage(error, 'Không tải được sự cố.')))
+      .catch(error => { reportOperationalError(errorMessage(error, 'Không tải được sự cố.')); setDetail(null); })
       .finally(() => setDetailLoading(false));
   }, []);
 
@@ -82,7 +79,7 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
     if (seen.current.has(incident.id)) return;
     seen.current.add(incident.id);
     writeSeen(seen.current);
-    // Thẻ nổi do NotificationToaster (góc trên phải, viền đỏ) hiện từ thông báo `notification:new`; ở đây chỉ phát chuông.
+    // NotificationToaster hiện thẻ sự cố ở vùng toast chung; ở đây chỉ phát chuông.
     const sev = severityOf(incident);
     if (sev.severity === 'RED' || incident.urgency === 'HIGH') playChime();
   }, []);
@@ -144,22 +141,20 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
   const value = useMemo<Center>(() => ({ openCount, version, latest, notifications, showDetail, goHandle, refresh }),
     [openCount, version, latest, notifications, showDetail, goHandle, refresh]);
 
-  const modalOpen = detailLoading || !!detail || !!detailError;
+  const modalOpen = detailLoading || !!detail;
   return (
     <Context.Provider value={value}>
-      {holder}
       {children}
       <Modal
-        open={modalOpen} centered width={680} title={null} footer={null} destroyOnHidden rootClassName="coordinator-scope coord-inc-modal"
-        onCancel={() => { setDetail(null); setDetailError(''); setDetailLoading(false); }}
+        open={modalOpen} centered width={680} title={null} footer={null} destroyOnHidden rootClassName="coordinator-scope coord-inc-modal coord-inc-detail-modal"
+        onCancel={() => { setDetail(null); setDetailLoading(false); }}
       >
         {detailLoading && <div className="coord-inc-loading"><Spin /></div>}
-        {detailError && <p className="coord-inc-error" role="alert">{detailError}</p>}
         {detail && (
           <>
             <IncidentHeading incident={detail} />
             <IncidentFacts incident={detail} />
-            <footer className="coord-inc-modal-actions">
+            <footer className="coord-inc-modal-actions hr-action-group">
               <Button size="large" onClick={() => setDetail(null)}>Đóng</Button>
               {detail.status !== 'CLOSED' && (
                 <Button size="large" type="primary" className="coord-inc-handle" onClick={() => goHandle(detail.id)}>Xử lý sự cố</Button>

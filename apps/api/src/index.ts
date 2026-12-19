@@ -47,8 +47,8 @@ export async function startServer(overrides: Partial<typeof defaults> = {}) {
       try {
         // Stop scheduling jobs immediately, drain active work before closing MySQL.
         await Promise.all([
-          cleanup('expiry_job', () => services?.documents.stopExpiryJob()),
           cleanup('position_retention_job', () => services?.tracking.stopPositionRetentionJob()),
+          cleanup('quote_expiry_job', () => services?.manager.stopQuoteExpiryJob()),
           cleanup('notification_relay', () => relay?.stop()),
           cleanup('http', () => new Promise<void>((resolve, reject) => {
             if (!server?.listening) { resolve(); return; }
@@ -82,7 +82,7 @@ export async function startServer(overrides: Partial<typeof defaults> = {}) {
     await step('application', () => {
       redis = dependencies.createRedis(env);
       const tokens = new TokenService(env.JWT_SECRET);
-      services = dependencies.createServices(db!, tokens);
+      services = dependencies.createServices(db!, tokens, undefined, redis);
       server = dependencies.createServer(dependencies.createApp({
         services, tokens, corsOrigin: env.CORS_ORIGIN, production: env.NODE_ENV === 'production',
       }));
@@ -103,8 +103,8 @@ export async function startServer(overrides: Partial<typeof defaults> = {}) {
       server!.once('listening', onListening);
       server!.listen(env.PORT);
     }));
-    await step('expiry_job', () => services!.documents.startExpiryJob());
     await step('position_retention_job', () => services!.tracking.startPositionRetentionJob());
+    await step('quote_expiry_job', () => services!.manager.startQuoteExpiryJob());
     // Mọi thông báo mới → socket `notification:new` (toast web, popup app). Lỗi không chặn API khởi động.
     await step('notification_relay', async () => {
       try { relay = new NotificationRelay(db!, socketService); await relay.start(); }
@@ -153,7 +153,8 @@ export function createServerlessHandler(overrides: Partial<typeof defaults> = {}
           const env = dependencies.loadEnvironment();
           db = dependencies.createDatabase(env);
           const tokens = new TokenService(env.JWT_SECRET);
-          const services = dependencies.createServices(db, tokens);
+          const redis = dependencies.createRedis(env);
+          const services = dependencies.createServices(db, tokens, undefined, redis);
           const app = dependencies.createApp({
             services,
             tokens,

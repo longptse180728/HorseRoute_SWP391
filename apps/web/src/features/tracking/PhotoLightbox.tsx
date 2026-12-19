@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ClockCircleOutlined, CloseOutlined, EnvironmentOutlined, LeftOutlined, PictureOutlined, RightOutlined } from '@ant-design/icons';
+import { ClockCircleIcon, CloseIcon, EnvironmentIcon, LeftIcon, PictureIcon, RightIcon } from '../../components/ui/icons';
 import { trackingApi } from './tracking.api';
 import './photo-lightbox.css';
 
 export type LightboxPhoto = { id: string; name: string; caption?: string; takenAt?: string | null; place?: string | null };
+
+type LoadPhoto = (id: string) => Promise<Blob>;
 
 const MAX = 4;
 const clockText = (iso?: string | null) => {
@@ -14,18 +16,18 @@ const clockText = (iso?: string | null) => {
 };
 
 /** Ảnh đính kèm cần token: tải bằng axios rồi hiện qua object URL (giống AttachmentImage). */
-function useAttachmentUrl(id: string) {
+function useAttachmentUrl(id: string, load: LoadPhoto) {
   const [state, setState] = useState<{ url: string | null; failed: boolean }>({ url: null, failed: false });
   useEffect(() => {
     let objectUrl: string | null = null, cancelled = false;
     setState({ url: null, failed: false });
-    trackingApi.attachmentBlob(id).then(blob => {
+    load(id).then(blob => {
       if (cancelled) return;
       objectUrl = URL.createObjectURL(blob);
       setState({ url: objectUrl, failed: false });
     }).catch(() => !cancelled && setState({ url: null, failed: true }));
     return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [id]);
+  }, [id, load]);
   return state;
 }
 
@@ -34,7 +36,7 @@ function useAttachmentUrl(id: string) {
  * kéo để xem khi đang phóng; ←/→, nút hai bên hoặc vuốt ngang để chuyển ảnh; Esc, nút X, vuốt xuống hoặc bấm nền để đóng.
  * Có "2/5", thời gian chụp, mốc/địa điểm; đang tải có vòng quay, ảnh lỗi hiện ô thay thế.
  */
-export default function PhotoLightbox({ photos, index, onClose }: { photos: LightboxPhoto[]; index: number | null; onClose: () => void }) {
+export default function PhotoLightbox({ photos, index, onClose, load = trackingApi.attachmentBlob }: { photos: LightboxPhoto[]; index: number | null; onClose: () => void; load?: LoadPhoto }) {
   const [current, setCurrent] = useState(index ?? 0);
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -93,7 +95,7 @@ export default function PhotoLightbox({ photos, index, onClose }: { photos: Ligh
     <div className="plb" role="dialog" aria-modal="true" aria-label={`Ảnh ${current + 1}/${photos.length}`} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <header className="plb-top">
         <span className="plb-count">{current + 1}/{photos.length}</span>
-        <button ref={closeButton} type="button" className="plb-btn" aria-label="Đóng trình xem ảnh" onClick={onClose}><CloseOutlined /></button>
+        <button ref={closeButton} type="button" className="plb-btn" aria-label="Đóng trình xem ảnh" onClick={onClose}><CloseIcon /></button>
       </header>
       <div
         className="plb-stage"
@@ -103,15 +105,15 @@ export default function PhotoLightbox({ photos, index, onClose }: { photos: Ligh
         onClick={e => { if (e.target === e.currentTarget && !gesture.current.moved) onClose(); }}
         style={{ cursor: view.scale > 1 ? 'grab' : 'zoom-in' }}
       >
-        <LightboxImage key={photo.id} photo={photo} transform={`translate(${view.x}px, ${view.y}px) scale(${view.scale})`} />
+        <LightboxImage key={photo.id} photo={photo} load={load} transform={`translate(${view.x}px, ${view.y}px) scale(${view.scale})`} />
       </div>
-      {current > 0 && <button type="button" className="plb-btn plb-prev" aria-label="Ảnh trước" onClick={() => go(-1)}><LeftOutlined /></button>}
-      {current < photos.length - 1 && <button type="button" className="plb-btn plb-next" aria-label="Ảnh sau" onClick={() => go(1)}><RightOutlined /></button>}
+      {current > 0 && <button type="button" className="plb-btn plb-prev" aria-label="Ảnh trước" onClick={() => go(-1)}><LeftIcon /></button>}
+      {current < photos.length - 1 && <button type="button" className="plb-btn plb-next" aria-label="Ảnh sau" onClick={() => go(1)}><RightIcon /></button>}
       {(photo.caption || photo.takenAt || photo.place) && (
         <footer className="plb-info">
           {photo.caption && <strong>{photo.caption}</strong>}
-          {photo.takenAt && <span><ClockCircleOutlined /> Chụp lúc {clockText(photo.takenAt)}</span>}
-          {photo.place && <span><EnvironmentOutlined /> {photo.place}</span>}
+          {photo.takenAt && <span><ClockCircleIcon /> Chụp lúc {clockText(photo.takenAt)}</span>}
+          {photo.place && <span><EnvironmentIcon /> {photo.place}</span>}
         </footer>
       )}
     </div>,
@@ -119,10 +121,10 @@ export default function PhotoLightbox({ photos, index, onClose }: { photos: Ligh
   );
 }
 
-function LightboxImage({ photo, transform }: { photo: LightboxPhoto; transform: string }) {
-  const { url, failed } = useAttachmentUrl(photo.id);
+function LightboxImage({ photo, transform, load }: { photo: LightboxPhoto; transform: string; load: LoadPhoto }) {
+  const { url, failed } = useAttachmentUrl(photo.id, load);
   const [broken, setBroken] = useState(false);
-  if (failed || broken) return <div className="plb-missing"><PictureOutlined /><span>Không tải được ảnh này</span></div>;
+  if (failed || broken) return <div className="plb-missing"><PictureIcon /><span>Không tải được ảnh này</span></div>;
   if (!url) return <div className="plb-spinner" role="status" aria-label="Đang tải ảnh" />;
   return <img className="plb-img" src={url} alt={photo.caption || photo.name} draggable={false} onError={() => setBroken(true)} style={{ transform }} />;
 }

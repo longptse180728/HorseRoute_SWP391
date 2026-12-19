@@ -1,8 +1,8 @@
 import PaymentSimulationModal from '../payments/PaymentSimulationModal';
 import { useEffect, useState, useCallback } from 'react';
-import { Alert, Spin, Empty, Button, Tag, Modal } from 'antd';
+import { Alert, Spin, Empty, Button, Tag, Modal } from '../../components/ui';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircleFilled } from '@ant-design/icons';
+import { CheckCircleSolidIcon } from '../../components/ui/icons';
 import { api } from '../../lib/axios';
 import { useOrderSocket } from '../../lib/socket';
 
@@ -16,13 +16,6 @@ const paymentMethods: Record<string, string> = {
   MANUAL: 'Thủ công',
   CASH: 'Tiền mặt',
 };
-
-const groups = [
-  ['Vận chuyển', ['TRANSPORT', 'EXCESS_DISTANCE', 'CREW', 'FUEL']],
-  ['Chăm sóc ngựa', ['WATER', 'EXTRA_STALL', 'FEED']],
-  ['Thủ tục', ['INTERNATIONAL']],
-  ['Bảo hiểm', ['INSURANCE']],
-] as const;
 
 export default function CustomerQuote({
   orderId,
@@ -119,7 +112,7 @@ export default function CustomerQuote({
           <h3>Báo giá chính thức</h3>
           {isRejected && <Tag color="error">Đơn bị từ chối</Tag>}
           {!isRejected && isFullyPaid && (
-            <Tag color="success" icon={<CheckCircleFilled />}>
+            <Tag color="success" icon={<CheckCircleSolidIcon />}>
               Đã thanh toán đủ
             </Tag>
           )}
@@ -137,35 +130,38 @@ export default function CustomerQuote({
               <small>Tổng báo giá</small>
               <strong>{money(data.total)}</strong>
             </div>
-            <div className="cq-distribution">
-              {groups.map(([name, codes]) => {
-                const sum = data.items
-                  .filter((i: any) => (codes as readonly string[]).includes(i.code))
-                  .reduce((v: number, i: any) => v + Number(i.amount), 0);
-                return sum > 0 && <span key={name} title={name} style={{ flex: sum }} />;
-              })}
-            </div>
-            {groups.map(([name, codes]) => {
-              const rows = data.items.filter((i: any) => (codes as readonly string[]).includes(i.code));
-              if (!rows.length) return null;
-              const sum = rows.reduce((s: number, i: any) => s + Number(i.amount), 0);
-              return (
-                <section className="cq-group" key={name}>
-                  <header>
-                    <strong>{name}</strong>
-                    <small>{Number(data.subtotal) > 0 ? Math.round((sum / Number(data.subtotal)) * 100) : 0}%</small>
-                    <b>{money(sum)}</b>
-                  </header>
-                  {rows.map((i: any) => (
-                    <div key={i.code}>
-                      <span>{i.label}</span>
-                      <b>{money(i.amount)}</b>
-                    </div>
-                  ))}
-                  
-      </section>
-              );
-            })}
+            <section className="cq-group cq-lines">
+              {data.items.map((i: any) => (
+                <div key={i.code}>
+                  <span>{i.label}</span>
+                  <b>{money(i.amount)}</b>
+                </div>
+              ))}
+            </section>
+            {(data.toll || data.included.length > 0) && (
+              <details className="cq-detail">
+                <summary>Cước trọn gói gồm những gì</summary>
+                {data.toll && (
+                  <>
+                    <p>
+                      <span>Phí cầu đường đã gồm</span>
+                      <b>{money(data.toll.amount)}</b>
+                    </p>
+                    {data.toll.lines.length > 0 && (
+                      <ul>
+                        {data.toll.lines.map((line: any, i: number) => (
+                          <li key={i}>
+                            {line.name}
+                            {line.km != null && ` (${Number(line.km).toLocaleString('vi-VN')} km)`}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
+                {data.included.length > 0 && <p>Dịch vụ đã gồm: {data.included.join(', ')}.</p>}
+              </details>
+            )}
             <dl className="cq-summary">
               {[
                 ['Điều chỉnh', data.adjustment],
@@ -281,7 +277,7 @@ export default function CustomerQuote({
       {payError&&<Alert type="error" showIcon title={payError} style={{marginTop:12}}/>}
       <Modal open={choosing!==null} title="Chọn cách thanh toán" footer={null} centered onCancel={()=>setChoosing(null)}>
         <p>Thanh toán qua cổng VNPAY Sandbox, hoặc dùng mô phỏng khi chỉ thử nghiệm nhanh.</p>
-        <div style={{display:'grid',gap:8}}>
+        <div className="hr-action-group hr-action-stack" style={{display:'grid',gap:8}}>
           <Button type="primary" size="large" onClick={()=>{const t=choosing!;setChoosing(null);toVnpay(t);}}>Thanh toán qua VNPAY</Button>
           <Button onClick={()=>{const t=choosing!;setChoosing(null);toSimulation(t);}}>Thanh toán mô phỏng (thử nghiệm)</Button>
         </div>

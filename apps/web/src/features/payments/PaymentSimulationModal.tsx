@@ -1,7 +1,7 @@
 import {useFeedback} from '../../components/useFeedback';
 import { useState, useEffect } from 'react';
-import { Modal, Tabs, Button, Alert, Spin, Result } from 'antd';
-import { CopyOutlined, CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { Modal, Tabs, Button, Alert, Spin, Result } from '../../components/ui';
+import { CopyIcon, CheckCircleIcon, CloseCircleIcon, ExclamationCircleIcon } from '../../components/ui/icons';
 import { api } from '../../lib/axios';
 import './payment-simulation.css';
 
@@ -125,7 +125,7 @@ export default function PaymentSimulationModal({
     >
       <div className="psm-header">
         <div className="psm-notice">
-          <ExclamationCircleOutlined />
+          <ExclamationCircleIcon />
           <span>Thanh toán mô phỏng — không thu tiền thật</span>
         </div>
         <div className="psm-order-info">
@@ -197,7 +197,7 @@ export default function PaymentSimulationModal({
               <div><dt>Số tiền</dt><dd className="psm-amount">{money(sessionData?.amount)}</dd></div>
             </dl>
             <Button className="psm-wallet-btn" block loading={actionBusy} onClick={()=>void handleSimulate('SUCCESS')}>Xác nhận thanh toán giả lập</Button>
-            <div className="psm-wallet-secondary">
+            <div className="psm-wallet-secondary hr-action-group">
               <Button disabled={actionBusy} onClick={()=>setWalletOpen(false)}>Quay lại mã QR</Button>
               <Button danger disabled={actionBusy} onClick={()=>void handleSimulate('CANCELLED')}>Hủy giao dịch</Button>
             </div>
@@ -238,7 +238,7 @@ export default function PaymentSimulationModal({
                               <Button
                                 type="text"
                                 size="small"
-                                icon={<CopyOutlined />}
+                                icon={<CopyIcon />}
                                 onClick={() =>
                                   copyText(sessionData?.bankDetails?.accountNumber || '0988889999', 'Số tài khoản')
                                 }
@@ -256,7 +256,7 @@ export default function PaymentSimulationModal({
                               <Button
                                 type="text"
                                 size="small"
-                                icon={<CopyOutlined />}
+                                icon={<CopyIcon />}
                                 onClick={() =>
                                   copyText(sessionData?.bankDetails?.content || `CK ${orderCode || orderId}`, 'Nội dung CK')
                                 }
@@ -342,10 +342,10 @@ export default function PaymentSimulationModal({
       {!result && !error && !walletOpen && (
         <div className="psm-actions-panel">
           <div className="psm-action-title">Chọn kết quả giả lập để hệ thống ghi nhận và kiểm tra:</div>
-          <div className="psm-buttons-row">
+          <div className="psm-buttons-row hr-action-group">
             <Button
               className="psm-btn-success"
-              icon={<CheckCircleOutlined />}
+              icon={<CheckCircleIcon />}
               loading={actionBusy}
               disabled={loading || !sessionData}
               onClick={() => handleSimulate('SUCCESS')}
@@ -354,7 +354,7 @@ export default function PaymentSimulationModal({
             </Button>
             <Button
               className="psm-btn-fail"
-              icon={<CloseCircleOutlined />}
+              icon={<CloseCircleIcon />}
               loading={actionBusy}
               disabled={loading || !sessionData}
               onClick={() => handleSimulate('FAILED')}

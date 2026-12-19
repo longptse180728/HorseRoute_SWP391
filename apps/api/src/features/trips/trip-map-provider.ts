@@ -86,6 +86,20 @@ export async function rawRoute(points: PointLike[], fetchImpl: typeof fetch = fe
   const best = parsed.routes[0];
   return { coordinates: best.geometry.coordinates as [number, number][], legs: (best.legs ?? [{ distance: best.distance, duration: best.duration }]).map(leg => ({ distanceM: leg.distance, durationS: leg.duration })) };
 }
+const stepsResponse = z.object({
+  code: z.literal('Ok'),
+  routes: z.array(z.object({ legs: z.array(z.object({ steps: z.array(z.object({ ref: z.string().optional(), name: z.string().optional(), distance: z.number().finite().min(0), geometry: z.string() })) })) })).min(1),
+});
+/** Từng đoạn đường có số hiệu (CT.01, QL.1, G72…) theo chặng giữa các điểm; dùng để tìm cao tốc và trạm thu phí. */
+export async function routeSteps(points: PointLike[], fetchImpl: typeof fetch = fetch) {
+  const url = new URL(`${configuredUrl(routingUrl())}${points.map(p => `${p.longitude},${p.latitude}`).join(';')}`);
+  url.searchParams.set('steps', 'true');
+  url.searchParams.set('overview', 'false');
+  url.searchParams.set('geometries', 'polyline');
+  const parsed = stepsResponse.safeParse(await request(url, 30_000, fetchImpl));
+  if (!parsed.success) throw new ServiceUnavailableException('Dịch vụ bản đồ trả chỉ dẫn tuyến không hợp lệ.');
+  return parsed.data.routes[0].legs.map(leg => leg.steps);
+}
 async function osrm(waypoints: PointLike[], alternatives: boolean, fetchImpl: typeof fetch) {
   const coordinates = waypoints.map(point => `${point.longitude},${point.latitude}`).join(';');
   const url = new URL(`${configuredUrl(routingUrl())}${coordinates}`);
@@ -101,19 +115,24 @@ async function osrm(waypoints: PointLike[], alternatives: boolean, fetchImpl: ty
   if (offRoad >= 0) throw new BadRequestException(`Điểm "${waypoints[offRoad]?.label ?? offRoad + 1}" nằm quá xa đường bộ. Hãy kiểm tra lại vị trí.`);
   return parsed.data;
 }
+export function fitRouteCoordinates(raw: [number, number][]): [number, number][] {
+  let coordinates = raw;
+  for (let toleranceM = 8; coordinates.length > MAX_ROUTE_COORDINATES && toleranceM <= 1024; toleranceM *= 2) coordinates = simplifyLine(raw, toleranceM);
+  return coordinates;
+}
 async function routeCandidates(tripId: string, waypoints: RouteWaypoint[], alternatives: boolean, fetchImpl: typeof fetch) {
   const data = await osrm(waypoints, alternatives, fetchImpl);
   const inputKey = routeInputKey(waypoints);
   return data.routes.map(candidate => {
     const raw = candidate.geometry.coordinates;
-    // Douglas–Peucker, maximum 8 m in the existing local metric. Never truncate.
-    const coordinates = raw.length > MAX_ROUTE_COORDINATES ? simplifyLine(raw, 8) : raw;
+    // Douglas–Peucker, bắt đầu 8 m; tuyến dài (VD Tây Ninh → Thiên Tân) thì tăng dần sai số tới 1 km cho vừa giới hạn. Không cắt tuyến.
+    const coordinates = fitRouteCoordinates(raw);
     const checked = storedRouteSchema.safeParse({
       geometry: { type: 'LineString', coordinates }, distanceM: candidate.distance, durationS: candidate.duration,
       provider: 'osrm', calculatedAt: new Date().toISOString(), inputKey,
     });
     if (!checked.success) {
-      throw new ServiceUnavailableException('Tuyến vẫn vượt giới hạn 5.000 tọa độ sau giản lược 8 m. Hãy thử phương án khác.');
+      throw new ServiceUnavailableException('Tuyến vẫn vượt giới hạn 5.000 tọa độ sau giản lược 1 km. Hãy thử phương án khác.');
     }
     const route = checked.data;
     const legs = (candidate.legs ?? [{ distance: candidate.distance, duration: candidate.duration }]).map(leg => ({ distanceM: leg.distance, durationS: leg.duration }));

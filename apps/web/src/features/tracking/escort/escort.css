@@ -6,6 +6,10 @@
 .esc-horses { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; align-items: start; }
 .drs .esc .drv-card { border-color: var(--drs-line); border-radius: var(--drs-radius-card); padding: 18px; }
 .esc-empty p { margin: 0; color: var(--drs-muted); }
+.esc-gps-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; }
+.esc-gps-card h3 { margin: 0 0 4px; color: var(--drs-ink); font-size: 15px; }
+.esc-gps-card p, .esc-gps-card small { margin: 0; color: var(--drs-muted); font-size: 12px; line-height: 1.5; }
+.esc-gps-card small { grid-column: 1 / -1; }
 
 /* Thẻ ngựa */
 .esc-horse { display: grid; gap: 12px; }
@@ -30,7 +34,7 @@
   display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--drs-radius);
   background: var(--drs-navy); color: #fff; font-size: 13px; font-weight: 600;
 }
-.esc-lastfeed .anticon { color: var(--drs-gold); font-size: 16px; }
+.esc-lastfeed .hr-icon { color: var(--drs-gold); font-size: 16px; }
 .esc-none { padding: 6px 12px; font-size: 13px; color: var(--drs-muted); }
 
 /* Hàng hoạt động */
@@ -69,10 +73,11 @@
 .esc-error { color: var(--drs-red-text); font-size: 12px; font-weight: 500; }
 .esc-applyall { font-size: 14px; color: var(--drs-ink); }
 .esc-form-actions { display: grid; gap: 10px; }
+.esc-retry-status { display: grid; gap: 8px; padding: 12px; font-size: 13px; }
 .drs .esc-save { width: 100%; background: var(--drs-navy); border-color: var(--drs-navy); color: #fff; font-weight: 700; border-radius: var(--drs-radius); height: 48px; }
 .drs .esc-save:not(:disabled):hover { background: var(--drs-navy2) !important; border-color: var(--drs-navy2) !important; color: #fff !important; }
 .drs .esc-save:disabled { background: var(--drs-soft); border-color: var(--drs-line); color: var(--drs-muted); }
-.drs .esc-quick .drv-input .ant-select, .drs .esc-quick .drv-input > .ant-input { height: 46px; }
+.drs .esc-quick .drv-input .hr-select, .drs .esc-quick .drv-input > .hr-input { height: 46px; }
 
 /* Hôm nay */
 .esc-today dl { display: grid; gap: 10px; margin: 12px 0 0; }

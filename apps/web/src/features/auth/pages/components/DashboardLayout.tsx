@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { IUser } from '@my-project/shared';
 import { useSearchParams, useNavigate, Navigate } from 'react-router-dom';
 import { api } from '../../../../lib/axios';
-import { App } from 'antd';
+
 import OrdersWorkspace from '../../../orders/OrdersWorkspace';
 import { workspaces, roleGuides } from '../../../home/role-workspaces';
 import NotificationsPanel, { type Notice } from '../../../notifications/NotificationsPanel';

@@ -1,4 +1,4 @@
-import { EnvironmentOutlined, ExclamationCircleFilled, UserOutlined } from '@ant-design/icons';
+import { EnvironmentIcon, ExclamationCircleSolidIcon, UserIcon } from '../../../components/ui/icons';
 import type { ICoordinatorIncident, IIncident } from '@my-project/shared';
 import AttachmentImage from '../../../features/tracking/AttachmentImage';
 import { formatDateTime } from '../../../features/tracking/tracking.format';
@@ -11,7 +11,7 @@ export function IncidentHeading({ incident }: { incident: IIncident }) {
   const sev = severityOf(incident);
   return (
     <div className="coord-inc-heading" style={{ '--sev': sev.color, '--sev-soft': sev.soft, '--sev-text': sev.text } as React.CSSProperties}>
-      <span className="coord-inc-icon" aria-hidden="true"><ExclamationCircleFilled /></span>
+      <span className="coord-inc-icon" aria-hidden="true"><ExclamationCircleSolidIcon /></span>
       <div>
         <h2>{incidentTitle(incident)}</h2>
         <div className="coord-inc-chips">
@@ -34,7 +34,7 @@ export function IncidentFacts({ incident }: { incident: IIncident | ICoordinator
         {coordinatorView && <div><dt>Đơn</dt><dd><strong>{coordinatorView.orderCode}</strong>{coordinatorView.routeLabel && <small>{coordinatorView.routeLabel}</small>}</dd></div>}
         <div>
           <dt>Người báo</dt>
-          <dd><UserOutlined /> {incident.reportedByName}{coordinatorView?.reporterRole && ` · ${REPORTER_ROLE[coordinatorView.reporterRole]}`}</dd>
+          <dd><UserIcon /> {incident.reportedByName}{coordinatorView?.reporterRole && ` · ${REPORTER_ROLE[coordinatorView.reporterRole]}`}</dd>
         </div>
         <div><dt>Thời điểm</dt><dd>{formatDateTime(incident.reportedAt)}</dd></div>
         {incident.damageTarget && <div><dt>Hư hại</dt><dd>{DAMAGE[incident.damageTarget] ?? incident.damageTarget}</dd></div>}
@@ -43,7 +43,7 @@ export function IncidentFacts({ incident }: { incident: IIncident | ICoordinator
           <div>
             <dt>Vị trí</dt>
             <dd>
-              <EnvironmentOutlined /> {incident.locationText ?? `${incident.latitude}, ${incident.longitude}`}
+              <EnvironmentIcon /> {incident.locationText ?? `${incident.latitude}, ${incident.longitude}`}
               {map && <a href={map} target="_blank" rel="noreferrer"> · Mở bản đồ</a>}
             </dd>
           </div>

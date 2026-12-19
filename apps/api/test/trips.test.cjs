@@ -36,7 +36,7 @@ test('Plan validates actual UTC dates, DATETIME precision and server-owned field
 test('New route plan schedule accepts only total window bound to a route revision',()=>{
  const valid={plannedDepartureAt:'2026-10-30T00:00:00Z',plannedArrivalAt:'2026-11-08T06:00:00Z',routePlanRevision:3};
  assert.ok(tripPlanSchema.safeParse(valid).success);
- for(const body of [{...valid,plannedArrivalAt:valid.plannedDepartureAt},{...valid,plannedArrivalAt:'2026-10-30T12:00:00Z'},{...valid,routePlanRevision:-1},{...valid,extra:true}]) {
+ for(const body of [{...valid,plannedArrivalAt:valid.plannedDepartureAt},{...valid,plannedArrivalAt:'2026-10-29T12:00:00Z'},{...valid,routePlanRevision:-1},{...valid,extra:true}]) {
   assert.equal(tripPlanSchema.safeParse(body).success,false);
  }
 });
@@ -52,8 +52,8 @@ test('Saving requires DRAFT Trip and APPROVED or PREPARING Order', async () => {
       const row = { id:'9',orderId:'8',orderCode:'TEST',plannedBy:'4',planStatus,plannedDepartureAt:null,plannedArrivalAt:null };
       const repo = { transaction: work=>work(repo), orderId:async()=> '8',lockOrder:async()=>({status:orderStatus}),lockTrip:async()=>row,
         lockLegs:async()=>[],hasHistory:async()=>false,lockLocation:async()=>true,lockAvailableVehicle:async()=>true,vehicleOverlaps:async()=>false,assignments:async()=>[],
-        fleet:async()=>[],find:async()=>row,legs:async()=>[],writeLeg:async()=>{writes++;},updatePlanTimes:async()=>{},audit:async()=>{} };
-      const promise = new TripsService(repo).savePlan({id:'4',role:'COORDINATOR'},'9',{legs:[{...planLeg,vehicleId:undefined}]});
+        fleet:async()=>[],find:async()=>row,legs:async()=>[],writeLeg:async()=>{writes++;},updatePlanTimes:async()=>{},settleFleet:async()=>{},audit:async()=>{} };
+      const promise = new TripsService(repo, () => new Date('2026-10-19T00:00:00Z')).savePlan({id:'4',role:'COORDINATOR'},'9',{legs:[{...planLeg,vehicleId:undefined}]});
       if(planStatus==='DRAFT' && ['APPROVED','PREPARING'].includes(orderStatus)) { assert.equal((await promise).planStatus,planStatus);assert.equal(writes,1); }
       else { await assert.rejects(promise,e=>e.getStatus()===409);assert.equal(writes,0); }
     }
@@ -102,4 +102,13 @@ test('Order-backed trip list preserves trip navigation, ownership and requested 
   assert.equal(result.items[0].horseCount, 3);
   assert.equal(result.items[0].orderStatus, 'PREPARING');
   assert.equal(result.total, 21);
+});
+
+test('lịch chuyến: giao cùng ngày được, giờ giao phải sau giờ đi', () => {
+  const { tripScheduleSchema } = require('../src/features/trips/trips.validation');
+  const ok = plannedArrivalAt => tripScheduleSchema.safeParse({ plannedDepartureAt: '2026-12-28T01:00:00Z', plannedArrivalAt, routePlanRevision: 1 }).success;
+  assert.equal(ok('2026-12-28T12:48:00Z'), true);
+  assert.equal(ok('2026-12-29T01:00:00Z'), true);
+  assert.equal(ok('2026-12-28T01:00:00Z'), false);
+  assert.equal(ok('2026-12-28T00:30:00Z'), false);
 });

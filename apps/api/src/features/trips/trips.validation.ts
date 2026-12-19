@@ -3,10 +3,18 @@ import { paginationSchema } from '../../shared/utils/pagination.util';
 import { idSchema } from '../../shared/utils/validation.util';
 export { routePlanWriteSchema, routePreviewSchema } from './trip-route-plan';
 export const tripIdSchema = idSchema.refine(id => id.length < 20 || (id.length === 20 && id <= '18446744073709551615'), 'ID vượt giới hạn BIGINT UNSIGNED.');
-export const tripQuerySchema = paginationSchema.refine(
+/** Khung giờ đang nhập trên màn lập kế hoạch, để xét xe và người rảnh trước khi lưu. Bỏ trống thì dùng giờ đã lưu. */
+export const resourceWindowSchema = z.object({ departure: z.string().datetime({ offset: true }), arrival: z.string().datetime({ offset: true }) })
+  .refine(v => Date.parse(v.arrival) > Date.parse(v.departure), { path: ['arrival'], message: 'Giờ đến phải sau giờ đi.' })
+  .transform(v => ({ departure: new Date(v.departure), arrival: new Date(v.arrival) }));
+export const tripQuerySchema = paginationSchema.extend({
+  search: z.string().trim().max(150).optional(),
+  status: z.enum(['all', 'APPROVED', 'PREPARING', 'READY', 'IN_TRANSIT', 'DELIVERED', 'REJECTED', 'CANCELLED']).optional(),
+}).refine(
   ({ page, limit }) => Number.isSafeInteger(page) && Number.isSafeInteger((page - 1) * limit),
   { message: 'Trang vượt giới hạn phân trang.', path: ['page'] },
 );
+export type TripQuery = z.infer<typeof tripQuerySchema>;
 
 // schema.sql uses DATETIME(0): accept seconds or .000, never silently round a plan.
 const planTime = z.string().datetime({ offset: false }).refine(value => {
@@ -15,17 +23,6 @@ const planTime = z.string().datetime({ offset: false }).refine(value => {
   return Number.isFinite(date.getTime()) && date.toISOString() === value.replace(/(?<!\.000)Z$/, '.000Z');
 }, 'Ngày giờ phải tồn tại, UTC có Z, chính xác đến giây (có thể dùng .000Z).');
 
-export function vietnamCalendarDate(value: string): string {
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(new Date(value));
-  const read = (type: Intl.DateTimeFormatPartTypes) => parts.find(part => part.type === type)?.value ?? '';
-  return `${read('year')}-${read('month')}-${read('day')}`;
-}
-
-export function isSameVietnamCalendarDate(first: string, second: string): boolean {
-  return vietnamCalendarDate(first) === vietnamCalendarDate(second);
-}
 export const legacyTripPlanSchema = z.object({
   legs: z.array(z.object({
     id: tripIdSchema.optional(), fromLocationId: tripIdSchema, toLocationId: tripIdSchema,
@@ -38,7 +35,7 @@ export const legacyTripPlanSchema = z.object({
     if (leg.id && seen.has(leg.id)) issue(index, 'id', 'ID chặng bị trùng.');
     if (leg.id) seen.add(leg.id);
     if (leg.fromLocationId === leg.toLocationId) issue(index, 'toLocationId', 'Điểm đến phải khác điểm đi.');
-    if (Date.parse(leg.plannedArrivalAt) < Date.parse(leg.plannedDepartureAt)) issue(index, 'plannedArrivalAt', 'Giờ đến không được trước giờ đi.');
+    if (Date.parse(leg.plannedArrivalAt) <= Date.parse(leg.plannedDepartureAt)) issue(index, 'plannedArrivalAt', 'Giờ đến phải sau giờ đi. Cùng ngày vẫn được nếu giờ đến muộn hơn.');
     if (index > 0) {
       if (legs[index - 1].toLocationId !== leg.fromLocationId) issue(index, 'fromLocationId', 'Điểm đi phải bằng điểm đến chặng trước.');
       if (Date.parse(leg.plannedDepartureAt) < Date.parse(legs[index - 1].plannedArrivalAt)) issue(index, 'plannedDepartureAt', 'Giờ đi không được trước giờ đến chặng trước.');
@@ -50,9 +47,6 @@ export const tripScheduleSchema = z.object({
   plannedArrivalAt: planTime,
   routePlanRevision: z.number().int().min(0).max(2_147_483_647),
 }).strict().superRefine((value, context) => {
-  if (isSameVietnamCalendarDate(value.plannedDepartureAt, value.plannedArrivalAt)) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ['plannedArrivalAt'], message: 'Ngày giao dự kiến không được trùng với Ngày khởi hành dự kiến.' });
-  }
   if (Date.parse(value.plannedArrivalAt) <= Date.parse(value.plannedDepartureAt)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['plannedArrivalAt'], message: 'Ngày giờ giao dự kiến phải sau ngày giờ khởi hành dự kiến.' });
   }
@@ -67,8 +61,6 @@ export const submitTripPlanSchema = z.object({}).strict();
 /** Chuyển chuyến cho tài xế. Khách chưa đủ cọc thì quản lý phải nêu lý do ngoại lệ (A5). */
 export const startTransportSchema = z.object({
   depositWaiverReason: z.string().trim().min(5, 'Nêu lý do ít nhất 5 ký tự.').max(255).optional(),
-  /** B13: chuyến quốc tế chưa có số tờ khai hải quan thì phải nêu lý do mới chuyển được. */
-  customsWaiverReason: z.string().trim().min(5, 'Nêu lý do ít nhất 5 ký tự.').max(255).optional(),
 }).strict();
 
 export const reviewTripPlanSchema = z.discriminatedUnion('decision', [

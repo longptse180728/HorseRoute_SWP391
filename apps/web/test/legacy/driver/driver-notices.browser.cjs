@@ -23,7 +23,7 @@ run('driver-notices', async h => {
       for (let i = 0; i < 12; i++) {
         const text = await alertCards().first().textContent({ timeout: 1000 }).catch(() => null);
         if (text === null) break;
-        await alertCards().first().locator('.ant-notification-notice-close').evaluate(button => button.click());
+        await alertCards().first().locator('.hr-notification-notice-close').evaluate(button => button.click());
         // Chờ thẻ đang đóng rời khỏi DOM (animation chạy theo đồng hồ giả): đẩy đồng hồ từng bước nhỏ
         for (let step = 0; step < 10; step++) {
           await page.clock.fastForward('00:01');
@@ -45,7 +45,7 @@ run('driver-notices', async h => {
     await page.clock.fastForward('00:30');
     assert.equal(await alertCards().count(), 1, 'cảnh báo không tự tắt');
     // Đóng thẻ đang hiện → hiện cảnh báo kế tiếp chưa đóng (không còn dòng "+N")
-    await alertCards().first().locator('.ant-notification-notice-close').click();
+    await alertCards().first().locator('.hr-notification-notice-close').click();
     await page.waitForFunction(() => /Mưa lớn trên tuyến/.test(document.querySelector('.drv-toast.is-alert')?.textContent ?? ''));
     await page.clock.fastForward('00:01');
     await cardCount(1);
@@ -80,13 +80,13 @@ run('driver-notices', async h => {
     await cardCount(0); // danh sách đang mở: thẻ nổi tạm ẩn để không che danh sách
     await page.getByRole('button', { name: 'Đóng cảnh báo: Cảnh báo mười một' }).evaluate(button => button.click());
     await page.waitForFunction(() => document.querySelectorAll('.drv-alert-list li').length === 2);
-    await page.locator('.ant-drawer-close').click();
+    await page.locator('.hr-drawer-close').click();
     await page.clock.fastForward('00:01');
     await page.locator('.drv-alert-list').waitFor({ state: 'hidden' });
     await cardCount(1);
     assert.match(await moreLink().innerText(), /^\+1 cảnh báo khác$/, 'đóng danh sách: thẻ nổi hiện lại, đã trừ cảnh báo vừa đóng');
     // Sự cố được tiếp nhận (tự tắt sau 8 giây) và thông báo mới làm badge chuông tăng
-    await page.mouse.move(5, 5); // con trỏ nằm trên thẻ thì antd tạm dừng đếm giờ tự tắt
+    await page.mouse.move(5, 5); // con trỏ nằm trên thẻ thì UI tạm dừng đếm giờ tự tắt
     await page.evaluate(() => window.__wdpRealtime.emit('tracking:incident_updated', { incidentId: '7', tripId: '400', status: 'ACKNOWLEDGED', handlingNote: null }));
     await page.getByText('Điều phối viên đã tiếp nhận sự cố #7').waitFor();
     await page.clock.fastForward('00:07');
@@ -124,7 +124,7 @@ run('driver-notices', async h => {
     assert.equal(await page.getByText('Thông báo mới', { exact: true }).count(), 0, 'bỏ tiêu đề lặp "Thông báo mới"');
     await page.getByText(/^Tất cả \(\d+\)$/).waitFor();
     await page.getByText(/^Chưa đọc \(\d+\)$/).waitFor();
-    await page.locator('.ant-drawer-header').getByRole('button', { name: 'Làm mới thông báo' }).waitFor();
+    await page.locator('.hr-drawer-header').getByRole('button', { name: 'Làm mới thông báo' }).waitFor();
     const noticeRows = await page.locator('.notification-center__item').evaluateAll(items => items.map(item => {
       const text = item.querySelector('.notification-center__text');
       const row = item.querySelector('.notification-center__row');
@@ -153,5 +153,5 @@ run('driver-notices', async h => {
     await page.waitForFunction(() => !document.querySelector('.notification-center__item.is-unread'));
     assert.ok(state.notices.every(n => n.is_read === 1));
     assert.equal(await page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc' }).count(), 0);
-    await page.locator('.ant-drawer-close').click();
+    await page.locator('.hr-drawer-close').click();
 });

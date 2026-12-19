@@ -1,9 +1,10 @@
 import {useFeedback} from '../../components/useFeedback';
 import { useCallback, useEffect, useState } from 'react';
-import { App } from 'antd';
+
 import { api } from '../../lib/axios';
 import type { Notice } from './NotificationsPanel';
-import { onNoticeChange } from './notice-meta';
+import { onNoticeChange, publishNoticeChange } from './notice-meta';
+import { reportOperationalError } from './reportOperationalError';
 
 /** Dữ liệu và thao tác cho NotificationsPanel (tải danh sách, đánh dấu đã đọc). */
 export function useNotifications(accountId: string) {
@@ -21,7 +22,10 @@ export function useNotifications(accountId: string) {
       setNotifications(data);
       setError('');
     } catch {
-      setError('Không tải được thông báo. Vui lòng thử lại.');
+      const message = 'Không tải được thông báo. Vui lòng thử lại.';
+      setError(message);
+      // Không phát refresh nội bộ từ helper để tránh lặp khi chính danh sách thông báo đang lỗi.
+      reportOperationalError(message, { publishChange: false });
     } finally {
       setLoading(false);
     }
@@ -33,6 +37,7 @@ export function useNotifications(accountId: string) {
     try {
       await api.post('/notifications/' + id + '/read');
       setNotifications(items => items.map(item => (item.id === id ? { ...item, is_read: 1 } : item)));
+      publishNoticeChange();
     } catch {
       void message.error({ key: 'notifications-feedback', content: 'Chưa thể đánh dấu thông báo. Hãy thử lại.', duration: 5 });
     } finally {
@@ -62,16 +67,17 @@ export function useNotifications(accountId: string) {
     const results = await Promise.allSettled(ids.map(id => api.post('/notifications/' + id + '/read')));
     const done = new Set(ids.filter((_, index) => results[index].status === 'fulfilled'));
     setNotifications(items => items.map(item => (done.has(item.id) ? { ...item, is_read: 1 } : item)));
+    if (done.size) publishNoticeChange();
     if (done.size < ids.length) void message.error({ key: 'notifications-feedback', content: 'Một số thông báo chưa đánh dấu được. Hãy thử lại.', duration: 5 });
   }
 
   /** Có thông báo mới từ socket: thêm vào đầu danh sách (bỏ qua nếu đã có) để badge chuông tăng ngay. */
-  const addNotice = useCallback((notice: { id: string; content: string; createdAt: string; eventType?: string; relatedType?: string; relatedId?: string }) => {
+  const addNotice = useCallback((notice: { id: string; content: string; createdAt: string; eventType?: string; relatedType?: string; relatedId?: string; tripId?: string | null }) => {
     setNotifications(items => (items.some(item => item.id === String(notice.id))
       ? items
       : [{
         id: String(notice.id), content: notice.content, is_read: 0, created_at: notice.createdAt, event_type: notice.eventType,
-        related_type: notice.relatedType ?? 'TRIP', related_id: notice.relatedId,
+        related_type: notice.relatedType ?? undefined, related_id: notice.relatedId, trip_id: notice.tripId ?? (notice.relatedType === 'INCIDENT' ? null : notice.relatedId),
       }, ...items]));
   }, []);
 

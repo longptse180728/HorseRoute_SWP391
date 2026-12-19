@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Checkbox, Tag } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
+import { Checkbox, Tag } from '../../../components/ui';
+import { WarningIcon } from '../../../components/ui/icons';
 import type { IIncident, IncidentSeverity, ITripContact } from '@my-project/shared';
 import { INCIDENT_STATUS_LABEL, formatDateTime } from '../tracking.format';
 import { INCIDENT_SEVERITY_META } from '@my-project/shared';
@@ -37,7 +37,7 @@ export function RedNotice({ severity }: { severity: IncidentSeverity | '' }) {
   if (severity !== 'RED') return null;
   return (
     <p className="drv-red-notice" role="note">
-      <WarningOutlined aria-hidden="true" />
+      <WarningIcon aria-hidden="true" />
       <span>Mức nghiêm trọng sẽ gửi thông báo khẩn ngay tới điều phối viên.</span>
     </p>
   );

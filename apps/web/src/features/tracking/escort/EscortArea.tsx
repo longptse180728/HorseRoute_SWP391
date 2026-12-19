@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
+import { Button } from '../../../components/ui';
+import { WarningIcon } from '../../../components/ui/icons';
 import { CrewRole, type IUser } from '@my-project/shared';
 import DriverShell, { ESCORT_NAV } from '../driver/DriverShell';
 import type { DriverTrips } from '../driver/useDriverTrips';
@@ -40,19 +40,19 @@ export default function EscortArea({ account, logout, data: all }: { account: IU
   return (
     <DriverShell
       account={account} logout={logout} view={view} onNavigate={go} crewRole={CrewRole.ESCORT} nav={ESCORT_NAV}
-      heading={heading} search={search} onSearch={setSearch} activeTripId={data.active?.id ?? null}
+      heading={heading} search={search} onSearch={setSearch} activeTripId={data.active?.id ?? null} historyTripIds={data.history.map(trip => String(trip.id))}
       searchPlaceholder={view === 'history' && !tripId ? 'Tìm mã đơn, khách hàng, tuyến…' : undefined}
       onHorseReportViewed={setViewed} showDescription
       topbarAction={(
         <Button
-          className="drs-tool esc-incident-btn" danger icon={<WarningOutlined />} disabled={!data.active || view === 'incident'} onClick={() => go('incident')}
+          className="drs-tool esc-incident-btn" danger icon={<WarningIcon />} disabled={!data.active || view === 'incident'} onClick={() => go('incident')}
           title={data.active ? undefined : 'Chỉ báo sự cố khi có chuyến đang hoạt động.'}
         >
           Báo sự cố
         </Button>
       )}
     >
-      <EscortWorkspace data={data} view={view} historyTripId={tripId} search={search} viewedEvent={viewed} onNavigate={go} />
+      <EscortWorkspace data={data} userId={String(account.id)} view={view} historyTripId={tripId} search={search} viewedEvent={viewed} onNavigate={go} />
     </DriverShell>
   );
 }

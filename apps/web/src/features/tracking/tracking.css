@@ -75,8 +75,14 @@
 }
 
 /* ── Customer: timeline dọc ───────────────────────────────────────────────── */
-.trk-customer{display:grid;gap:16px;max-width:820px}
-.trk-order-picker select{width:100%;max-width:420px}
+.trk-customer{display:grid;gap:16px;width:100%;max-width:820px;margin-inline:auto}
+.trk-order-picker{display:grid;gap:8px;padding:16px 18px;border:1px solid #dce7e3;border-radius:14px;background:#fff}
+.trk-picker-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.trk-picker-heading label{font-size:13px;font-weight:700;color:#263d35}
+.trk-picker-heading span{font-size:12px;color:#687b73}
+.trk-order-picker select{box-sizing:border-box;width:100%;max-width:none;min-height:48px;padding:10px 38px 10px 12px;border:1px solid #cad8d1;border-radius:10px;background:#fbfcfa;color:#243c34;font:500 14px/1.4 'Be Vietnam Pro',sans-serif}
+.customer .trk-order-picker select:focus-visible{outline:none;border-color:#23483d;box-shadow:0 0 0 3px #23483d24}
+.trk-no-active{margin:0;color:#657970;font-size:12px;line-height:1.6}
 .trk-steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
 .trk-step{position:relative;display:grid;grid-template-columns:36px 1fr;gap:14px;padding-bottom:22px}
 .trk-step:not(:last-child):before{content:'';position:absolute;left:17px;top:36px;bottom:0;width:2px;background:#d8dfd4}
@@ -157,9 +163,12 @@
 @media (max-width:640px){.trk-care-list li{grid-template-columns:1fr;gap:4px}}
 
 /* Customer: theo dõi hành trình kiểu trang đơn hàng thương mại điện tử */
-.trk-journey-head h2{margin:4px 0 18px;font-size:22px;font-weight:700;color:#0c3e47}
+.trk-journey-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.trk-journey-summary .status-chip{flex:0 0 auto}
+.trk-journey-head h2{margin:8px 0 8px;font-size:22px;font-weight:700;color:#0c3e47}
 .trk-journey-head h2.is-done{color:#16856f}
-.trk-journey-code{margin:0;font-size:12px;color:#74827b}
+.trk-journey-code{margin:0;font-size:12px;color:#596d65}
+.trk-journey-updated{margin:0 0 18px;color:#62766e;font-size:12px;line-height:1.6}
 .trk-journey-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .trk-journey-steps li{position:relative;display:grid;justify-items:center;gap:8px;text-align:center;font-size:12px;color:#93a29c}
 .trk-journey-steps li::before{content:'';position:absolute;top:11px;left:-50%;width:100%;height:4px;background:#e2ebe7;z-index:0}
@@ -171,7 +180,7 @@
 .trk-journey-steps li.is-past,.trk-journey-steps li.is-current{color:#2d4a40}
 .trk-journey-steps li.is-current{color:#16856f;font-weight:700}
 .trk-events{list-style:none;margin:8px 0 0;padding:0}
-.trk-events li{position:relative;display:grid;grid-template-columns:84px 24px minmax(0,1fr);gap:8px;padding:0 0 22px;color:#9aa8a2}
+.trk-events li{position:relative;display:grid;grid-template-columns:84px 24px minmax(0,1fr);gap:8px;padding:0 0 22px;color:#61766d}
 .trk-events li::before{content:'';position:absolute;left:calc(84px + 8px + 11px);top:14px;bottom:-4px;width:2px;background:#dfe7e3}
 .trk-events li:last-child::before{display:none}
 .trk-events time{display:grid;justify-items:end;font-size:12px;line-height:1.4}
@@ -192,3 +201,5 @@
 .trk-map-panel .customer-trip-map { margin: 0; border-radius: 14px; }
 .trk-map-panel .customer-trip-map > span { font-size: 13px; padding: 8px 4px 0; text-align: left; }
 .trk-map-panel .customer-trip-map-status { font-weight: 600; color: #19454b; }
+.trk-map-panel .customer-trip-map-status strong { font-weight: 700; }
+@media(max-width:640px){.trk-order-picker{padding:14px}.trk-picker-heading{align-items:flex-start;flex-direction:column;gap:2px}.trk-journey-summary{align-items:flex-start;flex-direction:column;gap:8px}.trk-journey-head h2{font-size:20px}}

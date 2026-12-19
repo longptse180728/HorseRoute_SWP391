@@ -1,23 +1,18 @@
-import AccountProfile from '../../../components/AccountProfile';
 import {
-  BellOutlined,
-  CalendarOutlined,
-  CarOutlined,
-  InboxOutlined,
-  LogoutOutlined,
-  MenuFoldOutlined,
-  MenuOutlined,
-  MenuUnfoldOutlined,
-  UserOutlined,
-  WarningOutlined,
-} from '@ant-design/icons';
-import { Avatar, Badge, Button, ConfigProvider, Drawer, Grid, Layout, Menu, Modal, Tooltip, Typography } from 'antd';
-import type { MenuProps } from 'antd';
+  BellIcon,
+  CalendarIcon,
+  CarIcon,
+  InboxIcon,
+  MenuIcon,
+  UserIcon,
+  WarningIcon,
+} from '../../../components/ui/icons';
+import { Badge, Button, Drawer, Grid, Layout, Modal, Tooltip, Typography } from '../../../components/ui';
+import StaffSidebar, { type StaffSidebarItem } from '../../../components/layout/StaffSidebar';
 import { useEffect, useMemo, useState } from 'react';
 import { Outlet, useBlocker, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 import { coordinatorPaths } from '../routes/coordinator.paths';
-import { coordinatorTheme } from '../theme/coordinator.theme';
 import { IncidentCenterProvider, useIncidentCenter } from '../incidents/IncidentCenter';
 import CoordinatorBell from '../incidents/CoordinatorBell';
 import '../styles/coordinator.css';
@@ -29,14 +24,14 @@ const { Header, Sider, Content } = Layout;
 /** Nhãn menu "Xử lý sự cố" kèm badge đỏ số sự cố đang mở (mới + đang xử lý). */
 function IncidentsMenuLabel() {
   const { openCount } = useIncidentCenter();
-  return <span className="coord-menu-label">Xử lý sự cố<Badge count={openCount} size="small" /></span>;
+  return <span className="coord-menu-label">Xử lý sự cố<Badge count={openCount} size="small" color="#dc2626" /></span>;
 }
 
-const menuItems: MenuProps['items'] = [
-  { key: coordinatorPaths.trips, icon: <CarOutlined />, label: 'Chuyến vận chuyển' },
-  { key: coordinatorPaths.fleet, icon: <InboxOutlined />, label: 'Phương tiện' },
-  { key: coordinatorPaths.incidents, icon: <WarningOutlined />, label: <IncidentsMenuLabel /> },
-  { key: coordinatorPaths.notifications, icon: <BellOutlined />, label: 'Thông báo' },
+const sidebarItems: StaffSidebarItem[] = [
+  { id: coordinatorPaths.trips, icon: <CarIcon />, label: 'Chuyến vận chuyển' },
+  { id: coordinatorPaths.fleet, icon: <InboxIcon />, label: 'Phương tiện' },
+  { id: coordinatorPaths.incidents, icon: <WarningIcon />, label: <IncidentsMenuLabel />, ariaLabel: 'Xử lý sự cố' },
+  { id: coordinatorPaths.notifications, icon: <BellIcon />, label: 'Thông báo' },
 ];
 
 const pageTitles: Record<string, { title: string; subtitle?: string }> = {
@@ -46,15 +41,6 @@ const pageTitles: Record<string, { title: string; subtitle?: string }> = {
   [coordinatorPaths.notifications]: { title: 'Trung tâm thông báo', subtitle: 'Cập nhật kế hoạch, phương tiện và công việc điều phối' },
   [coordinatorPaths.account]: { title: 'Tài khoản điều phối', subtitle: 'Thông tin tài khoản đang đăng nhập' },
 };
-
-function Brand({ collapsed = false, onClick }: { collapsed?: boolean; onClick: () => void }) {
-  return (
-    <button type="button" className={`coordinator-brand${collapsed ? ' is-collapsed' : ''}`} onClick={onClick} aria-label="Về danh sách chuyến">
-      <span className="brand-mark">H</span>
-      {!collapsed && <span>HorseRoute</span>}
-    </button>
-  );
-}
 
 function formatCurrentDate() {
   const formatted = new Intl.DateTimeFormat('vi-VN', {
@@ -77,7 +63,7 @@ export default function CoordinatorLayout() {
   const isDesktop = Boolean(screens.lg);
 
   const selectedKey = useMemo(() => {
-    return menuItems?.find(item => item && 'key' in item && location.pathname.startsWith(String(item.key)))?.key?.toString()
+    return sidebarItems.find(item => location.pathname.startsWith(item.id))?.id
       ?? coordinatorPaths.trips;
   }, [location.pathname]);
 
@@ -89,63 +75,50 @@ export default function CoordinatorLayout() {
     navigate(path);
     setDrawerOpen(false);
   };
-  const handleMenuClick: MenuProps['onClick'] = ({ key }) => go(key);
-  const initial = account?.fullName.trim().slice(0, 1).toUpperCase() || 'C';
-
-  const userPanel = (compact = false) => account ? <AccountProfile account={account} roleName="Điều phối viên" compact={compact}><Button type="text" icon={<LogoutOutlined />} aria-label="Đăng xuất" onClick={() => setLogoutOpen(true)} /></AccountProfile> : null;
-
   const sidebarContent = (compact = false) => (
-    <>
-      <div className={`coordinator-brand-row${compact ? ' is-collapsed' : ''}`}>
-        <Brand collapsed={compact} onClick={() => go(coordinatorPaths.trips)} />
-        {isDesktop && (
-          <Tooltip title={compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'} placement="right">
-            <Button
-              type="text"
-              className="coordinator-sider-toggle"
-              icon={compact ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-              onClick={() => setCollapsed(value => !value)}
-              aria-label={compact ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-            />
-          </Tooltip>
-        )}
-      </div>
-      {!compact && <div className="coordinator-role-chip"><span />Điều phối viên</div>}
-      {!compact && <div className="coordinator-nav-heading">ĐIỀU PHỐI</div>}
-      <Menu theme="dark" mode="inline" selectedKeys={[selectedKey]} items={menuItems} onClick={handleMenuClick} inlineCollapsed={compact} />
-      <div className="coordinator-sider-user">{userPanel(compact)}</div>
-    </>
+    <StaffSidebar
+      account={account}
+      roleLabel="Điều phối viên"
+      activeItem={selectedKey}
+      items={sidebarItems}
+      onHome={() => go(coordinatorPaths.trips)}
+      onSelect={go}
+      onLogout={() => setLogoutOpen(true)}
+      collapsible={isDesktop}
+      collapsed={compact}
+      onCollapsedChange={setCollapsed}
+    />
   );
 
   return (
-    <ConfigProvider theme={coordinatorTheme} getPopupContainer={trigger => trigger?.closest('.coordinator-scope') as HTMLElement || document.body}>
+    <>
       <div className="coordinator-scope coordinator-app">
         <IncidentCenterProvider accountId={String(account?.id ?? '')}>
         <Layout className="coordinator-shell">
           {isDesktop && (
-            <Sider width={296} collapsedWidth={88} collapsed={collapsed} trigger={null} className="coordinator-sider">
+            <Sider width={264} collapsedWidth={76} collapsed={collapsed} trigger={null} className="coordinator-sider">
               {sidebarContent(collapsed)}
             </Sider>
           )}
           <Drawer
             placement="left" width={296} open={!isDesktop && drawerOpen} onClose={() => setDrawerOpen(false)}
-            rootClassName="coordinator-scope coordinator-mobile-drawer" styles={{ body: { padding: 18 }, header: { display: 'none' } }}
+            rootClassName="coordinator-scope coordinator-mobile-drawer" styles={{ body: { padding: 0 }, header: { display: 'none' } }}
           >
             {sidebarContent(false)}
           </Drawer>
           <Layout>
             <Header className="coordinator-header">
               <div className="coordinator-header__title">
-                {!isDesktop && <Button type="text" icon={<MenuOutlined />} onClick={() => setDrawerOpen(true)} aria-label="Mở menu" />}
+                {!isDesktop && <Button type="text" icon={<MenuIcon />} onClick={() => setDrawerOpen(true)} aria-label="Mở menu" />}
                 <div>
                   <Typography.Title level={1}>{meta.title}</Typography.Title>
                   {meta.subtitle && <Typography.Text type="secondary">{meta.subtitle}</Typography.Text>}
                 </div>
               </div>
               <div className="coordinator-header__tools">
-                <Tooltip title="Tài khoản"><Button icon={<UserOutlined />} onClick={() => go(coordinatorPaths.account)} aria-label="Tài khoản" /></Tooltip>
+                <Tooltip title="Tài khoản"><Button icon={<UserIcon />} onClick={() => go(coordinatorPaths.account)} aria-label="Tài khoản" /></Tooltip>
                 <CoordinatorBell />
-                <Button icon={<CalendarOutlined />} className="coordinator-date-button">{formatCurrentDate()}</Button>
+                <Button icon={<CalendarIcon />} className="coordinator-date-button">{formatCurrentDate()}</Button>
               </div>
             </Header>
             <Content className="coordinator-content"><Outlet context={{setDirty,go}} /></Content>
@@ -166,6 +139,6 @@ export default function CoordinatorLayout() {
           <p>{dirty ? 'Bạn có thay đổi chưa lưu. Đăng xuất sẽ bỏ những thay đổi này.' : 'Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng hệ thống.'}</p>
         </Modal>
       </div>
-    </ConfigProvider>
+    </>
   );
 }

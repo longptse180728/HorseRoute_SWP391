@@ -1,8 +1,9 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { trackRequest } from './network';
 import { clearAccessToken, getAccessToken } from './auth-storage';
+import { apiBaseUrl } from './api-base';
 
-export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL });
+export const api = axios.create({ baseURL: apiBaseUrl });
 
 // Đính kèm JWT token từ localStorage vào mọi request
 type Tracked = InternalAxiosRequestConfig & { _done?: (reached: boolean) => void };

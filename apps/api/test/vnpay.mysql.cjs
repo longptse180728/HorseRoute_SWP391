@@ -16,7 +16,8 @@ const name='wdp_flow1_test_'+require('crypto').randomBytes(8).toString('hex');
  const runner=db.createQueryRunner();await runner.connect();try{await new (require('../src/database/migrations/1800000012000-PaymentSimulation').PaymentSimulation1800000012000)().up(runner);}finally{await runner.release();}
  const customer={id:'2',role:'CUSTOMER'},other={id:'3',role:'CUSTOMER'},manager={id:'1',role:'MANAGER'};
  const ms=new ManagerService(db),ps=new (require('../src/features/payments/payments.service').PaymentsService)(db);
- const input={distanceKm:50,vehicleClass:'LIGHT',horseCount:1,durationDays:1,insurance:'NONE',feed:'STANDARD',extraStall:false,international:false,water:'EVERY_2_HOURS',waterRounds:0};
+ const input={distanceKm:50,vehicleClass:'LIGHT',horseCount:1,durationDays:1,insurance:'NONE',feed:'STANDARD',extraStall:false,international:false,water:'EVERY_2_HOURS',waterRounds:0,tolls:[]};
+ await require('./approved-plan.cjs')(db,1);
  const q1=await ms.create(manager,'1',{input,adjustment:0,reason:'',vatPercent:8});await ms.review(manager,q1.id,{revision:1,decision:'APPROVED',note:''});
  const dto={orderId:'1',paymentType:'DEPOSIT',paymentMethod:'CARD'};
  for(const u of [other,manager,{id:'1',role:'SPECIALIST'}])await assert.rejects(()=>ps.createSession(u,dto),e=>e.getStatus()===403);

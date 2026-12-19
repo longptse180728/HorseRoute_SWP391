@@ -1,16 +1,17 @@
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
+import { getEarliestAllowedPickupAt, normalizePickupTimeSlot, suggestInitialPlannedDeparture } from '@my-project/shared';
 import { BadRequestException, ServiceUnavailableException } from '../../shared/core/error.response';
 import { MAP_REQUEST_HEADERS, geocodingUrl } from '../../shared/config/map-services';
 import { RouteDistanceService, nativeName } from '../customer/route-distance';
 import { nominatimPlace, nominatimSearch, photonHealth } from '../../shared/config/nominatim';
-import { BORDER_CORRIDORS, BorderCorridor, corridorsTo, findCorridor } from './border-gates';
+import { BORDER_CORRIDORS, BORDER_GATES, BorderCorridor, corridorsBetween, findCorridor } from './border-gates';
 import { rawRoute, routeWithLegs, searchAddresses } from './trip-map-provider';
 import { MAX_ROUTE_WAYPOINTS, RouteWaypoint, routeWaypointsSchema } from './trip-route-plan';
 import {
-  AutoplanParams, CatalogStop, LngLat, Schedule, computeSchedule, customerDeparture, distanceM, placeRestStops, routeTimeline,
+  AutoplanParams, CatalogStop, LngLat, Schedule, computeSchedule, customerDeparture, distanceM, routeTimeline,
 } from './route-autoplan';
-import { isSameVietnamCalendarDate } from './trips.validation';
+import { FoundStop, isFound, placeRealRestStops } from './rest-stop-finder';
 import { firstExit, ql1Anchors, westOfVietnam } from './vn-territory';
 
 const position = z.object({ latitude: z.number().finite().min(-90).max(90), longitude: z.number().finite().min(-180).max(180) }).strict();
@@ -45,6 +46,11 @@ const parseBooking = (value: unknown): { sender?: Contact; recipient?: Contact; 
   try { return (typeof value === 'string' ? JSON.parse(value) : value) as never; } catch { return {}; }
 };
 
+/** Nước ở bên kia cửa khẩu. Danh mục ghi theo chiều từ Việt Nam ra, nên chiều về phải lấy phía còn lại. */
+export const acrossGate = (code: string | undefined, from: string): string => {
+  const gate = Object.values(BORDER_GATES).find(item => item.code === code);
+  return (gate && [gate.entry, gate.exit].map(side => countryCode(side.country)).find(country => country && country !== from)) ?? from;
+};
 const distance = new RouteDistanceService();
 /** Tọa độ một đầu tuyến: ưu tiên địa chỉ đầy đủ nếu nằm gần phường/tỉnh trong đơn; không thì lấy tâm phường hoặc tỉnh. */
 async function locateContact(contact: Contact | undefined, fallbackText: string | null, country: 'VN' | 'CN' | 'KH' | null, side: string) {
@@ -55,7 +61,9 @@ async function locateContact(contact: Contact | undefined, fallbackText: string 
     try { const found = await distance.locate({ country, city: contact.city, ward: contact.ward ?? '' }); area = { point: found.coordinates, precision: found.precision === 'ward' ? 'WARD' : 'CITY' }; }
     catch (error) { if (!(error instanceof BadRequestException)) serviceDown = true; /* thử tìm theo địa chỉ bên dưới */ }
   }
-  const text = [contact?.address, contact?.ward, contact?.city].filter(Boolean).join(', ') || fallbackText?.trim() || '';
+  // Bản đồ tìm địa danh nước ngoài theo chữ bản địa, nên bỏ phần tên Việt hoặc Latin.
+  const place = (name?: string) => name && country !== 'VN' ? nativeName(name) : name;
+  const text = [contact?.address, place(contact?.ward), place(contact?.city)].filter(Boolean).join(', ') || fallbackText?.trim() || '';
   if (text.length >= 3) {
     const accept = (point: LngLat | null) => point && (!area || distanceM(point, area.point) <= 25_000)
       ? { latitude: point[1], longitude: point[0], precision: (area ? 'ADDRESS' : 'SEARCH') as Precision } : null;
@@ -152,7 +160,9 @@ function outsideVietnam(waypoints: RouteWaypoint[], coords: LngLat[]) {
   return !!firstExit(coords.slice(0, end));
 }
 
-export type AutoplanDeps ={ source: AutoplanSource; params: AutoplanParams; catalog: CatalogStop[] };
+/** Trạm vừa tìm thấy trên bản đồ và được đưa vào tuyến: service lưu vào danh mục địa điểm cho lần sau. */
+export type NewRestStop = Pick<FoundStop, 'name' | 'kind' | 'latitude' | 'longitude'> & { country: string; address: string | null };
+export type AutoplanDeps = { source: AutoplanSource; params: AutoplanParams; catalog: CatalogStop[]; now?: Date; saveStops?: (stops: NewRestStop[]) => Promise<void> };
 export type AutoplanResult = {
   waypoints: RouteWaypoint[];
   route: Awaited<ReturnType<typeof routeWithLegs>>;
@@ -165,13 +175,27 @@ export type AutoplanResult = {
 
 export async function buildAutoRoutePlan(tripId: string, input: AutoRoutePlanInput, deps: AutoplanDeps): Promise<AutoplanResult> {
   const { source, params } = deps;
+  const currentNow = deps.now ?? new Date();
   const booking = parseBooking(source.bookingDetails);
   const warnings: string[] = [];
-  const customer = customerDeparture(source.desiredDepartureDate, booking.pickupTime);
-  const departureAt = input.plannedDepartureAt ? new Date(input.plannedDepartureAt) : customer;
-  const departure = { at: departureAt?.toISOString() ?? null, source: (input.plannedDepartureAt ? 'INPUT' : customer ? 'CUSTOMER' : 'MISSING') as AutoplanResult['departure']['source'], customerDate: source.desiredDepartureDate, pickupTime: booking.pickupTime?.trim() || null };
+  const rawPickup = booking.pickupTime?.trim() || null;
+  const hasStandardOrEmptyPickup = !rawPickup || normalizePickupTimeSlot(rawPickup) !== null;
+  const customerEarliest = source.desiredDepartureDate
+    ? (hasStandardOrEmptyPickup
+      ? getEarliestAllowedPickupAt(source.desiredDepartureDate, rawPickup ?? undefined)
+      : customerDeparture(source.desiredDepartureDate, rawPickup))
+    : null;
+  const suggestedFromCustomer = source.desiredDepartureDate
+    ? (hasStandardOrEmptyPickup
+      ? suggestInitialPlannedDeparture(source.desiredDepartureDate, rawPickup ?? undefined, currentNow)
+      : (customerEarliest ? new Date(Math.max(customerEarliest.getTime(), Math.ceil(currentNow.getTime() / 1000) * 1000)) : null))
+    : null;
+  const departureAt = input.plannedDepartureAt ? new Date(input.plannedDepartureAt) : suggestedFromCustomer;
+  const departure = { at: departureAt?.toISOString() ?? null, source: (input.plannedDepartureAt ? 'INPUT' : suggestedFromCustomer ? 'CUSTOMER' : 'MISSING') as AutoplanResult['departure']['source'], customerDate: source.desiredDepartureDate, pickupTime: rawPickup };
   if (!departureAt) warnings.push('Đơn chưa có ngày khởi hành mong muốn. Hãy nhập giờ xuất phát để hệ thống tính giờ đến.');
-  else if (departure.source === 'CUSTOMER' && departureAt.getTime() < Date.now()) warnings.push('Ngày khởi hành khách chọn đã qua. Hãy nhập giờ xuất phát mới.');
+  else if (departure.source === 'CUSTOMER' && customerEarliest && currentNow.getTime() >= customerEarliest.getTime()) {
+    warnings.push('Khung giờ đón mong muốn đã bắt đầu hoặc đã kết thúc. Hệ thống tạm gợi ý từ thời điểm hiện tại; hãy điều chỉnh giờ đón phù hợp với thời gian chuẩn bị và các điều kiện vận chuyển.');
+  }
 
   let waypoints: RouteWaypoint[];
   let locate: AutoplanResult['locate'] = null;
@@ -188,7 +212,7 @@ export async function buildAutoRoutePlan(tripId: string, input: AutoRoutePlanInp
     const end: RouteWaypoint = { id: `wp-${randomUUID()}`, kind: 'DESTINATION', label: (source.destinationAddress || 'Điểm nhận').slice(0, 255), latitude: destination.latitude, longitude: destination.longitude, note: '' };
     const gates: RouteWaypoint[] = [];
     if (fromCountry !== toCountry) {
-      const ranked = rankCorridors(fromCountry === 'VN' ? corridorsTo(toCountry) : [], [origin.longitude, origin.latitude], [destination.longitude, destination.latitude], booking.border);
+      const ranked = rankCorridors(corridorsBetween(fromCountry, toCountry), [origin.longitude, origin.latitude], [destination.longitude, destination.latitude], booking.border);
       if (!ranked.length) throw new BadRequestException(`Chưa có hành lang cửa khẩu cho tuyến ${fromCountry} → ${toCountry}.`);
       const picked = input.corridorCode ? ranked.find(r => r.corridor.code === input.corridorCode) : ranked[0];
       if (!picked) throw new BadRequestException(findCorridor(input.corridorCode!) ? 'Hành lang cửa khẩu không đi tới nước nhận của đơn.' : 'Không có hành lang cửa khẩu này.');
@@ -208,25 +232,36 @@ export async function buildAutoRoutePlan(tripId: string, input: AutoRoutePlanInp
         ({ raw, times, fixedAt } = await timedRoute([start, ...via, ...fixed.slice(1)], fixed.map((_, i) => i ? i + via.length : 0), params.truckFactor));
       }
     }
-    const rests = placeRestStops(raw.coordinates, times, fixed.flatMap((p, i) => p.borderStage === 'ARRIVED' ? [fixedAt[i]] : []), deps.catalog, params);
-    const unnamed = rests.filter(rest => !rest.catalogId).slice(0, 12);
+    const { rests, found, searchFailed } = await placeRealRestStops(raw.coordinates, times, fixed.flatMap((p, i) => p.borderStage === 'ARRIVED' ? [fixedAt[i]] : []), deps.catalog, params);
+    // Cần tra địa danh cho điểm không có trạm, và cho trạm mới tìm thấy (nhiều cây xăng trùng tên hãng).
+    const unnamed = rests.filter(rest => !rest.catalogId || isFound(rest.catalogId)).slice(0, 24);
+    const placeOf = new Map<typeof rests[number], string>();
     // Hai yêu cầu cùng lúc: nhanh hơn tra lần lượt mà không bị Photon công khai từ chối vì gọi dồn.
     let next = 0;
     const worker = async () => {
       while (next < unnamed.length) {
         const rest = unnamed[next++];
         const place = await placeName(rest.latitude, rest.longitude);
-        if (place) rest.label = `${rest.label} gần ${place}`.slice(0, 255);
+        if (!place) continue;
+        placeOf.set(rest, place);
+        rest.label = (rest.catalogId ? `${rest.label} (${place})` : `${rest.label} gần ${place}`).slice(0, 150);
       }
     };
     await Promise.all([worker(), worker()]);
+    const missing = rests.filter(rest => !rest.catalogId).length;
+    if (missing) warnings.push(searchFailed
+      ? `Chưa tra được trạm thật trên bản đồ cho ${missing} điểm nghỉ (dịch vụ bản đồ không phản hồi). Hãy tạo lại lộ trình sau ít phút hoặc chọn trạm bằng tay.`
+      : `Có ${missing} điểm nghỉ không tìm thấy trạm thật gần tuyến. Hãy kiểm tra và đặt lại bằng tay.`);
+    const countryAt = (atMin: number) => fixed.reduce((code, p, i) => p.borderStage === 'CLEARED' && atMin > fixedAt[i - 1] ? acrossGate(p.gateCode, code) : code, fromCountry as string);
+    const fresh = rests.filter(rest => isFound(rest.catalogId));
+    if (fresh.length) await deps.saveStops?.(fresh.map(rest => ({ name: rest.label, kind: found.get(rest.catalogId!)!.kind, latitude: rest.latitude, longitude: rest.longitude, country: countryAt(rest.atMin), address: placeOf.get(rest) ?? null })));
     waypoints = [start];
     for (let i = 1; i < fixed.length; i++) {
       // Hai điểm của một cửa khẩu phải liền nhau: điểm nghỉ rơi giữa "đến" và "qua" cửa khẩu được xếp sau điểm "qua".
       const after = fixed[i - 1].borderStage === 'CLEARED' ? fixedAt[i - 2] : fixedAt[i - 1];
       if (fixed[i].borderStage !== 'CLEARED') for (const rest of rests) if (rest.atMin > after && rest.atMin <= fixedAt[i]) {
         waypoints.push({ id: `wp-${randomUUID()}`, kind: 'REST_STOP', label: rest.label.slice(0, 255), latitude: Number(rest.latitude.toFixed(7)), longitude: Number(rest.longitude.toFixed(7)),
-          note: rest.catalogId ? 'Trạm trong danh mục' : 'Điểm tự sinh, chưa xác minh' });
+          note: !rest.catalogId ? 'Chưa có trạm thật, cần kiểm tra' : isFound(rest.catalogId) ? 'Trạm thật, mới tìm thấy trên bản đồ' : 'Trạm trong danh mục' });
       }
       waypoints.push(fixed[i]);
     }
@@ -235,10 +270,7 @@ export async function buildAutoRoutePlan(tripId: string, input: AutoRoutePlanInp
   const route = await routeWithLegs(tripId, waypoints);
   if (outsideVietnam(waypoints, route.geometry.coordinates as LngLat[])) warnings.push('Tuyến tìm được có đoạn trong nước đi qua lãnh thổ Lào hoặc Campuchia. Hãy thêm hoặc kéo điểm nghỉ dọc Quốc lộ 1 để tuyến đi trong nước.');
   const schedule = departureAt ? computeSchedule(waypoints, route.legs.map(leg => leg.durationS * params.truckFactor / 60), departureAt, params) : null;
-  if (schedule) {
-    warnings.push(...schedule.warnings);
-    if (isSameVietnamCalendarDate(schedule.departureAt, schedule.arrivalAt)) warnings.push('Giờ đến dự kiến cùng ngày với giờ xuất phát, nhưng quy định hiện tại yêu cầu ngày giao khác ngày đi. Hãy chỉnh giờ đến trước khi lưu kế hoạch.');
-  }
+  if (schedule) warnings.push(...schedule.warnings);
   return { waypoints, route, schedule, departure, locate, corridor, warnings };
 }
 

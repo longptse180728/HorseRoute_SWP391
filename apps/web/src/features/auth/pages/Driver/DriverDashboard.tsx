@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import PageLoader from '../../../../components/ui/PageLoader';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CrewRole } from '@my-project/shared';
-import type { DashboardProps } from '../components/DashboardLayout';
+import { Button } from '../../../../components/ui';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../../../../lib/axios';
+import type { WorkspaceProps } from '../workspace.types';
 import DriverShell, { DRIVER_NAV } from '../../../tracking/driver/DriverShell';
 import DriverWorkspace from '../../../tracking/driver/DriverWorkspace';
 import EscortArea from '../../../tracking/escort/EscortArea';
 import { useDriverTrips, type DriverTrips } from '../../../tracking/driver/useDriverTrips';
 import '../../../tracking/tracking.css';
+import { reportOperationalError } from '../../../notifications/reportOperationalError';
 
 const HEADINGS: Record<string, { title: string; description: string }> = {
   trip: { title: 'Chuyến vận chuyển', description: 'Chuyến được điều phối giao cho bạn hôm nay' },
@@ -16,20 +20,22 @@ const HEADINGS: Record<string, { title: string; description: string }> = {
   incident: { title: 'Báo cáo sự cố', description: 'Tạo đơn báo cáo gửi điều phối' },
 };
 
-/**
- * Điểm vào của Driver/Escort. Khung theo vai trò trong chuyến đang hoạt động (trip_assignments.role): ESCORT → khung hộ tống (E1),
- * DRIVER → khung tài xế. Chưa có chuyến hoạt động thì theo chuyến lịch sử gần nhất, mặc định tài xế; không có bộ chọn vai trò.
- */
-export default function DriverDashboard({ account, logout }: DashboardProps) {
+/** Khung theo hồ sơ nhân sự; vai trò trong chuyến không thay thế chuyên môn của tài khoản. */
+export default function DriverDashboard({ account, logout }: WorkspaceProps) {
   const data = useDriverTrips();
-  const role = data.active?.crewRole ?? data.history[0]?.crewRole ?? 'DRIVER';
+  const profile = useQuery({ queryKey: ['crew-profile', account.id], queryFn: async () => (await api.get<{crewType: 'DRIVER' | 'ESCORT'}>('/users/me/crew')).data });
+  const profileInvalid = profile.isError || (!profile.isPending && !['DRIVER', 'ESCORT'].includes(profile.data?.crewType ?? ''));
+  useEffect(() => {
+    if (profileInvalid) reportOperationalError('Chưa xác định được vai trò tổ lái. Thử lại hoặc liên hệ quản trị viên kiểm tra hồ sơ nhân sự.');
+  }, [profileInvalid]);
   // Chưa biết vai trò thì chưa vẽ khung nào, tránh nhấp nháy khung tài xế rồi đổi sang hộ tống.
-  if (data.loading) return <PageLoader variant="content" label="Đang tải chuyến" />;
-  return role === 'ESCORT' ? <EscortArea account={account} logout={logout} data={data} /> : <DriverArea account={account} logout={logout} data={data} />;
+  if (data.loading || profile.isPending) return <PageLoader variant="content" label="Đang tải công việc" />;
+  if (profileInvalid) return <main role="status" className="drv-load-error"><Button onClick={() => void profile.refetch()}>Thử lại</Button></main>;
+  return profile.data?.crewType === 'ESCORT' ? <EscortArea account={account} logout={logout} data={data} /> : <DriverArea account={account} logout={logout} data={data} />;
 }
 
 /** Driver/Escort dùng khung riêng (DriverShell) với 3 mục; các view cũ (assignments, milestones, horse-logs…) quy về `trip`. */
-function DriverArea({ account, logout, data: all }: DashboardProps & { data: DriverTrips }) {
+function DriverArea({ account, logout, data: all }: WorkspaceProps & { data: DriverTrips }) {
   // Lịch sử giao hàng của tài xế chỉ gồm chuyến làm DRIVER; chuyến làm hộ tống nằm ở khung hộ tống.
   const data = { ...all, history: all.historyFor(CrewRole.DRIVER) };
   const navigate = useNavigate();
@@ -54,8 +60,8 @@ function DriverArea({ account, logout, data: all }: DashboardProps & { data: Dri
 
   return (
     <DriverShell
-      account={account} logout={logout} view={view} onNavigate={go} crewRole={data.selected?.crewRole ?? data.history[0]?.crewRole}
-      heading={heading} search={search} onSearch={setSearch} activeTripId={data.active?.id ?? null}
+      account={account} logout={logout} view={view} onNavigate={go} crewRole={CrewRole.DRIVER}
+      heading={heading} search={search} onSearch={setSearch} activeTripId={data.active?.id ?? null} historyTripIds={data.history.map(trip => String(trip.id))}
       searchPlaceholder={view === 'history' && !tripId ? 'Tìm mã đơn, khách hàng, tuyến…' : undefined}
     >
       <DriverWorkspace data={data} userId={String(account.id)} view={view} historyTripId={tripId} search={search} onNavigate={go} />

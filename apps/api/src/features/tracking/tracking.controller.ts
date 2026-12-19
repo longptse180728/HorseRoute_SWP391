@@ -27,11 +27,11 @@ export class TrackingController {
   };
 
   recordMilestone: RequestHandler = async (req, res) => {
-    res.status(201).json(await this.service.recordMilestone(req.account, String(req.params.legId), req.body));
+    res.status(201).json(await this.service.recordMilestone(req.account, String(req.params.legId), req.body, uploads(req.files)));
   };
 
   recordWaypointCheckin: RequestHandler = async (req, res) => {
-    res.status(201).json(await this.service.recordWaypointCheckin(req.account, String(req.params.legId), String(req.params.waypointId), req.body));
+    res.status(201).json(await this.service.recordWaypointCheckin(req.account, String(req.params.legId), String(req.params.waypointId), req.body, uploads(req.files)));
   };
 
   completeLeg: RequestHandler = async (req, res) => {

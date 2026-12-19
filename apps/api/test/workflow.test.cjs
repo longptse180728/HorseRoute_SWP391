@@ -10,7 +10,7 @@ const {draftOrderSchema,orderSchema}=require('../src/features/orders/orders.vali
 
 test('delete draft checks role, owner, locked status before deleting',async()=>{
  let row={id:'1',customer_id:'2',status:'DRAFT'},deleted=0;
- const m={query:async(sql)=>{if(sql.startsWith('SELECT')){assert.match(sql,/FOR UPDATE/);return [row];}if(sql.startsWith('DELETE'))deleted++;return {};}};
+ const m={query:async(sql)=>{if(sql.startsWith('SELECT')){assert.match(sql,/FOR UPDATE/);return sql.includes('order_clearance')?[]:[row];}if(sql.startsWith('DELETE FROM orders'))deleted++;return {};}};
  const service=new OrdersService({transaction:fn=>fn(m)});
  await assert.rejects(()=>service.deleteDraft({id:'2',role:'MANAGER'},'1'),e=>e.getStatus()===403);
  await assert.rejects(()=>service.deleteDraft({id:'3',role:'CUSTOMER'},'1'),e=>e.getStatus()===404);
@@ -36,7 +36,7 @@ test('list restrictions and document groups apply before pagination and counts',
  assert.match(calls[0].sql,/ORDER BY o.created_at ASC,o.id ASC/);
  calls.length=0;
  await service.list({id:'3',role:'MANAGER'},{page:1,limit:10,status:'DRAFT',group:'documents'});
- for(const call of calls){assert.match(call.sql,/o.status <> 'DRAFT'/);assert.match(call.sql,/EXISTS/);assert.match(call.sql,/NOT_SUBMITTED/);assert.match(call.sql,/UTC_DATE/);}
+ for(const call of calls){assert.match(call.sql,/o.status <> 'DRAFT'/);assert.match(call.sql,/EXISTS/);assert.match(call.sql,/NOT_SUBMITTED/);assert.doesNotMatch(call.sql,/expiry_date|UTC_DATE/);}
 });
 test('JWT ADMIN claim cannot grant Manager authority',async()=>{
  const req={headers:{authorization:'Bearer test'}};

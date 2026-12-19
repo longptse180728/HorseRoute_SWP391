@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('ts-node').register({ project: require('node:path').resolve(__dirname, '../tsconfig.json'), transpileOnly: true });
 const { routePlanWriteSchema, routeInputKey, issueRouteToken, verifyRouteToken, MAX_ROUTE_COORDINATES } = require('../src/features/trips/trip-route-plan');
-const { searchAddresses, previewRoutes } = require('../src/features/trips/trip-map-provider');
+const { searchAddresses, previewRoutes, fitRouteCoordinates } = require('../src/features/trips/trip-map-provider');
 
 process.env.JWT_SECRET ||= 'route-plan-test-secret-with-at-least-thirty-two-characters';
 const waypoints = [
@@ -151,4 +151,14 @@ test('OSRM routing mock returns signed alternatives bound to exact waypoint inpu
   assert.equal(result[0].inputKey, routeInputKey(waypoints));
   const { verificationToken, ...stored } = result[0];
   assert.doesNotThrow(() => verifyRouteToken(verificationToken, '42', stored));
+});
+
+test('very long cross-border route (Tây Ninh → Thiên Tân) still fits: tolerance grows past 8 m, endpoints kept', () => {
+  // ~3.000 km of winding road: 60.000 points with 40 m sideways wiggle, which 8 m cannot reduce below the limit.
+  const raw = Array.from({ length: 60_000 }, (_, i) => [106.4 + i * 0.0002, 11 + i * 0.0004 + (i % 2 ? 0.0004 : 0)]);
+  const fitted = fitRouteCoordinates(raw);
+  assert.ok(fitted.length <= MAX_ROUTE_COORDINATES, `got ${fitted.length}`);
+  assert.ok(fitted.length >= 2);
+  assert.deepEqual(fitted[0], raw[0]); assert.deepEqual(fitted.at(-1), raw.at(-1));
+  const short = raw.slice(0, 100); assert.equal(fitRouteCoordinates(short), short);
 });

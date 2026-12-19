@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Button, Empty, Table, Tag, Tooltip } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Alert, Button, Empty, Table, Tag, Tooltip } from '../../../components/ui';
+import { ArrowLeftIcon } from '../../../components/ui/icons';
 import type { IDriverTripDetail, IDriverTripSummary, IIncident, ILegTracking } from '@my-project/shared';
-import { trackingApi } from '../tracking.api';
-import { INCIDENT_STATUS_LABEL, LEG_STATUS_LABEL, formatDateTime } from '../tracking.format';
+import { errorMessage, trackingApi } from '../tracking.api';
+import { INCIDENT_STATUS_LABEL, LEG_STATUS_LABEL, MILESTONE_LABEL, formatDateTime } from '../tracking.format';
+import CheckinPhotoStrip from '../CheckinPhotoStrip';
 import RouteMapCard from './RouteMapCard';
 import { IncidentListItem } from './IncidentSidePanel';
 import { useTripMap } from './useTripMap';
 import { ORDER_TAG, formatKm, headlineLeg, routeStops, vehicleLabel } from './driver-ui';
+import { reportOperationalError } from '../../notifications/reportOperationalError';
 
 const PAGE_SIZE = 10;
 const day = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -128,11 +130,19 @@ export function HistoryDetail({ trip, detail, onBack, extra }: {
   const { map, failed: mapFailed, reload: reloadMap } = useTripMap(trip.id, false);
   const [incidents, setIncidents] = useState<IIncident[] | null>(null);
   const [incidentError, setIncidentError] = useState(false);
-  useEffect(() => {
-    setIncidents(null);
+  const loadIncidents = useCallback(async () => {
     setIncidentError(false);
-    trackingApi.incidents(trip.id).then(setIncidents, () => setIncidentError(true));
+    setIncidents(null);
+    try {
+      setIncidents(await trackingApi.incidents(trip.id));
+    } catch (error) {
+      setIncidentError(true);
+      reportOperationalError(errorMessage(error, 'Không tải được danh sách sự cố của chuyến.'));
+    }
   }, [trip.id]);
+  useEffect(() => {
+    void loadIncidents();
+  }, [loadIncidents]);
   const status = ORDER_TAG[trip.orderStatus];
   const summary = [
     detail && `Xe ${vehicleLabel(headlineLeg(trip.legs, trip.orderStatus), detail.vehicles) ?? '—'}`,
@@ -150,8 +160,8 @@ export function HistoryDetail({ trip, detail, onBack, extra }: {
             </div>
             <p>{[routeOf(trip), map?.totalKm != null && `${formatKm(map.totalKm)} km`, `${date(departedAt(trip))} → ${date(deliveredAt(trip))}`, summary].filter(Boolean).join(' · ')}</p>
           </div>
-          <div className="drv-header-actions">
-            <Button size="large" icon={<ArrowLeftOutlined />} className="drv-btn-ghost" onClick={onBack}>Quay lại danh sách</Button>
+          <div className="drv-header-actions hr-action-group">
+            <Button size="large" icon={<ArrowLeftIcon />} className="drv-btn-ghost" onClick={onBack}>Quay lại danh sách</Button>
           </div>
         </div>
       </section>
@@ -162,18 +172,40 @@ export function HistoryDetail({ trip, detail, onBack, extra }: {
           <section className="drv-card drv-history-legs" aria-labelledby="drv-hl-title">
             <h3 id="drv-hl-title" className="drv-card-title">Các chặng</h3>
             <ol>
-              {trip.legs.map(leg => (
-                <li key={leg.id}>
-                  <strong>{leg.seqNo}. {leg.fromLocationName} → {leg.toLocationName}</strong>
-                  <small>{leg.vehicleCode ?? '—'} · {LEG_STATUS_LABEL[leg.status] ?? leg.status}</small>
-                  <time>{legTimes(leg)}</time>
-                </li>
-              ))}
+              {trip.legs.map(leg => {
+                const milestonePhotos = leg.milestones.filter(m => (m.photos?.length ?? 0) > 0);
+                const waypointPhotos = (leg.waypointCheckins ?? []).filter(c => (c.photos?.length ?? 0) > 0);
+                return (
+                  <li key={leg.id}>
+                    <strong>{leg.seqNo}. {leg.fromLocationName} → {leg.toLocationName}</strong>
+                    <small>{leg.vehicleCode ?? '—'} · {LEG_STATUS_LABEL[leg.status] ?? leg.status}</small>
+                    <time>{legTimes(leg)}</time>
+                    {milestonePhotos.map(m => (
+                      <CheckinPhotoStrip
+                        key={m.id}
+                        photos={m.photos}
+                        caption={MILESTONE_LABEL[m.milestoneType] ?? m.milestoneType}
+                        takenAt={m.occurredAt}
+                        place={m.milestoneType === 'DEPARTED' ? leg.fromLocationName : leg.toLocationName}
+                      />
+                    ))}
+                    {waypointPhotos.map(c => (
+                      <CheckinPhotoStrip
+                        key={c.id ?? `${c.waypointId}-${c.occurredAt}`}
+                        photos={c.photos}
+                        caption={`Check-in: ${c.label}`}
+                        takenAt={c.occurredAt}
+                        place={c.label}
+                      />
+                    ))}
+                  </li>
+                );
+              })}
             </ol>
           </section>
           <section className="drv-card drv-reported-list" aria-labelledby="drv-hi-title">
             <h3 id="drv-hi-title" className="drv-card-title">Sự cố của chuyến</h3>
-            {incidentError ? <p className="drv-muted">Không tải được danh sách sự cố.</p>
+            {incidentError ? <Button size="small" onClick={() => void loadIncidents()}>Thử lại</Button>
               : incidents === null ? <p className="drv-muted">Đang tải…</p>
               : incidents.length === 0 ? <p className="drv-muted">Chuyến này không có sự cố.</p>
               : (

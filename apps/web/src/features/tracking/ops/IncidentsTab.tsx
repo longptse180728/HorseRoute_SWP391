@@ -85,7 +85,7 @@ export default function IncidentsTab({ incidents, canHandle, onChanged }: {
             </label>
             <p className="trk-hint">Đóng sự cố không tự đổi lộ trình hoặc chặng; nếu cần, hãy hiệu chỉnh chặng riêng.</p>
             {error && <p className="error" role="alert">{error}</p>}
-            <div className="trk-sheet-actions">
+            <div className="trk-sheet-actions hr-action-group">
               <button type="button" className="trk-secondary" disabled={busyId !== null} onClick={() => setClosing(null)}>Hủy</button>
               <button type="submit" className="trk-primary" disabled={busyId !== null}>{busyId ? 'Đang lưu…' : 'Đóng sự cố'}</button>
             </div>

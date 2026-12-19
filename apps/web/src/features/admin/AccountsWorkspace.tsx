@@ -1,26 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
+import { Alert, Dropdown, Button, Empty, Form, Input, Modal, Pagination, Select, Space, Tooltip,  } from '../../components/ui';
 import {
-  Alert,
-  Button,
-  Empty,
-  Form,
-  Input,
-  Modal,
-  Pagination,
-  Select,
-  Space,
-  Tooltip,
-} from 'antd';
-import {
-  EditOutlined,
-  KeyOutlined,
-  LockOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-  UnlockOutlined,
-} from '@ant-design/icons';
+  EditIcon,
+  KeyIcon,
+  LockIcon,
+  PlusIcon,
+  ReloadIcon,
+  SearchIcon,
+  UnlockIcon,
+} from '../../components/ui/icons';
 import { useFeedback } from '../../components/useFeedback';
 import { errorMessage } from '../tracking/tracking.api';
 import {
@@ -246,7 +235,7 @@ export default function AccountsWorkspace({
   return (
     <div className="adm-card">
       {/* Top Filter Bar (Styled exactly like .mgr-filter) */}
-      <div className="adm-filter">
+      <div className="adm-filter hr-toolbar">
         <button
           className={tabFilter === 'ALL' && roleSelect === 'ALL' ? 'active' : ''}
           onClick={() => {
@@ -293,7 +282,7 @@ export default function AccountsWorkspace({
 
         <Button
           className="adm-gold"
-          icon={<PlusOutlined />}
+          icon={<PlusIcon />}
           onClick={() => open({ type: 'create' })}
         >
           + Thêm tài khoản nhân sự
@@ -303,7 +292,7 @@ export default function AccountsWorkspace({
       {/* Second filter row: Search, fine role select, status select */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 18, flexWrap: 'wrap', alignItems: 'center' }}>
         <Input
-          prefix={<SearchOutlined style={{ color: 'var(--muted)' }} />}
+          prefix={<SearchIcon style={{ color: 'var(--muted)' }} />}
           placeholder="Tìm theo email, họ tên, điện thoại..."
           value={search}
           allowClear
@@ -351,7 +340,7 @@ export default function AccountsWorkspace({
         />
 
         <Button
-          icon={<ReloadOutlined />}
+          icon={<ReloadIcon />}
           style={{ height: 40 }}
           onClick={() => void load()}
           disabled={loading}
@@ -444,51 +433,22 @@ export default function AccountsWorkspace({
                     </span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <Space size={6}>
+                    <Space className="hr-action-group hr-action-group--compact" size={12}>
                       <Button
                         size="small"
-                        icon={<EditOutlined />}
+                        icon={<EditIcon />}
                         onClick={() => open({ type: 'edit', account: a })}
                         aria-label={`Sửa ${a.email}`}
                       >
                         Sửa
                       </Button>
 
-                      <Tooltip title="Đặt lại mật khẩu">
-                        <Button
-                          size="small"
-                          icon={<KeyOutlined />}
-                          onClick={() => open({ type: 'password', account: a })}
-                          aria-label={`Đặt lại mật khẩu ${a.email}`}
-                        >
-                          Mật khẩu
-                        </Button>
-                      </Tooltip>
-
-                      {a.status === 'LOCKED' ? (
-                        <Button
-                          size="small"
-                          icon={<UnlockOutlined />}
-                          style={{ color: '#3e9262', borderColor: '#b7eb8f' }}
-                          onClick={() => open({ type: 'unlock', account: a })}
-                          aria-label={`Mở khóa ${a.email}`}
-                        >
-                          Mở khóa
-                        </Button>
-                      ) : (
-                        <Tooltip title={lockHint}>
-                          <Button
-                            size="small"
-                            danger
-                            icon={<LockOutlined />}
-                            disabled={!!lockHint}
-                            onClick={() => open({ type: 'lock', account: a })}
-                            aria-label={`Khóa ${a.email}`}
-                          >
-                            Khóa
-                          </Button>
-                        </Tooltip>
-                      )}
+                      <Dropdown trigger={['click']} menu={{items:[
+                        {key:'password',label:'Đặt lại mật khẩu',icon:<KeyIcon/>,onClick:()=>open({type:'password',account:a})},
+                        a.status==='LOCKED'
+                          ? {key:'unlock',label:'Mở khóa',icon:<UnlockIcon/>,onClick:()=>open({type:'unlock',account:a})}
+                          : {key:'lock',label:lockHint||'Khóa tài khoản',danger:true,disabled:!!lockHint,icon:<LockIcon/>,onClick:()=>open({type:'lock',account:a})},
+                      ]}}><Button size="small" aria-label={`Thao tác khác cho ${a.email}`}>Thao tác khác</Button></Dropdown>
                     </Space>
                   </td>
                 </tr>

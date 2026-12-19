@@ -22,7 +22,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  Object.assign(v,{status:'PUBLISHED',publishedAt:now,effectiveFrom:now,revision:v.revision+1});active=id;return route.fulfill({json:{id,revision:v.revision}});
  });
  await page.goto('http://127.0.0.1:5188/dashboard?view=pricing');await page.getByRole('heading',{name:'Phiên bản #1',exact:true}).waitFor();await page.getByRole('heading',{name:'Đơn giá km vượt theo khoảng',exact:true}).waitFor();assert.equal(await page.getByRole('row').filter({hasText:'Trên 150 đến 300 km'}).getByRole('cell',{name:'38.220',exact:true}).count(),1);
- await page.locator('.mgr-sidebar').getByRole('button',{name:/Quản lý bảng giá/}).click();assert.equal(await page.locator('.mgr-sidebar').getByRole('button',{name:/Quản lý bảng giá/}).getAttribute('class'),'active');
+ await page.locator('.staff-sidebar').getByRole('button',{name:/Quản lý bảng giá/}).click();assert.equal(await page.locator('.staff-sidebar').getByRole('button',{name:/Quản lý bảng giá/}).getAttribute('aria-current'),'page');
  assert.equal(await page.getByLabel('Tài xế + hộ tống',{exact:true}).isDisabled(),true);
  const landing=await page.context().newPage();landing.on('pageerror',e=>errors.push(e.message));
  await landing.goto('http://127.0.0.1:5188/');await landing.waitForFunction(()=>document.querySelector('#pricing-version-note')?.textContent.includes('#1'));
@@ -38,7 +38,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  await landing.waitForFunction(()=>document.querySelector('#pricing-version-note')?.textContent.includes('#2'));
  assert.notEqual(await landing.locator('[data-fee="crewPerDay"]').textContent(),originalCrew);
  assert.equal(active,'2');assert.equal(versions[0].config.fees.crewPerDay,1890000);assert.equal(versions[1].config.fees.crewPerDay,2200000);
- const heights=await page.locator('.pricing-workspace input,.pricing-workspace select,.pricing-workspace textarea,.pricing-workspace .ant-btn').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));assert.ok(heights.every(height=>height===44),'Pricing controls must share the same 44px height');
+ const heights=await page.locator('.pricing-workspace input,.pricing-workspace select,.pricing-workspace textarea,.pricing-workspace .hr-btn').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));assert.ok(heights.every(height=>height===44),'Pricing controls must share the same 44px height');
  await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:'test-results/manager-pricing-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.screenshot({path:'test-results/manager-pricing-mobile.png',fullPage:true});

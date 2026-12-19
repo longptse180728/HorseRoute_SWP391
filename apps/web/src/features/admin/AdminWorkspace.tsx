@@ -1,21 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  BarChartOutlined,
-  BellOutlined,
-  CheckOutlined,
-  DashboardOutlined,
-  LogoutOutlined,
-  NotificationOutlined,
-  SafetyCertificateOutlined,
-  TeamOutlined,
-} from '@ant-design/icons';
-import { Badge, Button, Empty, Popover, Segmented, Spin, Tooltip } from 'antd';
-import AccountProfile from '../../components/AccountProfile';
-import BrandLogo from '../../components/BrandLogo';
+  BarChartIcon,
+  BellIcon,
+  CheckIcon,
+  DashboardIcon,
+  NotificationIcon,
+  SafetyCertificateIcon,
+  TeamIcon,
+} from '../../components/ui/icons';
+import { Button, Empty, Popover, Segmented, Spin, Tooltip } from '../../components/ui';
+import StaffSidebar from '../../components/layout/StaffSidebar';
 import { useFeedback } from '../../components/useFeedback';
 import { api } from '../../lib/axios';
-import type { DashboardProps } from '../auth/pages/components/DashboardLayout';
+import type { WorkspaceProps } from '../auth/pages/workspace.types';
 import type { Notice } from '../notifications/NotificationsPanel';
 import { timeAgo } from '../notifications/time-ago';
 import { accountsApi, type AdminOverviewStats } from './accounts.api';
@@ -29,13 +27,13 @@ import { onNoticeChange } from '../notifications/notice-meta';
 type AdminView = 'overview' | 'accounts' | 'revenue' | 'profile';
 
 const nav = [
-  { id: 'overview' as AdminView, label: 'Tổng quan', icon: <DashboardOutlined /> },
-  { id: 'accounts' as AdminView, label: 'Quản lý tài khoản', icon: <TeamOutlined /> },
-  { id: 'revenue' as AdminView, label: 'Doanh thu', icon: <BarChartOutlined /> },
-  { id: 'profile' as AdminView, label: 'Hồ sơ & Bảo mật', icon: <SafetyCertificateOutlined /> },
+  { id: 'overview' as AdminView, label: 'Tổng quan', icon: <DashboardIcon /> },
+  { id: 'accounts' as AdminView, label: 'Quản lý tài khoản', icon: <TeamIcon /> },
+  { id: 'revenue' as AdminView, label: 'Doanh thu', icon: <BarChartIcon /> },
+  { id: 'profile' as AdminView, label: 'Hồ sơ & Bảo mật', icon: <SafetyCertificateIcon /> },
 ];
 
-export default function AdminWorkspace({ account, logout }: DashboardProps) {
+export default function AdminWorkspace({ account, logout }: WorkspaceProps) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { message, modal } = useFeedback();
@@ -248,7 +246,7 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
                     type="text"
                     size="small"
                     shape="circle"
-                    icon={<CheckOutlined style={{ fontSize: 11 }} />}
+                    icon={<CheckIcon style={{ fontSize: 11 }} />}
                     loading={markingId === n.id}
                     onClick={e => {
                       e.stopPropagation();
@@ -290,41 +288,17 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
 
   return (
     <div className="adm">
-      {/* Sidebar - Matching Manager & Specialist */}
-      <aside className="adm-sidebar">
-        <a
-          className="adm-brand"
-          href="/dashboard"
-          onClick={e => {
-            e.preventDefault();
-            go('overview');
-          }}
-        >
-          <BrandLogo />
-          <span>Vận chuyển ngựa</span>
-        </a>
-
-        <span className="adm-role">● ADMIN · Quản trị viên</span>
-
-        <small>ĐIỀU HƯỚNG</small>
-        <nav>
-          {nav.map(n => (
-            <button
-              key={n.id}
-              className={view === n.id ? 'active' : ''}
-              onClick={() => go(n.id)}
-            >
-              {n.icon}
-              <span>{n.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        <AccountProfile account={account} roleName="Quản trị viên">
-          <button aria-label="Đăng xuất" onClick={handleLogout}>
-            <LogoutOutlined />
-          </button>
-        </AccountProfile>
+      <aside className="staff-sidebar-frame">
+        <StaffSidebar
+          account={account}
+          roleLabel="Quản trị viên"
+          activeItem={view}
+          items={nav.map(item => ({ id: item.id, label: item.label, icon: item.icon }))}
+          onHome={() => go('overview')}
+          onSelect={id => go(id as AdminView)}
+          onLogout={handleLogout}
+          collapsible
+        />
       </aside>
 
       {/* Main Workspace */}
@@ -348,7 +322,7 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
             >
               <button
                 type="button"
-                aria-label="Thông báo"
+                aria-label={`Thông báo${unreadCount ? `, ${unreadCount} chưa đọc` : ''}`}
                 title="Thông báo hệ thống"
                 style={{
                   height: 42,
@@ -364,8 +338,8 @@ export default function AdminWorkspace({ account, logout }: DashboardProps) {
                   fontSize: 16,
                 }}
               >
-                <BellOutlined />
-                {unreadCount > 0 && <i />}
+                <BellIcon />
+                {unreadCount > 0 && <span className="adm-notification-count" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
               </button>
             </Popover>
 

@@ -3,7 +3,7 @@ import { INCIDENT_SEVERITY_META, INCIDENT_SUB_TYPES, type DamageTarget, type ILe
 import type { NextAction } from '../tracking.format';
 import { headingLeg, isStopped, tripPhase } from './trip-phase';
 
-// antd preset colors: every status and action has its own color so the driver reads state at a glance.
+// Semantic preset colors: every status and action has its own color so the driver reads state at a glance.
 export const ORDER_TAG: Record<string, { label: string; color: string }> = {
   READY: { label: 'Sẵn sàng khởi hành', color: 'blue' },
   IN_TRANSIT: { label: 'Đang di chuyển', color: 'gold' },
@@ -22,7 +22,7 @@ export const INCIDENT_COLOR: Record<string, string> = { VEHICLE_BREAKDOWN: 'oran
 export const INCIDENT_STATUS_COLOR: Record<string, string> = { NEW: 'red', ACKNOWLEDGED: 'gold', CLOSED: 'green' };
 export const ALERT_COLOR: Record<string, string> = { TRAFFIC: 'orange', WEATHER: 'blue', BORDER: 'gold' };
 export const LOCATION_TYPE_LABEL: Record<string, string> = {
-  BORDER: 'Cửa khẩu', QUARANTINE_STATION: 'Trạm kiểm dịch', AIRPORT: 'Sân bay', REST_STOP: 'Điểm dừng nghỉ', FUEL_STOP: 'Trạm nhiên liệu',
+  BORDER: 'Cửa khẩu', QUARANTINE_STATION: 'Trạm kiểm dịch', AIRPORT: 'Sân bay', REST_STOP: 'Điểm dừng nghỉ', FUEL_STOP: 'Trạm nhiên liệu', GARAGE: 'Gara xe',
 };
 
 /** Color of the one primary action button, by what it records. */

@@ -1,6 +1,5 @@
-import { DatePicker } from 'antd';
+import { DatePicker } from './ui';
 import dayjs from 'dayjs';
-import viVN from 'antd/es/date-picker/locale/vi_VN';
 import type { ChangeEvent, InputHTMLAttributes } from 'react';
 import 'dayjs/locale/vi';
 
@@ -14,7 +13,6 @@ export function DateInput({ type, value, min, max, onChange, required, ...props 
   const timed = type === 'datetime-local';
   return <DatePicker
     {...props}
-    locale={viVN}
     style={{ width: '100%' }}
     value={value ? dayjs(String(value)) : null}
     format={timed ? 'DD/MM/YYYY HH:mm' : 'DD/MM/YYYY'}

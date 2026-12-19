@@ -1,4 +1,4 @@
-import { Button } from 'antd';
+import { Button } from '../../../components/ui';
 import { CareActivityType, type ICareActivity } from '@my-project/shared';
 import { DropIcon, FeedIcon, RestIcon } from '../driver/icons';
 import { activityDetail, careLabel, clock, clockWithDay } from './care-ui';

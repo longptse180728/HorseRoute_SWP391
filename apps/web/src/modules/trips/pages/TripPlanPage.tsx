@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { isAxiosError } from "axios";
+import { vehicleClassNames, type VehicleClass } from "@my-project/shared";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { App } from "antd";
+
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { useTripDetailQuery } from "../hooks/use-trip-detail-query";
 import { useTripPlanOptionsQuery } from "../hooks/use-trip-plan-options-query";
@@ -247,7 +248,7 @@ export default function TripPlanPage() {
             Không tải được danh mục địa điểm/phương tiện.
           </p>
         )}
-        <div className="trip-form-actions">
+        <div className="trip-form-actions hr-action-group">
           <Link
             className="trip-link"
             onClick={(e) => {
@@ -317,7 +318,7 @@ function LegForm({
                 )?.map((x: any) => (
                   <option key={x.id} value={x.id}>
                     {x.name ||
-                      `${x.plateOrCode} · ${x.vehicleType} · ${x.capacityStalls} chỗ`}
+                      `${x.plateOrCode} · ${vehicleClassNames[x.vehicleType as VehicleClass]} · ${x.capacityStalls} chỗ`}
                   </option>
                 ))}
               </select>

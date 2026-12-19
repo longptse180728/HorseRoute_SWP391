@@ -101,11 +101,20 @@ export async function loadFile(key: string) {
    throw unavailable();
   }
  }
- try {
-  const { data, error } = await storageClient().from(target.bucket).download(target.object);
-  if (error || !data || data.size > MAX_FILE_SIZE) throw unavailable();
-  return Buffer.from(await data.arrayBuffer());
- } catch { throw unavailable(); }
+ let result: Awaited<ReturnType<ReturnType<ReturnType<typeof storageClient>['from']>['download']>>;
+ try { result = await storageClient().from(target.bucket).download(target.object); }
+ catch { throw unavailable(); }
+ const { data, error } = result;
+ // Kho trả "Bucket/Object not found": file đã mất (kho cũ bị xóa, sai bucket), không phải kho tạm hỏng, nên báo 404 để người dùng tải lại.
+ if (error && isMissing(error)) throw new NotFoundException('File không còn trong kho tài liệu. Vui lòng tải lên lại.');
+ if (error || !data || data.size > MAX_FILE_SIZE) throw unavailable();
+ try { return Buffer.from(await data.arrayBuffer()); } catch { throw unavailable(); }
+}
+
+function isMissing(error: unknown) {
+ const e = error as { status?: number; statusCode?: number | string; message?: string };
+ const status = Number(e.status ?? e.statusCode);
+ return (status === 400 || status === 404) && /not found/i.test(e.message ?? '');
 }
 
 

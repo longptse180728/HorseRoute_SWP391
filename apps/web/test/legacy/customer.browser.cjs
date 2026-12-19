@@ -41,9 +41,9 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  await page.locator('nav').getByRole('button',{name:'Đặt chuyến',exact:true}).click();await page.getByRole('heading',{name:'Đặt chuyến vận chuyển'}).waitFor();
  await page.getByRole('button',{name:'Quốc tế',exact:true}).click();
  await page.getByRole('combobox',{name:'Nước đến *',exact:true}).click();
- await page.locator('.ant-select-dropdown:visible .ant-select-item-option').first().waitFor();
- assert.equal(await page.locator('.ant-select-dropdown:visible .ant-select-item-option').count(),2);
- await page.locator('.ant-select-dropdown:visible').getByText('Campuchia',{exact:true}).click();
+ await page.locator('.hr-select-dropdown:visible .hr-select-item-option').first().waitFor();
+ assert.equal(await page.locator('.hr-select-dropdown:visible .hr-select-item-option').count(),2);
+ await page.locator('.hr-select-dropdown:visible').getByText('Campuchia',{exact:true}).click();
  assert.equal(await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).isDisabled(),true);
  await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).nth(1).selectOption('Phnom Penh');
  await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).selectOption('Chamka Mon · ចំការមន');
@@ -52,7 +52,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  assert.equal(await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).first().isDisabled(),true);
  assert.ok(await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).first().locator('option').filter({hasText:'Phnom Penh'}).count());
  await page.getByRole('button',{name:'Đảo chiều hành trình',exact:true}).click();
- await page.getByRole('combobox',{name:'Nước đến *',exact:true}).click();await page.locator('.ant-select-dropdown:visible').getByText('Trung Quốc',{exact:true}).click();
+ await page.getByRole('combobox',{name:'Nước đến *',exact:true}).click();await page.locator('.hr-select-dropdown:visible').getByText('Trung Quốc',{exact:true}).click();
  assert.equal(await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).nth(1).inputValue(),'');
  assert.equal(await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).nth(1).locator('option').filter({hasText:'Phnom Penh'}).count(),0);
  assert.ok(await page.locator('.bc-country-route svg.bc-flag').count()>=2);
@@ -66,7 +66,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  assert.equal(await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).first().inputValue(),'');
  assert.equal(await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).first().locator('option').filter({hasText:'Phường Ba Đình'}).count(),0);
  await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).first().selectOption('Thành phố Hà Nội');await page.getByLabel('Tỉnh / Thành phố *',{exact:true}).nth(1).selectOption('Quảng Tây · 广西壮族自治区');
- await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).first().selectOption('Phường Tây Hồ');await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).selectOption('Nam Ninh · 南宁市 / 青秀区');
+ await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).first().selectOption('Phường Tây Hồ');await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).selectOption('Nam Ninh · 南宁市 / Thanh Tú · 青秀区');
  await page.getByLabel('CCCD / MST / Hộ chiếu *',{exact:true}).first().fill('012345678901');await page.getByLabel('CCCD / MST / Hộ chiếu *',{exact:true}).nth(1).fill('P1234567');
  await page.screenshot({path:'test-results/booking-contacts.png',fullPage:true});
  await page.getByRole('button',{name:'Tiếp tục: Chọn ngựa →',exact:true}).click();await page.getByRole('checkbox',{name:'Thunder Bolt',exact:true}).check();
@@ -98,12 +98,12 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  await page.locator('nav').getByRole('button',{name:'Đặt chuyến',exact:true}).click();
  assert.equal(await page.getByLabel('Họ tên người nhận / Tên trại đích *',{exact:true}).inputValue(),'Người Nhận');
  assert.equal(await page.getByLabel('Ngày khởi hành *',{exact:true}).inputValue(),'2027-12-20');
- assert.ok(await page.locator('.bc-country-route').getByText('Trung Quốc',{exact:true}).count());assert.equal(await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).inputValue(),'Nam Ninh · 南宁市 / 青秀区');
+ assert.ok(await page.locator('.bc-country-route').getByText('Trung Quốc',{exact:true}).count());assert.equal(await page.getByLabel('Xã / Phường / Khu vực *',{exact:true}).nth(1).inputValue(),'Nam Ninh · 南宁市 / Thanh Tú · 青秀区');
  await page.locator('.booking-progress').getByRole('button',{name:'2 Chọn ngựa',exact:true}).click();
  assert.equal(await page.getByRole('checkbox',{name:'Thunder Bolt',exact:true}).isChecked(),true);
  await page.getByRole('button',{name:'Tiếp tục: Dịch vụ & bảo hiểm →',exact:true}).click();
  await page.getByRole('button',{name:'Tiếp tục: Xác nhận & gửi →',exact:true}).click();await page.getByRole('heading',{name:'Xác nhận đơn hàng',level:2}).waitFor();assert.equal(await page.locator('.booking-progress [aria-current=step]').innerText(),'4\nXác nhận & gửi');await page.screenshot({path:'test-results/customer-confirm.png',fullPage:true});
- await page.getByLabel('Tôi đã đọc và đồng ý').check();await page.getByRole('button',{name:'Gửi đơn chờ duyệt',exact:true}).click();await page.locator('.customer-orders-list').waitFor();assert.equal(submitted,true);assert.equal(saved.booking.distanceKm,230);assert.equal(saved.booking.feed,'SPORT');assert.equal(saved.booking.water,'EVERY_HOUR');assert.equal(saved.booking.waterRounds,2);assert.equal(saved.booking.extraStall,true);assert.equal(saved.booking.recipient.name,'Người Nhận');assert.equal(saved.horses[0].profileId,'1');assert.equal(saved.destinationCountry,'CN');assert.equal(saved.booking.recipient.ward,'Nam Ninh · 南宁市 / 青秀区');assert.equal(saved.booking.recipient.identityNumber,'P1234567');assert.equal(saved.destinationAddress,'Trại ngựa Nam Ninh, Nam Ninh · 南宁市 / 青秀区, Quảng Tây · 广西壮族自治区');
+ await page.getByLabel('Tôi đã đọc và đồng ý').check();await page.getByRole('button',{name:'Gửi đơn chờ duyệt',exact:true}).click();await page.locator('.customer-orders-list').waitFor();assert.equal(submitted,true);assert.equal(saved.booking.distanceKm,230);assert.equal(saved.booking.feed,'SPORT');assert.equal(saved.booking.water,'EVERY_HOUR');assert.equal(saved.booking.waterRounds,2);assert.equal(saved.booking.extraStall,true);assert.equal(saved.booking.recipient.name,'Người Nhận');assert.equal(saved.horses[0].profileId,'1');assert.equal(saved.destinationCountry,'CN');assert.equal(saved.booking.recipient.ward,'Nam Ninh · 南宁市 / Thanh Tú · 青秀区');assert.equal(saved.booking.recipient.identityNumber,'P1234567');assert.equal(saved.destinationAddress,'Trại ngựa Nam Ninh, Nam Ninh · 南宁市 / Thanh Tú · 青秀区, Quảng Tây · 广西壮族自治区');
 
  await page.locator('nav').getByRole('button',{name:'Đặt chuyến',exact:true}).click();
  assert.equal(await page.getByLabel('Họ tên người nhận / Tên trại đích *',{exact:true}).inputValue(),'');
@@ -116,7 +116,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  await page.getByRole('heading',{name:'Đặt chuyến vận chuyển'}).waitFor();assert.equal(unloadDialogs,0);assert.equal(await page.getByLabel('Họ tên người nhận / Tên trại đích *',{exact:true}).inputValue(),'');
 
  await page.getByLabel('Họ tên người nhận / Tên trại đích *',{exact:true}).fill('Bản trước đăng xuất');
- await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.locator('.ant-modal-confirm').getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.waitForURL('**/login');
+ await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.locator('.hr-modal-confirm').getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.waitForURL('**/login');
  await page.goto('http://127.0.0.1:5190/dashboard?view=booking');await page.getByRole('heading',{name:'Đặt chuyến vận chuyển'}).waitFor();assert.equal(await page.getByLabel('Họ tên người nhận / Tên trại đích *',{exact:true}).inputValue(),'');
  for(const view of ['overview','horses','orders','history','booking','documents']){await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:5190/dashboard?view='+view);await page.locator('.customer-main').waitFor();await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'mobile overflow '+view);}
  await page.screenshot({path:'test-results/customer-mobile.png',fullPage:true});assert.deepEqual(errors,[]);console.log('PASS Customer C0-C5, fonts, profile cards, document list, history/export, international booking, confirmation, submitted contacts/profile metadata, silent navigation, retained booking draft, cancel/exit reset and mobile layout');

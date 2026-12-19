@@ -1,4 +1,4 @@
-import { Alert, Button } from 'antd';
+import { Alert, Button } from '../../../components/ui';
 import type { IDriverTripDetail, IDriverTripSummary } from '@my-project/shared';
 import IncidentReportPage from './IncidentReportPage';
 

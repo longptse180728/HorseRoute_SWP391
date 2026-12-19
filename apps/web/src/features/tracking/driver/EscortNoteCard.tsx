@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CommentOutlined } from '@ant-design/icons';
+import { CommentIcon } from '../../../components/ui/icons';
 import type { IHorseLog } from '@my-project/shared';
 import { trackingApi } from '../tracking.api';
 
@@ -46,7 +46,7 @@ export default function EscortNoteCard({ tripId, refreshKey }: { tripId: string;
     <section className="drv-card drv-escort-note" aria-labelledby="drv-escort-note-title">
       <h3 id="drv-escort-note-title" className="drv-card-title">Ghi chú từ hộ tống</h3>
       <p>
-        <CommentOutlined aria-hidden="true" />
+        <CommentIcon aria-hidden="true" />
         <span><time dateTime={note.loggedAt}>{time.format(new Date(note.loggedAt))}</time> · {escortNoteText(note)}</span>
       </p>
     </section>

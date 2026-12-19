@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Tooltip } from 'antd';
-import { ClockCircleOutlined, DashboardOutlined, EnvironmentOutlined } from '@ant-design/icons';
+import { ClockCircleIcon, DashboardIcon, EnvironmentIcon } from '../../../components/ui/icons';
 import type { ILegTracking, ITripMap } from '@my-project/shared';
 import { formatDayTime, formatDuration, formatKm } from './driver-ui';
 import { elapsedSub, isStopped, nextStopView, tripPhase, type RestInfo } from './trip-phase';
@@ -32,7 +31,7 @@ function Stat({ label, icon, value, sub, tone, clamp, valueTone }: {
         <span className="drv-icon-box" aria-hidden="true">{icon}</span>
       </div>
       {clamp
-        ? <Tooltip title={value}><strong className="is-clamped" title={value}>{value}</strong></Tooltip>
+        ? <strong className="is-clamped" title={value}>{value}</strong>
         : <strong className={valueTone ? 'is-' + valueTone : undefined}>{value}</strong>}
       <small className={tone ? 'is-' + tone : undefined}>{sub}</small>
     </div>
@@ -62,12 +61,12 @@ export default function LiveStatsCards({ legs, map, ownFix = null, nextWaypoint 
   return (
     <div className="drv-stats-row" aria-label="Tình hình chuyến">
       <Stat
-        label="Chặng tiếp" icon={<EnvironmentOutlined />} value={next?.name ?? '—'} clamp
+        label="Chặng tiếp" icon={<EnvironmentIcon />} value={next?.name ?? '—'} clamp
         sub={next?.arrived ? 'đã tới điểm đích' : [kmToNext !== null && kmToNext > 0 && `còn ${formatKm(kmToNext)} km`, arrival && (sameDay(arrival, new Date(now)) ? time.format(arrival) : formatDayTime(arrival))].filter(Boolean).join(' · ') || '—'}
       />
-      <Stat label="Tốc độ" icon={<DashboardOutlined />} value={speed.value} sub={speed.sub} tone={speed.tone} valueTone={speed.over ? 'warn' : undefined} />
+      <Stat label="Tốc độ" icon={<DashboardIcon />} value={speed.value} sub={speed.sub} tone={speed.tone} valueTone={speed.over ? 'warn' : undefined} />
       <Stat
-        label="Đã chạy" icon={<ClockCircleOutlined />} value={departedAt ? formatDuration(now - departedAt) : '—'}
+        label="Đã chạy" icon={<ClockCircleIcon />} value={departedAt ? formatDuration(now - departedAt) : '—'}
         sub={elapsed.text} tone={elapsed.warn ? 'warn' : undefined}
       />
     </div>

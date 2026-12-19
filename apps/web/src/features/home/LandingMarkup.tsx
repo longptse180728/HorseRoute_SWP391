@@ -18,7 +18,7 @@ export default function LandingMarkup(){return (<div id="home"><header><div clas
 <circle className="pin" cx="260" cy="60" r="8"></circle><text className="pt" x="260" y="42" textAnchor="middle">{"Hà Nội"}</text>
 <circle className="pin" cx="495" cy="165" r="8" style={{"display": "none"}}></circle>
 <circle className="pin" cx="260" cy="270" r="8"></circle><text className="pt" x="260" y="304" textAnchor="middle">{"TP.HCM"}</text>
-<g className="tk" id="tk"><rect x="-18" y="-12" width="24" height="17" rx="3"></rect><path d="M6-7h7l5 7v5H6z"></path><circle cx="-10" cy="8" r="4"></circle><circle cx="12" cy="8" r="4"></circle></g></svg>
+<g className="route-truck" id="tk"><rect x="-18" y="-12" width="24" height="17" rx="3"></rect><path d="M6-7h7l5 7v5H6z"></path><circle cx="-10" cy="8" r="4"></circle><circle cx="12" cy="8" r="4"></circle></g></svg>
 <div className="chip c1"><span className="dot"></span><div><b>{"Đang di chuyển"}</b><small>{"Tài xế vừa check-in"}</small></div></div>
 <div className="chip c2"><div><b>{"Hồ sơ đã duyệt"}</b><small>{"Kiểm dịch viên xác nhận"}</small></div></div></div>
 </div></section>
@@ -27,8 +27,8 @@ export default function LandingMarkup(){return (<div id="home"><header><div clas
 <button className="ho" aria-pressed="true" data-p="0"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><span><b>{"Tra cứu đơn hàng"}</b><small>{"Xem xe đang ở đâu"}</small></span></button>
 <button className="ho" aria-pressed="false" data-p="1"><svg viewBox="0 0 24 24"><path d="M4 7h16v11H4zM4 11h16M8 15h3"></path></svg><span><b>{"Bảng giá cước"}</b><small>{"Ước tính chi phí chuyến"}</small></span></button>
 <div className="hot">{"Báo giá chính thức đã gồm nhiên liệu, cầu đường, không phụ thu ngoài phiếu."}</div></aside>
-<div className="main" data-m="0"><h3>{"Tra cứu đơn hàng"}</h3><p>{"Nhập mã đơn và 4 số cuối số điện thoại người đặt."}</p>
-<form id="lf"><div className="fr2"><label className="fl2">{"Mã đơn"}<input placeholder="Ví dụ: BK-1024" required /></label><label className="fl2">{"4 số cuối SĐT"}<input inputMode="numeric" maxLength={4} placeholder="Ví dụ: 4567" required /></label></div><button className="btn pbtn" type="submit">{"Tìm kiếm"}</button></form>
+<div className="main" data-m="0"><h3>{"Tra cứu đơn hàng"}</h3><p>{"Nhập mã vận đơn và 4 số cuối số điện thoại người nhận."}</p>
+<form id="lf" noValidate autoComplete="off"><div className="fr2"><label className="fl2">{"Mã vận đơn"}<input type="text" name="landing-tracking-code" autoComplete="off" spellCheck={false} placeholder="Ví dụ: VCN-20261209-0001" required /></label><label className="fl2">{"4 số cuối SĐT người nhận"}<input type="text" inputMode="numeric" name="landing-tracking-suffix" autoComplete="off" placeholder="Ví dụ: 0012" required /></label></div><button className="btn pbtn" type="submit">{"Tra cứu vận đơn"}</button></form>
 <ol className="trace" id="trace"><li>{"Đã nhận đơn"}</li><li>{"Thẩm định"}</li><li>{"Làm giấy tờ"}</li><li>{"Đang vận chuyển"}</li><li>{"Bàn giao"}</li></ol><p className="note" id="res" role="status">{"Kết quả sẽ hiện ở đây sau khi tra cứu."}</p></div>
 <div className="main" data-m="1" hidden><h3>{"Bảng giá và dự toán chuyến đi"}</h3><p>{"Chọn thông tin chuyến, tổng chi phí ước tính cập nhật ngay."}</p>
 <div className="lbl3" style={{"marginTop": "0"}}>{"Quãng đường"}</div><div className="dist" id="dist"></div>
@@ -38,17 +38,17 @@ export default function LandingMarkup(){return (<div id="home"><header><div clas
 <label className="og">{"Bảo hiểm động vật sống"}<select id="ins"></select></label>
 <label className="og">{"Thức ăn"}<select id="food"><option value="STANDARD">{"Gói tiêu chuẩn (đã gồm)"}</option><option value="PREMIUM">{"Gói nâng cao"}</option><option value="SPORT">{"Gói thể thao"}</option></select></label></div>
 <div className="opts" style={{"marginTop": "12px"}}><label className="chk2"><input type="checkbox" id="ext" />{"Khoang đơn mở rộng"}</label><label className="chk2"><input type="checkbox" id="intl" />{"Chuyến quốc tế (kiểm dịch, hải quan)"}</label></div>
-<div className="opts" style={{marginTop:12}}><label className="og">Số ngày dự kiến<input id="pricing-days" type="number" min={1} max={60} defaultValue={1}/></label><label className="og">Cữ nước<select id="pricing-water"><option value="EVERY_2_HOURS">Mỗi 2 giờ</option><option value="EVERY_HOUR">Mỗi giờ</option></select></label><label className="og">Số cữ nước dự kiến<input id="pricing-water-rounds" type="number" min={0} max={1000} defaultValue={4}/></label></div><p className="note" id="pricing-version-note" role="status">Đang tải bảng giá…</p>
+<div className="opts" style={{marginTop:12}}><label className="og" data-legacy-crew>Số ngày dự kiến<input id="pricing-days" type="number" min={1} max={60} defaultValue={1}/></label><label className="og">Cữ nước<select id="pricing-water"><option value="EVERY_2_HOURS">Mỗi 2 giờ</option><option value="EVERY_HOUR">Mỗi giờ</option></select></label><label className="og">Số cữ nước dự kiến<input id="pricing-water-rounds" type="number" min={0} max={1000} defaultValue={4}/></label></div><p className="note" id="pricing-version-note" role="status">Đang tải bảng giá…</p>
 <div className="bill"><div id="bl"></div><div className="tot"><div><small>{"Tổng ước tính"}</small><b id="tt">{"–"}</b></div><a className="btn" href="#/login">{"Đặt chuyến này"}</a></div></div>
 <h3 className="sub">{"Cước vận chuyển mỗi xe"}</h3>
 <div className="tw"><table className="hm"><thead><tr><th><div>{"Quãng đường"}</div></th><th><div>{"Light"}<small>{"2 ngăn"}</small></div></th><th><div>{"Medium"}<small>{"4 đến 6 ngăn"}</small></div></th><th><div>{"Heavy"}<small>{"9 ngăn"}</small></div></th></tr></thead><tbody id="tb"></tbody></table></div>
 <h3 className="sub">{"Các khoản cố định khác"}</h3>
 <div className="grps">
-<div className="gp"><h4>{"Nhân sự, nhiên liệu"}</h4><div className="rw"><span>{"Tài xế + hộ tống, mỗi xe"}</span><i></i><b data-fee="crewPerDay" data-unit="/ngày">{"—"}</b></div><div className="rw"><span>{"Nhiên liệu, cầu đường, mỗi xe"}</span><i></i><b data-fee="fuelPer100Km" data-unit="/100 km">{"—"}</b></div></div>
+<div className="gp" data-legacy-staff><h4>{"Nhân sự"}</h4><div className="rw" data-legacy-crew><span>{"Tài xế + hộ tống, mỗi xe"}</span><i></i><b data-fee="crewPerDay" data-unit="/ngày">{"—"}</b></div><div className="rw" data-legacy-fuel><span>{"Nhiên liệu, cầu đường, mỗi xe"}</span><i></i><b data-fee="fuelPer100Km" data-unit="/100 km">{"—"}</b></div></div>
 <div className="gp"><h4>{"Chăm sóc ngựa"}</h4><div className="rw"><span>{"Khoang đơn mở rộng"}</span><i></i><b data-fee="extraStallPerHorse" data-unit="/ngựa/chuyến">{"—"}</b></div><div className="rw"><span>{"Thức ăn nâng cao"}</span><i></i><b data-fee="premiumFeedPerHorse" data-unit="/ngựa/chuyến">{"—"}</b></div><div className="rw"><span>{"Thức ăn thể thao"}</span><i></i><b data-fee="sportFeedPerHorse" data-unit="/ngựa/chuyến">{"—"}</b></div><div className="rw"><span>{"Cữ nước mỗi 2 giờ"}</span><i></i><b data-fee="water2hPerHorse" data-unit="/ngựa/cữ">{"—"}</b></div><div className="rw"><span>{"Cữ nước mỗi giờ"}</span><i></i><b data-fee="water1hPerHorse" data-unit="/ngựa/cữ">{"—"}</b></div></div>
 <div className="gp"><h4>{"Giấy tờ"}</h4><div className="rw"><span>{"Kiểm dịch nội địa"}</span><i></i><b>{"Đã gồm trong cước"}</b></div><div className="rw"><span>{"Kiểm dịch, hải quan quốc tế"}</span><i></i><b data-fee="internationalPerTrip" data-unit="/chuyến">{"—"}</b></div></div>
 <div className="gp"><h4>{"Bảo hiểm động vật sống"}</h4><div id="insl"></div></div></div>
-<p className="note">{"Dự toán đã cộng cước cơ bản, nhân sự theo số ngày, nhiên liệu theo km, cữ nước và dịch vụ đã chọn. Số ngày và cữ nước là dự kiến; báo giá chính thức do quản lý xác nhận. Không tính giá trị này là khoản đã thanh toán."}</p></div>
+<p className="note">{"Dự toán đã cộng cước xe (gồm nhiên liệu, tài xế và hộ tống), cữ nước và dịch vụ đã chọn. Phí cầu đường tính theo lộ trình được duyệt. Số cữ nước là dự kiến; báo giá chính thức do quản lý xác nhận. Không tính giá trị này là khoản đã thanh toán."}</p></div>
 </div></div></section>
 <section style={{"paddingBottom": "40px"}}><div className="wrap g3">
 <div className="card rv"><div className="ic"><svg><use href="#i-truck"></use></svg></div><h3>{"Xe chuyên dụng"}</h3><p>{"Xe nguyên chuyến với khoang phù hợp số ngựa của bạn, không ghép đơn khác."}</p></div>
@@ -63,7 +63,7 @@ export default function LandingMarkup(){return (<div id="home"><header><div clas
 <text className="jl" x="50" y="104" textAnchor="middle" id="l0"></text><text className="js" x="50" y="120" textAnchor="middle">{"Đón ngựa"}</text>
 <text className="jl" x="450" y="176" textAnchor="middle" id="l1"></text><text className="js" x="450" y="192" textAnchor="middle">{"Chăm sóc trên đường"}</text>
 <text className="jl" x="850" y="94" textAnchor="middle" id="l2"></text><text className="js" x="850" y="110" textAnchor="middle">{"Bàn giao ngựa"}</text>
-<g className="tk" id="tk2"><rect x="-18" y="-12" width="24" height="17" rx="3"></rect><path d="M6-7h7l5 7v5H6z"></path><circle cx="-10" cy="8" r="4"></circle><circle cx="12" cy="8" r="4"></circle></g></svg>
+<g className="route-truck" id="tk2"><rect x="-18" y="-12" width="24" height="17" rx="3"></rect><path d="M6-7h7l5 7v5H6z"></path><circle cx="-10" cy="8" r="4"></circle><circle cx="12" cy="8" r="4"></circle></g></svg>
 <div className="mi"><span>{"Điểm phục vụ"}<b>{"10+ điểm nhận, giao"}</b></span><span>{"Tuyến quốc tế"}<b>{"10+ cửa khẩu"}</b></span></div></div>
 </div></section>
 <section className="alt" id="dich-vu"><div className="wrap"><div className="head rv"><span className="lab">{"Dịch vụ"}</span><h2 className="h2">{"Mọi thứ ngựa của bạn cần trên đường"}</h2></div>
@@ -78,7 +78,7 @@ export default function LandingMarkup(){return (<div id="home"><header><div clas
 <div className="band"><div className="wrap sts">
 <div className="rv"><b data-n="3">{"0"}</b><span>{"quốc gia"}</span></div><div className="rv"><b data-n="9">{"0"}</b><span>{"ngăn tối đa mỗi xe"}</span></div>
 <div className="rv"><b data-n="10" data-s="+">{"0"}</b><span>{"cửa khẩu"}</span></div><div className="rv"><b data-n="30" data-s="%">{"0"}</b><span>{"đặt cọc nhận vận đơn"}</span></div></div></div>
-<section id="dat-chuyen"><div className="wrap"><div className="cb2 rv"><h2>{"Đặt chuyến vận chuyển ngựa đua"}</h2><p>{"Đặt trước tối thiểu 20 ngày. Báo giá cố định, đặt cọc 30% để nhận vận đơn."}</p><a className="btn" href="#/login">{"Đặt chuyến ngay"}</a></div></div></section>
+<section id="dat-chuyen"><div className="wrap"><div className="cb2 rv"><h2>{"Đặt chuyến vận chuyển ngựa đua"}</h2><p>{"Ngày đi được xác nhận khi duyệt đơn. Báo giá cố định, đặt cọc 30% để nhận vận đơn."}</p><a className="btn" href="#/login">{"Đặt chuyến ngay"}</a></div></div></section>
 </main>
 <footer><div className="wrap"><div className="fg"><div><a className="logo" href="#/" style={{"color": "#fff"}}><BrandLogo />{"HorseRoute"}</a><p style={{"maxWidth": "40ch"}}>{"Vận chuyển ngựa đua đường bộ trong Việt Nam và giữa Việt Nam với Trung Quốc, Campuchia."}</p></div>
 <div><h4>{"Tra cứu"}</h4><a href="#tra-cuu">{"Tra cứu đơn hàng"}</a><a href="#tra-cuu">{"Bảng giá"}</a><a href="#mang-luoi">{"Mạng lưới"}</a></div>

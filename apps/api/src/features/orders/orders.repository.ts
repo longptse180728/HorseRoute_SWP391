@@ -1,6 +1,14 @@
 // SQL stays here; callers pass the transaction manager when holding row locks.
 type QueryExecutor = { query(sql: string, parameters?: any[]): Promise<any> };
 export class OrdersRepository {
+  /** Xóa giấy thông quan của đơn nháp cùng bản ghi file; trả về khóa lưu trữ để dọn file sau khi commit. */
+  async deleteClearance(db:QueryExecutor,orderId:string):Promise<string[]>{
+    const files:{id:string;storage_path:string}[]=await db.query('SELECT a.id,a.storage_path FROM order_clearance_versions v JOIN order_clearance_documents d ON d.id=v.clearance_document_id JOIN attachments a ON a.id=v.attachment_id WHERE d.order_id=? FOR UPDATE',[orderId]);
+    await db.query('DELETE v FROM order_clearance_versions v JOIN order_clearance_documents d ON d.id=v.clearance_document_id WHERE d.order_id=?',[orderId]);
+    await db.query('DELETE FROM order_clearance_documents WHERE order_id=?',[orderId]);
+    if(files.length)await db.query('DELETE FROM attachments WHERE id IN (?)',[files.map(f=>f.id)]);
+    return files.map(f=>f.storage_path);
+  }
   deleteDraft(db:QueryExecutor,parameters:any[]){
     return db.query("DELETE FROM orders WHERE id=? AND customer_id=? AND status='DRAFT'",parameters);
   }
@@ -25,8 +33,14 @@ export class OrdersRepository {
   findHistory(db: QueryExecutor, parameters: any[] = []) {
     return db.query("SELECT a.id,a.occurred_at,a.action,a.reason,u.full_name AS actor_name FROM audit_logs a JOIN users u ON u.id=a.actor_id WHERE a.entity_type='ORDER' AND a.entity_id=? ORDER BY a.occurred_at DESC,a.id DESC LIMIT 100", parameters);
   }
+  findLatestSubmitAudit(db: QueryExecutor, parameters: any[] = []) {
+    return db.query("SELECT id,new_value FROM audit_logs WHERE entity_type='ORDER' AND entity_id=? AND action='SUBMIT' ORDER BY id DESC LIMIT 1", parameters);
+  }
   findCoordinators(db: QueryExecutor, parameters: any[] = []) {
     return db.query("SELECT id,full_name FROM users WHERE role='COORDINATOR' AND account_status='ACTIVE' ORDER BY full_name", parameters);
+  }
+  findSpecialists(db: QueryExecutor, parameters: any[] = []) {
+    return db.query("SELECT id,full_name FROM users WHERE role='SPECIALIST' AND account_status='ACTIVE' ORDER BY full_name", parameters);
   }
 
   insertAudit(db: QueryExecutor, parameters: any[] = []) {
@@ -76,6 +90,9 @@ export class OrdersRepository {
   }
   lockCoordinator(db: QueryExecutor, parameters: any[] = []) {
     return db.query("SELECT id FROM users WHERE id=? AND role='COORDINATOR' AND account_status='ACTIVE' FOR UPDATE", parameters);
+  }
+  lockSpecialist(db: QueryExecutor, parameters: any[] = []) {
+    return db.query("SELECT id FROM users WHERE id=? AND role='SPECIALIST' AND account_status='ACTIVE' FOR UPDATE", parameters);
   }
 
   findActiveHorses(db: QueryExecutor, parameters: any[] = []) {

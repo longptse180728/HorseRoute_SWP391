@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ITripMap, ITripTrackPoint } from '@my-project/shared';
 import { trackingApi } from '../tracking.api';
+import { reportOperationalError } from '../../notifications/reportOperationalError';
 
 /** /map có giới hạn 60 request/phút/tài khoản: làm mới mỗi 60 giây là đủ, vị trí của chính tài xế cập nhật ngay trên máy. */
 export const MAP_REFRESH_MS = 60_000;
@@ -14,6 +15,7 @@ export function useTripMap(tripId: string, withTrack: boolean, refreshKey?: unkn
   const [map, setMap] = useState<ITripMap | null>(null);
   const [track, setTrack] = useState<ITripTrackPoint[]>([]);
   const [failed, setFailed] = useState(false);
+  const failureReported = useRef(false);
   const lastLoad = useRef(0);
   const lastPoint = useRef<string | undefined>(undefined);
 
@@ -23,8 +25,13 @@ export function useTripMap(tripId: string, withTrack: boolean, refreshKey?: unkn
       const next = await trackingApi.tripMap(tripId);
       setMap(next);
       setFailed(false);
+      failureReported.current = false;
     } catch {
       setFailed(true); // giữ dữ liệu cũ; khung bản đồ vẫn hiện tuyến lần tải trước
+      if (!failureReported.current) {
+        failureReported.current = true;
+        reportOperationalError('Không tải được dữ liệu bản đồ chuyến. Hãy thử tải lại.');
+      }
     }
     if (!withTrack) return;
     try {
@@ -42,6 +49,8 @@ export function useTripMap(tripId: string, withTrack: boolean, refreshKey?: unkn
   useEffect(() => {
     setMap(null);
     setTrack([]);
+    setFailed(false);
+    failureReported.current = false;
     lastPoint.current = undefined;
   }, [tripId]);
 

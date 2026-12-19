@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { App } from 'antd';
+
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 import { isValidTripId } from '../utils/trip-detail.utils';
 import { useTripDetailQuery } from '../hooks/use-trip-detail-query';
@@ -131,7 +131,7 @@ export default function TripDetailPage() {
       )}
 
       <TripDetailTabs activeTab={activeTab} onTabChange={setTab} />
-      {account?.role==='MANAGER'&&trip.planStatus==='PENDING_APPROVAL'&&activeTab==='plan'&&<div className="trip-review-actions"><button type="button" onClick={()=>setReviewOpen(true)}>Duyệt kế hoạch</button><button type="button" onClick={()=>setReviewOpen(true)}>Trả lại chỉnh sửa</button></div>}
+      {account?.role==='MANAGER'&&trip.planStatus==='PENDING_APPROVAL'&&activeTab==='plan'&&<div className="trip-review-actions hr-action-group"><button type="button" onClick={()=>setReviewOpen(true)}>Duyệt kế hoạch</button><button type="button" onClick={()=>setReviewOpen(true)}>Trả lại chỉnh sửa</button></div>}
       <TripReviewDialog open={reviewOpen} pending={reviewing} onClose={()=>setReviewOpen(false)} onSubmit={review} />
 
       <div className="trip-detail-grid">
