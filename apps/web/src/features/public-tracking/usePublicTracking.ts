@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { PublicTrackingController } from './public-tracking.controller';
 import { lookupPublicTracking } from './public-tracking.api';
 import type { LookupPair } from './lookup-input';
@@ -8,6 +8,8 @@ export function usePublicTracking() {
   const controller = useMemo(() => new PublicTrackingController({ request: lookupPublicTracking,
     now: Date.now, later: (work, delay) => setTimeout(work, delay), cancel: timer => clearTimeout(timer) }), []);
   const handoffRef = useRef<LookupPair | null>(null);
+  // Điền sẵn form bằng thông tin nhập ở trang chủ để khách chỉ sửa chỗ sai; chỉ giữ trong bộ nhớ trang.
+  const [prefill, setPrefill] = useState<LookupPair | null>(null);
   const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
   useEffect(() => {
     let active = true;
@@ -22,12 +24,13 @@ export function usePublicTracking() {
       queueMicrotask(() => {
         if (!active) return;
         handoffRef.current = null;
+        setPrefill(pending);
         controller.submit(pending.orderCode, pending.phoneLast4);
       });
     }
     const visibility = () => controller.setHidden(document.visibilityState === 'hidden');
-    const pagehide = () => { handoffRef.current = null; clearPublicTrackingHandoff(); controller.clear(); };
-    const pageshow = (event: PageTransitionEvent) => { if (event.persisted) { handoffRef.current = null; clearPublicTrackingHandoff(); controller.clear(); } };
+    const pagehide = () => { setPrefill(null); handoffRef.current = null; clearPublicTrackingHandoff(); controller.clear(); };
+    const pageshow = (event: PageTransitionEvent) => { if (event.persisted) { setPrefill(null); handoffRef.current = null; clearPublicTrackingHandoff(); controller.clear(); } };
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('pagehide', pagehide); window.addEventListener('pageshow', pageshow);
     return () => {
@@ -42,5 +45,5 @@ export function usePublicTracking() {
     clearPublicTrackingHandoff();
     return controller.submit(orderCode, phoneLast4);
   }, [controller]);
-  return { state, submit, refresh: controller.refresh };
+  return { state, prefill, submit, refresh: controller.refresh };
 }

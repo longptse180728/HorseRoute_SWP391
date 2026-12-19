@@ -82,7 +82,8 @@ async function main() {
   const expectStatus = async (status, method, suffix, opts) => { const r = await call(method, suffix, opts); assert.equal(r.status, status, `${method} ${suffix} as ${opts?.as} -> ${r.status} ${JSON.stringify(r.data).slice(0, 200)}`); return r.data; };
   const depart = (at, as = ids.driver) => call('POST', '/legs/10/milestones', { as, body: photoForm({ milestoneType: 'DEPARTED', occurredAt: at }) });
   const milestone = (legId, type, at) => {
-    const needsPhoto = (Number(legId) === 10 && type === 'DEPARTED') || (Number(legId) === 11 && type === 'DELIVERED');
+    // Chặng 10 tới cửa khẩu: lúc đến và lúc thông quan đều cần ảnh.
+    const needsPhoto = (Number(legId) === 10 && ['DEPARTED', 'ARRIVED_AT_STOP', 'CUSTOMS_CLEARED'].includes(type)) || (Number(legId) === 11 && type === 'DELIVERED');
     return call('POST', `/legs/${legId}/milestones`, { as: ids.driver, body: needsPhoto ? photoForm({ milestoneType: type, occurredAt: minutesAgo(at) }) : { milestoneType: type, occurredAt: minutesAgo(at) } });
   };
   const photoForm = fields => {

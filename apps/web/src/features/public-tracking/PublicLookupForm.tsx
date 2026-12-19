@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { JourneyLanguage } from '../journey/journey.types';
-import { validateLookup } from './lookup-input';
+import { validateLookup, type LookupPair } from './lookup-input';
 import { text } from './public-copy';
 
-export default function PublicLookupForm({ language = 'vi', busy = false, cooldown = false, onLookup }: {
-  language?: JourneyLanguage; busy?: boolean; cooldown?: boolean; onLookup: (orderCode: string, phoneLast4: string) => boolean;
+export default function PublicLookupForm({ language = 'vi', busy = false, cooldown = false, initial = null, onLookup }: {
+  language?: JourneyLanguage; busy?: boolean; cooldown?: boolean; initial?: LookupPair | null; onLookup: (orderCode: string, phoneLast4: string) => boolean;
 }) {
   const id = useId(), codeRef = useRef<HTMLInputElement>(null), phoneRef = useRef<HTMLInputElement>(null);
-  const [code, setCode] = useState(''), [phone, setPhone] = useState(''), [dirty, setDirty] = useState(false);
+  const [code, setCode] = useState(initial?.orderCode ?? ''), [phone, setPhone] = useState(initial?.phoneLast4 ?? ''), [dirty, setDirty] = useState(false);
   const [error, setError] = useState<'orderCode' | 'phoneLast4' | null>(null);
   const locked = useRef(false);
   const t = (vi: string, en: string) => text(language, vi, en);

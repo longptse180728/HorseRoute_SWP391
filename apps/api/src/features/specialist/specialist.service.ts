@@ -59,7 +59,9 @@ export class SpecialistService {
       (SELECT f.id FROM customer_profile_files f WHERE f.profile_id=p.id AND f.kind='PHOTO' ORDER BY f.id DESC LIMIT 1) photo_id
       FROM horses h LEFT JOIN customer_horse_profiles p ON p.owner_id=h.owner_id AND p.passport_no=h.passport_no
       WHERE h.order_id=? AND h.order_status<>'REMOVED' ORDER BY h.id`,[id]);
-    return {...detail,order:{...detail.order,booking:json(detail.order.booking_details)||null},customer,assessment:assessment||null,horses:horses.map((h:Row)=>({...h,profile:json(h.profile)||{}}))};
+    // Cùng phép kiểm với conclude() để giao diện khóa nút Duyệt đúng lúc API từ chối.
+    const clearance=await clearanceProblems(this.db,id,'valid');
+    return {...detail,clearanceProblems:clearance,order:{...detail.order,booking:json(detail.order.booking_details)||null},customer,assessment:assessment||null,horses:horses.map((h:Row)=>({...h,profile:json(h.profile)||{}}))};
   }
 
   async conclude(user:User,id:string,decision:'APPROVED'|'NEED_INFO'|'REJECTED',note:string,revision:number){
