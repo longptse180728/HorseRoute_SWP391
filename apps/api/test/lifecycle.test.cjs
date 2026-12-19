@@ -21,7 +21,7 @@ function fixture() {
   const dependencies = {
     loadEnvironment: () => ({ PORT: 0, JWT_SECRET: 'test-secret', CORS_ORIGIN: 'http://localhost' }),
     createDatabase: () => db, createRedis: () => redis,
-    createServices: () => ({ tracking, manager: { startQuoteExpiryJob() { calls.push('quotes.start'); }, async stopQuoteExpiryJob() { calls.push('quotes.stop'); } } }), createApp: () => (_req, res) => res.end(), createServer: () => server,
+    createServices: () => ({ tracking, manager: { startQuoteExpiryJob() { calls.push('quotes.start'); }, async stopQuoteExpiryJob() { calls.push('quotes.stop'); } }, payments: { startVnpayReconcileJob() {}, async stopVnpayReconcileJob() {} } }), createApp: () => (_req, res) => res.end(), createServer: () => server,
   };
   return { calls, db, redis, tracking, server, dependencies };
 }

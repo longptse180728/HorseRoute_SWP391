@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { parse, idSchema } from '../../shared/utils/validation.util';
-import { createPaymentSessionSchema, completePaymentSessionSchema } from './payments.validation';
+import { createPaymentSessionSchema, completePaymentSessionSchema, checkVnpaySchema } from './payments.validation';
 import { PaymentsService } from './payments.service';
 import { simulationEnabled, vnpayConfigured } from './vnpay';
 import { NotFoundException } from '../../shared/core/error.response';
@@ -15,6 +15,12 @@ export function paymentsRoutes(service: PaymentsService) {
   router.get('/config', (_req, res) => { res.json({ simulation: simulationEnabled(), vnpay: vnpayConfigured() }); });
 
   router.post('/vnpay', async(req,res)=>{const dto=parse(createPaymentSessionSchema,req.body);res.status(201).json(await service.createVnpay(req.account,dto,req.ip||req.socket.remoteAddress||'127.0.0.1'));});
+
+  /** Trang trả về gọi lệnh này: máy chủ tự hỏi VNPAY nên không phụ thuộc IPN. */
+  router.post('/vnpay/:code/check', async (req, res) => {
+    const dto = parse(checkVnpaySchema, req.body ?? {});
+    res.json(await service.checkVnpay(req.account, req.params.code, dto.params));
+  });
 
   router.post('/sessions', async (req, res) => {
     requireSimulation();
