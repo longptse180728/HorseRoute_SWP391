@@ -17,6 +17,11 @@ const testDb = require('./mysql-options.cjs');
 if (!process.env.TEST_DB_HOST) { console.error('Đặt TEST_DB_* trỏ tới MySQL tạm; test này không chạy trên DB dùng chung.'); process.exit(1); }
 const options = { type: 'mysql', host: testDb.host, port: testDb.port, username: testDb.user, password: testDb.password, ssl: testDb.ssl, timezone: 'Z', supportBigNumbers: true, bigNumberStrings: true, entities: [User] };
 const name = 'wdp_flow3_test_' + crypto.randomBytes(8).toString('hex'); let admin, db;
+// Check-in cửa khẩu bắt buộc có ảnh: lưu vào thư mục tạm, xóa khi xong.
+const storageDir = require('path').join(require('os').tmpdir(), name);
+process.env.DOCUMENT_STORAGE_PROVIDER = 'local'; process.env.DOCUMENT_STORAGE_DIR = storageDir;
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const photo = () => [{ buffer: PNG, originalname: 'cua-khau.png', size: PNG.length }];
 const checks = createChecks(); const { check } = checks; const done = () => checks.done();
 
 /** Bản đồ giả: OSRM trả đường thẳng qua các điểm (50 km/h), Photon reverse trả một tên huyện. */
@@ -121,8 +126,8 @@ function fakeMaps() {
       const ids = stops.map(s => s.id), at = ms => new Date(second + ms).toISOString();
       let ms = 100;
       for (const id of ids.slice(0, ids.indexOf(gate[0].id))) await service.recordWaypointCheckin(driver, leg.id, id, { occurredAt: at(ms++) });
-      await service.recordWaypointCheckin(driver, leg.id, gate[0].id, { occurredAt: at(600) });
-      await service.recordWaypointCheckin(driver, leg.id, gate[1].id, { occurredAt: at(900) });
+      await service.recordWaypointCheckin(driver, leg.id, gate[0].id, { occurredAt: at(600) }, photo());
+      await service.recordWaypointCheckin(driver, leg.id, gate[1].id, { occurredAt: at(900) }, photo());
       const rows = await tracking.getWaypointCheckins([leg.id]);
       assert.deepEqual(rows.filter(r => r.kind === 'BORDER').map(r => r.borderStage), ['ARRIVED', 'CLEARED']);
       const notes = (await q(`SELECT content FROM notifications WHERE recipient_id=1 ORDER BY id`)).map(r => r.content).join('\n');
@@ -131,6 +136,7 @@ function fakeMaps() {
     });
     done();
   } finally {
+    require('fs').rmSync(storageDir, { recursive: true, force: true });
     if (db?.isInitialized) await db.destroy();
     if (admin?.isInitialized) { await admin.query('DROP DATABASE IF EXISTS `' + name + '`'); await admin.destroy(); }
   }
