@@ -38,7 +38,31 @@ export function guardSeedRecipients(inner: Mailer, env: Record<string, string | 
   };
 }
 
+/**
+ * Gửi bằng Gmail qua Google Apps Script (HTTPS), dùng khi máy chủ chặn cổng SMTP. Được ưu tiên hơn SMTP khi có đủ
+ * MAIL_WEBHOOK_URL (địa chỉ web app kết thúc bằng /exec) và MAIL_WEBHOOK_SECRET (trùng SECRET trong script).
+ * Apps Script luôn trả HTTP 200 kể cả khi lỗi, nên chỉ coi là đã gửi khi nhận đúng { ok: true }.
+ */
+function createWebhookMailer(url: string, secret: string): Mailer {
+  if (new URL(url).protocol !== 'https:') throw new Error('MAIL_WEBHOOK_URL phải dùng https.');
+  return {
+    configured: true,
+    async send(mail) {
+      const response = await fetch(url, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20_000),
+        body: JSON.stringify({ secret, to: mail.to, subject: mail.subject, text: mail.text }),
+      });
+      const result = await response.json().catch(() => null) as { ok?: unknown; error?: unknown } | null;
+      if (!response.ok || result?.ok !== true) {
+        throw new Error(`MAIL_WEBHOOK_FAILED: ${typeof result?.error === 'string' ? result.error.slice(0, 200) : `HTTP ${response.status}`}`);
+      }
+    },
+  };
+}
+
 function createTransportMailer(env: Record<string, string | undefined>): Mailer {
+  const webhookUrl = env.MAIL_WEBHOOK_URL?.trim(), webhookSecret = env.MAIL_WEBHOOK_SECRET?.trim();
+  if (webhookUrl && webhookSecret) return createWebhookMailer(webhookUrl, webhookSecret);
   const user = env.SMTP_USER?.trim(), pass = env.SMTP_PASSWORD?.replace(/\s/g, '');
   if (!user || !pass) {
     return {
