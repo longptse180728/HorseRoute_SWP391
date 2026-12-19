@@ -11,7 +11,7 @@ import { formatTime, text } from './public-copy';
 
 export default function PublicTrackingPage() {
   const preferences = usePublicPreferences(), { language } = preferences;
-  const { state, submit, refresh } = usePublicTracking();
+  const { state, prefill, submit, refresh } = usePublicTracking();
   const messageRef = useRef<HTMLDivElement>(null);
   const t = (vi: string, en: string) => text(language, vi, en);
   useEffect(() => {
@@ -40,7 +40,7 @@ export default function PublicTrackingPage() {
       <div className="pt-heading"><span className="lab">HorseRoute</span><h1>{t('Tra cứu vận đơn', 'Track a shipment')}</h1>
         <p>{t('Nhập mã vận đơn và 4 số cuối điện thoại người nhận để xem các mốc hành trình được công bố.', 'Enter the order code and last 4 digits of the recipient phone to view shareable journey updates.')}</p></div>
       <section className="pt-card pt-lookup" aria-label={t('Tra cứu vận đơn', 'Track a shipment')}>
-        <PublicLookupForm key={state.resetEpoch} language={language} busy={state.busy} cooldown={state.retryAt !== null} onLookup={submit} />
+        <PublicLookupForm key={`${state.resetEpoch}-${prefill ? 'prefilled' : 'empty'}`} initial={prefill} language={language} busy={state.busy} cooldown={state.retryAt !== null} onLookup={submit} />
       </section>
       <div className={'pt-message ' + (state.error ? 'has-error' : '')} ref={messageRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true">
         {message}{state.retryAt !== null && <p>{t('Có thể thử lại sau', 'Try again after')} {formatTime(state.retryAt, language)}.</p>}

@@ -171,6 +171,13 @@ test('form has accessible text/numeric inputs, no maxLength suffix truncation, n
   for (const file of files) assert.doesNotMatch(fs.readFileSync(path.resolve(__dirname,'../src/features/public-tracking',file),'utf8'), /localStorage|sessionStorage|history\.state|console\.|lib\/axios|useAuth/);
 });
 
+test('form opens with the pair handed over from the landing page, and stays empty without one', () => {
+  const draw = initial => renderToStaticMarkup(React.createElement(Form, { initial, onLookup: () => true }));
+  const filled = draw({ orderCode: 'VCN-20261209-0001', phoneLast4: '0012' });
+  assert.match(filled, /name="tracking-code"[^>]*value="VCN-20261209-0001"/); assert.match(filled, /name="tracking-suffix"[^>]*value="0012"/);
+  assert.equal((draw(null).match(/value=""/g) || []).length, 2);
+});
+
 test('overview/welfare are localized public-only historical data, including missing and attention states', () => {
   const data = snapshot(); data.privateNote = 'PRIVATE';
   const overview = renderToStaticMarkup(React.createElement(Overview, { snapshot: data, orderCode: 'VCN-A', language: 'en' }));

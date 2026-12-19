@@ -119,9 +119,13 @@ const code = error => error.getResponse?.().code;
       await q(`INSERT INTO documents(horse_id,document_type_id,status) VALUES (?,?,'VALID')`, [horse, passport.id]);
       const specialistService = new SpecialistService(db);
       await assert.rejects(() => specialistService.conclude(specialist, '100', 'APPROVED', '', 1), error => code(error) === 'CLEARANCE_REQUIRED');
+      // Chi tiết hồ sơ nêu đúng các giấy đang chặn để giao diện khóa nút Duyệt.
+      const problems = (await specialistService.detail(specialist, '100')).clearanceProblems;
+      assert.equal(problems.length, 2); assert.ok(problems.every(p => p.startsWith('Chưa nộp ')), problems.join(' '));
       const clearance = new ClearanceService(db);
       const pdf = () => ({ buffer: Buffer.from('%PDF-1.4 test'), originalname: 'giay.pdf', size: 13 });
       for (const kind of ['TRADE_CONTRACT', 'PARTY_IDENTITY']) { await clearance.upload(customer, '100', kind, pdf()); await clearance.review(specialist, '100', kind, { decision: 'VALID' }); }
+      assert.deepEqual((await specialistService.detail(specialist, '100')).clearanceProblems, [], 'đủ giấy thì không còn lý do chặn');
       await specialistService.conclude(specialist, '100', 'APPROVED', '', 1);
     });
 

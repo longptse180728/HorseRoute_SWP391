@@ -54,7 +54,7 @@ const TITLES: Record<string, string> = {
   PAYMENT_SUCCESS: 'Thanh toán thành công', PAYMENT_RECEIVED: 'Đã nhận thanh toán', PAYMENT_NEEDED_FOR_DELIVERY: 'Cần thanh toán trước khi giao', ASSESSMENT_RESULT: 'Kết quả thẩm định',
   ORDER_CUSTOMS_UPDATED: 'Cập nhật thông quan', TRIP_ALERT: 'Cảnh báo điều phối', LEG_MILESTONE_UPDATED: 'Cập nhật hành trình',
   ORDER_LEG_PROGRESS: 'Cập nhật hành trình', LEG_COMPLETED: 'Hoàn thành chặng', ORDER_DELIVERED: 'Đã giao ngựa', ORDER_IN_TRANSIT: 'Đơn đang vận chuyển', ORDER_REVIEWED: 'Kết quả duyệt đơn', ORDER_REJECTED: 'Đã từ chối đơn', ORDER_CANCELLED: 'Đã hủy đơn', ORDER_CANCELLED_BY_MANAGER: 'Đã hủy đơn', DOCUMENT_REVIEWED: 'Kết quả duyệt giấy thông quan', ORDER_SUBMITTED: 'Đơn chờ duyệt', ORDER_ASSIGNED: 'Đơn được giao cho bạn',
-  TRIP_PLAN_SUBMITTED: 'Kế hoạch chờ duyệt', TRIP_PLAN_REVIEWED: 'Kết quả duyệt kế hoạch', TRIP_CREW_CHANGED: 'Đã cập nhật nhân sự chuyến', DELIVERY_CLEARED: 'Đã thông quan', QUOTE_EXPIRED: 'Báo giá đã hết hạn', ORDER_READY: 'Sẵn sàng vận chuyển', ASSESSMENT_ASSIGNED: 'Hồ sơ được giao thẩm định', CARE_ACTIVITY: 'Chăm sóc ngựa', HORSE_REPORT: 'Báo cáo sức khỏe ngựa',
+  TRIP_PLAN_SUBMITTED: 'Kế hoạch chờ duyệt', TRIP_PLAN_REVIEWED: 'Kết quả duyệt kế hoạch', TRIP_CREW_CHANGED: 'Đã cập nhật nhân sự chuyến', DELIVERY_CLEARED: 'Khách đã thanh toán đủ', QUOTE_EXPIRED: 'Báo giá đã hết hạn', ORDER_READY: 'Sẵn sàng vận chuyển', ASSESSMENT_ASSIGNED: 'Hồ sơ được giao thẩm định', CARE_ACTIVITY: 'Chăm sóc ngựa', HORSE_REPORT: 'Báo cáo sức khỏe ngựa',
 };
 export const noticeTitle = (eventType?: string | null) => (eventType && TITLES[eventType]) || 'Thông báo mới';
 
