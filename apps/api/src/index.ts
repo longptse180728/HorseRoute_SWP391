@@ -49,6 +49,7 @@ export async function startServer(overrides: Partial<typeof defaults> = {}) {
         await Promise.all([
           cleanup('position_retention_job', () => services?.tracking.stopPositionRetentionJob()),
           cleanup('quote_expiry_job', () => services?.manager.stopQuoteExpiryJob()),
+          cleanup('vnpay_reconcile_job', () => services?.payments.stopVnpayReconcileJob()),
           cleanup('notification_relay', () => relay?.stop()),
           cleanup('http', () => new Promise<void>((resolve, reject) => {
             if (!server?.listening) { resolve(); return; }
@@ -105,6 +106,7 @@ export async function startServer(overrides: Partial<typeof defaults> = {}) {
     }));
     await step('position_retention_job', () => services!.tracking.startPositionRetentionJob());
     await step('quote_expiry_job', () => services!.manager.startQuoteExpiryJob());
+    await step('vnpay_reconcile_job', () => services!.payments.startVnpayReconcileJob());
     // Mọi thông báo mới → socket `notification:new` (toast web, popup app). Lỗi không chặn API khởi động.
     await step('notification_relay', async () => {
       try { relay = new NotificationRelay(db!, socketService); await relay.start(); }

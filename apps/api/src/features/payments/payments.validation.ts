@@ -12,6 +12,9 @@ export const completePaymentSessionSchema = z.object({
   failureReason: z.string().max(500).optional(),
 });
 
+/** Tham số VNPAY gắn vào địa chỉ trả về, gửi nguyên để máy chủ kiểm chữ ký. */
+export const checkVnpaySchema = z.object({ params: z.record(z.string().max(64), z.string().max(500)).optional() });
+
 export type CreatePaymentSessionDto = z.infer<typeof createPaymentSessionSchema>;
 export type CompletePaymentSessionDto = z.infer<typeof completePaymentSessionSchema>;
 
