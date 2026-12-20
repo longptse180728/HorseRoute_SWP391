@@ -230,7 +230,8 @@ class Reader implements TrackingReader {
         AND (
           (m.milestone_type='DEPARTED' AND l.seq_no=1)
           OR (m.milestone_type='DELIVERED' AND l.seq_no=(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id))
-          OR (m.milestone_type='ARRIVED_AT_STOP' AND l.seq_no<(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id) AND dest.location_type='REST_STOP')
+          OR (m.milestone_type='ARRIVED_AT_STOP' AND l.seq_no<(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id) AND dest.location_type IN ('REST_STOP','BORDER'))
+          OR (m.milestone_type='CUSTOMS_CLEARED' AND dest.location_type='BORDER')
         )
       UNION ALL
       SELECT CAST(a.id AS CHAR) AS attachmentId, 'WAYPOINT_CHECKIN' AS sourceKind, CAST(w.id AS CHAR) AS sourceId, a.uploaded_at AS uploadedAt, a.id AS sortId
@@ -245,7 +246,7 @@ class Reader implements TrackingReader {
         AND a.waypoint_checkin_id IS NOT NULL AND a.leg_milestone_id IS NULL
         AND a.horse_log_id IS NULL AND a.incident_id IS NULL AND a.care_activity_id IS NULL
         AND t.plan_status='APPROVED' AND t.approved_at IS NOT NULL AND w.occurred_at>=t.approved_at
-        AND p.kind='REST_STOP'
+        AND p.kind IN ('REST_STOP','BORDER')
       ) checkin_photos ORDER BY uploadedAt ASC, sortId ASC`, [tripId, orderId, tripId, orderId]);
   }
   async checkinPhotoFile(attachmentId: string, orderId: string, tripId: string): Promise<StoredPhotoRow | null> {
@@ -262,7 +263,8 @@ class Reader implements TrackingReader {
         AND (
           (m.milestone_type='DEPARTED' AND l.seq_no=1)
           OR (m.milestone_type='DELIVERED' AND l.seq_no=(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id))
-          OR (m.milestone_type='ARRIVED_AT_STOP' AND l.seq_no<(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id) AND dest.location_type='REST_STOP')
+          OR (m.milestone_type='ARRIVED_AT_STOP' AND l.seq_no<(SELECT MAX(l2.seq_no) FROM legs l2 WHERE l2.trip_id=t.id) AND dest.location_type IN ('REST_STOP','BORDER'))
+          OR (m.milestone_type='CUSTOMS_CLEARED' AND dest.location_type='BORDER')
         )
       UNION ALL
       SELECT a.storage_path AS storagePath, a.file_type AS fileType
@@ -277,7 +279,7 @@ class Reader implements TrackingReader {
         AND a.waypoint_checkin_id IS NOT NULL AND a.leg_milestone_id IS NULL
         AND a.horse_log_id IS NULL AND a.incident_id IS NULL AND a.care_activity_id IS NULL
         AND t.plan_status='APPROVED' AND t.approved_at IS NOT NULL AND w.occurred_at>=t.approved_at
-        AND p.kind='REST_STOP'
+        AND p.kind IN ('REST_STOP','BORDER')
       ) allowed_checkin LIMIT 1`, [attachmentId, tripId, orderId, attachmentId, tripId, orderId]);
     return row ?? null;
   }
