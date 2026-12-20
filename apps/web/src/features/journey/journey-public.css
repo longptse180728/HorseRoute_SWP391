@@ -9,5 +9,11 @@
 .journey-events .trk-event-dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--line,currentColor); }
 .journey-events .is-latest .trk-event-dot { background: var(--gold,currentColor); }
 .journey-events p { margin: 4px 0 0; }
+.journey-public-timeline .journey-events > li:not(.is-latest) > div > strong,
+.journey-public-timeline .journey-events > li:not(.is-latest) > div > p { color: var(--muted,inherit); font-weight: 400; }
+.journey-public-timeline .journey-events > li.is-latest > time,
+.journey-public-timeline .journey-events > li.is-latest > div > strong,
+.journey-public-timeline .journey-events > li.is-latest > div > p { color: var(--ink,inherit); font-weight: 600; }
+.journey-public-timeline .journey-events > li.is-latest > div > strong { font-weight: 700; }
 .journey-map-coverage,.journey-map-legend { color: var(--muted,inherit); font-size: .875em; }
 @media (max-width:520px) { .journey-events li { grid-template-columns: 80px 8px minmax(0,1fr); gap: 10px; } }
