@@ -25,7 +25,8 @@ export function milestoneActionRequiresPhotos(action: NextAction | null, leg: Pi
   const isLastLeg = leg.seqNo === totalLegs;
   if (action.milestone === 'DEPARTED' && isFirstLeg) return true;
   if (action.milestone === 'DELIVERED' && isLastLeg) return true;
-  if (action.milestone === 'ARRIVED_AT_STOP' && !isLastLeg && leg.toLocationType === 'REST_STOP') return true;
+  if (action.milestone === 'ARRIVED_AT_STOP' && !isLastLeg && (leg.toLocationType === 'REST_STOP' || leg.toLocationType === 'BORDER')) return true;
+  if (action.milestone === 'CUSTOMS_CLEARED' && leg.toLocationType === 'BORDER') return true;
   return false;
 }
 

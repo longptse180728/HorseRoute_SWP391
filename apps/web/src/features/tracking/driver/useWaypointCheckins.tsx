@@ -8,9 +8,9 @@ import type { RestInfo } from './trip-phase';
 
 export type ViaStop = { id: string; name: string; index: number; total: number; note: string; kind: ITripMapStop['locationType'] };
 
-/** Task 09: chỉ trạm nghỉ REST_STOP bắt buộc 1–5 ảnh; BORDER giữ nguyên không yêu cầu ảnh. */
+/** Trạm nghỉ và hai mốc cửa khẩu đều bắt buộc 1–5 ảnh bằng chứng. */
 export function waypointRequiresPhotos(kind: string | undefined): boolean {
-  return kind === 'REST_STOP';
+  return kind === 'REST_STOP' || kind === 'BORDER';
 }
 
 /** Task 09: xác minh đúng điểm dừng (và có ảnh nếu bắt buộc) đã tồn tại trong dữ liệu server. */
