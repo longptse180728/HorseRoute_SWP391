@@ -242,7 +242,7 @@ test('4. Phân quyền: Driver không được phân công & Escort bị từ ch
   assert.equal(storedFiles().length, beforeCount);
 });
 
-test('5. Waypoint check-in: REST_STOP bắt buộc 1–5 ảnh, BORDER không bắt buộc ảnh', async () => {
+test('5. Waypoint check-in: REST_STOP và BORDER đều bắt buộc 1–5 ảnh', async () => {
   const depAt = new Date(Date.now() - 60_000);
   const repo = createMockRepo({ legStatus: LegStatus.MOVING, orderStatus: OrderStatus.IN_TRANSIT, actualDepartureAt: depAt });
   const service = new TrackingService(repo);
@@ -256,9 +256,10 @@ test('5. Waypoint check-in: REST_STOP bắt buộc 1–5 ảnh, BORDER không b�
   assert.equal(restRes.photos.length, 2);
   assert.equal(repo.state.attachments.filter(a => a.waypointCheckinId === restRes.checkinId).length, 2);
 
-  // BORDER với 0 ảnh -> thành công (không mở rộng nghiệp vụ BORDER)
-  const borderRes = await service.recordWaypointCheckin(driverAccount, '1', 'wp-border-1', { occurredAt: new Date(Date.now() + 1000).toISOString() }, []);
-  assert.equal(borderRes.photos.length, 0);
+  await assert.rejects(() => service.recordWaypointCheckin(driverAccount, '1', 'wp-border-1', { occurredAt: now }, []), /1 đến 5 ảnh/);
+  const borderRes = await service.recordWaypointCheckin(driverAccount, '1', 'wp-border-1', { occurredAt: new Date(Date.now() + 1000).toISOString() }, [makeFile('border.png')]);
+  assert.equal(borderRes.photos.length, 1);
+  assert.equal(repo.state.attachments.at(-1).waypointCheckinId, borderRes.checkinId);
 });
 
 test('6. DELIVERED chặng cuối bắt buộc 1–5 ảnh (test 5 ảnh); ARRIVED_AT_STOP điểm giao cuối không bắt buộc ảnh', async () => {
@@ -355,7 +356,7 @@ test('9. HTTP multipart middleware: nhận 1–5 ảnh, chặn 6 ảnh bằng 40
   }
 });
 
-test('10. Từ chối ảnh gửi thừa tại mốc không yêu cầu ảnh (ARRIVED_AT_STOP điểm đích, DEPARTED chặng 2, BORDER) và dọn file', async () => {
+test('10. Từ chối ảnh gửi thừa tại mốc không yêu cầu ảnh (ARRIVED_AT_STOP điểm đích, DEPARTED chặng 2) và dọn file', async () => {
   const beforeCount = storedFiles().length;
   const depAt = new Date(Date.now() - 60_000);
   const repoDest = createMockRepo({ legStatus: LegStatus.MOVING, orderStatus: OrderStatus.IN_TRANSIT, actualDepartureAt: depAt });
@@ -373,16 +374,55 @@ test('10. Từ chối ảnh gửi thừa tại mốc không yêu cầu ảnh (AR
     /không nhận ảnh bằng chứng/
   );
 
-  const repoBorder = createMockRepo({
-    legStatus: LegStatus.MOVING, orderStatus: OrderStatus.IN_TRANSIT, actualDepartureAt: depAt,
-    restStops: [{ id: 'wp-border-1', label: 'Cửa khẩu Mộc Bài', kind: 'BORDER', borderStage: 'ARRIVED' }],
-  });
-  const svcBorder = new TrackingService(repoBorder);
-  await assert.rejects(
-    () => svcBorder.recordWaypointCheckin(driverAccount, '1', 'wp-border-1', { occurredAt: new Date().toISOString() }, [makeFile('border.png')]),
-    /không nhận ảnh bằng chứng/
-  );
   assert.equal(storedFiles().length, beforeCount, 'không để lại file thừa sau khi từ chối');
+});
+
+test('BORDER ARRIVED/CLEARED: validate photos, permissions, sequence, linkage and duplicate cleanup', async () => {
+  const depAt = new Date(Date.now() - 60_000);
+  const repo = createMockRepo({
+    legStatus: LegStatus.MOVING, orderStatus: OrderStatus.IN_TRANSIT, actualDepartureAt: depAt,
+    restStops: [
+      { id: 'wp-border-arrived', label: 'Mộc Bài', kind: 'BORDER', borderStage: 'ARRIVED' },
+      { id: 'wp-border-cleared', label: 'Mộc Bài – đã qua cửa khẩu', kind: 'BORDER', borderStage: 'CLEARED' },
+    ],
+  });
+  const svc = new TrackingService(repo);
+  const input = { occurredAt: new Date().toISOString() };
+  const before = storedFiles().length;
+  for (const account of [escortAccount, outsiderDriver]) {
+    await assert.rejects(() => svc.recordWaypointCheckin(account, '1', 'wp-border-arrived', input, [makeFile()]), /Chỉ tài xế|không được phân công/);
+  }
+  await assert.rejects(() => svc.recordWaypointCheckin(driverAccount, '1', 'wp-border-cleared', input, [makeFile()]), /Cần check-in/);
+  for (const files of [[], Array.from({ length: 6 }, () => makeFile()), [makeFile('bad.pdf', PDF_BYTES)]]) {
+    await assert.rejects(() => svc.recordWaypointCheckin(driverAccount, '1', 'wp-border-arrived', input, files), /1 đến 5 ảnh|Tối đa 5 ảnh|JPG hoặc PNG/);
+  }
+  assert.equal(repo.state.checkins.length, 0);
+  assert.equal(storedFiles().length, before);
+  const arrived = await svc.recordWaypointCheckin(driverAccount, '1', 'wp-border-arrived', input, [makeFile()]);
+  const afterArrival = storedFiles().length;
+  await assert.rejects(() => svc.recordWaypointCheckin(driverAccount, '1', 'wp-border-arrived', input, [makeFile()]), /đã được check-in/);
+  assert.equal(storedFiles().length, afterArrival);
+  await assert.rejects(() => svc.recordWaypointCheckin(driverAccount, '1', 'wp-border-cleared', input, []), /1 đến 5 ảnh/);
+  const cleared = await svc.recordWaypointCheckin(driverAccount, '1', 'wp-border-cleared', input, Array.from({ length: 5 }, () => makeFile()));
+  assert.equal(cleared.photos.length, 5);
+  assert.equal(repo.state.attachments.filter(a => a.waypointCheckinId === arrived.checkinId).length, 1);
+  assert.equal(repo.state.attachments.filter(a => a.waypointCheckinId === cleared.checkinId).length, 5);
+});
+
+test('Legacy BORDER milestones require evidence on arrival and customs clearance', async () => {
+  const repo = createMockRepo({ totalLegs: 2, toLocationType: 'BORDER', legStatus: LegStatus.MOVING, orderStatus: OrderStatus.IN_TRANSIT, actualDepartureAt: new Date(Date.now() - 60_000) });
+  const svc = new TrackingService(repo);
+  const input = { milestoneType: MilestoneType.ARRIVED_AT_STOP, occurredAt: new Date().toISOString() };
+  await assert.rejects(() => svc.recordMilestone(driverAccount, '1', input, []), /1 đến 5 ảnh/);
+  assert.equal(repo.state.legStatus, LegStatus.MOVING);
+  const arrived = await svc.recordMilestone(driverAccount, '1', input, [makeFile('arrival.png')]);
+  const customs = { milestoneType: MilestoneType.CUSTOMS_CLEARED, occurredAt: new Date().toISOString() };
+  await assert.rejects(() => svc.recordMilestone(driverAccount, '1', customs, []), /1 đến 5 ảnh/);
+  assert.equal(repo.state.milestones.length, 1);
+  const cleared = await svc.recordMilestone(driverAccount, '1', customs, [makeFile('cleared.png')]);
+  assert.equal(repo.state.attachments.find(a => a.id === arrived.photos[0].id).legMilestoneId, arrived.milestoneId);
+  assert.equal(repo.state.attachments.find(a => a.id === cleared.photos[0].id).legMilestoneId, cleared.milestoneId);
+  assert.equal(repo.state.legStatus, LegStatus.AT_STOP);
 });
 
 test('11. File giả MIME/extension và danh sách trộn ảnh hợp lệ + không hợp lệ đều bị từ chối và không lưu file', async () => {

@@ -821,10 +821,25 @@ test('Customs clearance touches the leg so last-update time and author stay accu
     lockAllTripLegs: async () => [{ id: '10', seqNo: 1 }, { id: '11', seqNo: 2 }],
     touchLeg: async (legId, actor) => { touched = [legId, actor]; },
     insertMilestone: async () => '1', audit: async () => {}, notify: async () => {},
+    insertAttachmentRecord: async () => '501',
   };
-  const result = await new TrackingService(repo).recordMilestone(driver, '10', { milestoneType: MilestoneType.CUSTOMS_CLEARED, occurredAt: new Date().toISOString() });
-  assert.deepEqual(touched, ['10', '5']);
-  assert.equal(result.legStatus, LegStatus.AT_STOP);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wdp-customs-'));
+  const previousDir = process.env.DOCUMENT_STORAGE_DIR;
+  const previousProvider = process.env.DOCUMENT_STORAGE_PROVIDER;
+  process.env.DOCUMENT_STORAGE_DIR = dir;
+  process.env.DOCUMENT_STORAGE_PROVIDER = 'local';
+  try {
+    const result = await new TrackingService(repo).recordMilestone(driver, '10', { milestoneType: MilestoneType.CUSTOMS_CLEARED, occurredAt: new Date().toISOString() }, [photo()]);
+    assert.deepEqual(touched, ['10', '5']);
+    assert.equal(result.legStatus, LegStatus.AT_STOP);
+    assert.equal(result.photos.length, 1);
+  } finally {
+    if (previousDir === undefined) delete process.env.DOCUMENT_STORAGE_DIR;
+    else process.env.DOCUMENT_STORAGE_DIR = previousDir;
+    if (previousProvider === undefined) delete process.env.DOCUMENT_STORAGE_PROVIDER;
+    else process.env.DOCUMENT_STORAGE_PROVIDER = previousProvider;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 // ─── Realtime tới phòng user:{id} (UI-2) ──────────────────────────────────────
