@@ -146,7 +146,8 @@ function mapLegWithMilestones(
 function milestoneRequiresPhotos(milestoneType: MilestoneType, isFirstLeg: boolean, isLastLeg: boolean, toLocationType: string): boolean {
   if (milestoneType === MilestoneType.DEPARTED && isFirstLeg) return true;
   if (milestoneType === MilestoneType.DELIVERED && isLastLeg) return true;
-  if (milestoneType === MilestoneType.ARRIVED_AT_STOP && !isLastLeg && toLocationType === 'REST_STOP') return true;
+  if (milestoneType === MilestoneType.ARRIVED_AT_STOP && !isLastLeg && (toLocationType === 'REST_STOP' || toLocationType === 'BORDER')) return true;
+  if (milestoneType === MilestoneType.CUSTOMS_CLEARED && toLocationType === 'BORDER') return true;
   return false;
 }
 
@@ -863,11 +864,11 @@ export class TrackingService {
         if (previous) assertNotBefore(input.occurredAt, previous.occurredAt, 'check-in điểm dừng trước');
 
         const { label, kind, borderStage } = stops[index];
-        // Task 09: bắt buộc 1–5 ảnh bằng chứng tại tất cả trạm nghỉ (REST_STOP); từ chối ảnh thừa tại BORDER (ngoài phạm vi).
-        if (kind === 'REST_STOP' && saved.length < DRIVER_CHECKIN_MIN_PHOTOS) {
-          throw new BadRequestException(`Cần tải lên từ ${DRIVER_CHECKIN_MIN_PHOTOS} đến ${DRIVER_CHECKIN_MAX_PHOTOS} ảnh bằng chứng khi check-in trạm nghỉ.`);
+        const requiresPhotos = kind === 'REST_STOP' || kind === 'BORDER';
+        if (requiresPhotos && saved.length < DRIVER_CHECKIN_MIN_PHOTOS) {
+          throw new BadRequestException(`Cần tải lên từ ${DRIVER_CHECKIN_MIN_PHOTOS} đến ${DRIVER_CHECKIN_MAX_PHOTOS} ảnh bằng chứng khi check-in ${kind === 'BORDER' ? 'cửa khẩu' : 'trạm nghỉ'}.`);
         }
-        if (kind !== 'REST_STOP' && saved.length > 0) {
+        if (!requiresPhotos && saved.length > 0) {
           throw new BadRequestException('Mốc điểm dừng này không nhận ảnh bằng chứng.');
         }
 

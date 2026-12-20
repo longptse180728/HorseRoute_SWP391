@@ -472,6 +472,22 @@ test('public check-in photos: exact sourceKind/sourceId mapping, max 5 limit, an
   assert.equal(snap.events[2].photos.length, 5, 'capped at 5 photos per event');
   assert.notEqual(snap.events[1].photos[0].key, snap.events[2].photos[0].key);
 
+  // Both border sides and legacy customs evidence stay attached to their own source event.
+  for (const [sourceId, borderStage] of [['31', 'ARRIVED'], ['32', 'CLEARED']]) {
+    f.state.events.push({ kind: 'WAYPOINT_CHECKIN', at: '2026-12-09T06:00:00Z', waypointLabel: 'Mộc Bài', waypointKind: 'BORDER', borderStage, sourceKind: 'WAYPOINT_CHECKIN', sourceId });
+    checkinRows.push({ attachmentId: `8${sourceId}`, sourceKind: 'WAYPOINT_CHECKIN', sourceId, uploadedAt: '2026-12-09T06:00:00Z' });
+  }
+  f.state.events.push({ kind: 'CUSTOMS_CLEARED', at: '2026-12-09T07:00:00Z', sourceKind: 'MILESTONE', sourceId: '33' });
+  checkinRows.push({ attachmentId: '833', sourceKind: 'MILESTONE', sourceId: '33', uploadedAt: '2026-12-09T07:00:00Z' });
+  const borderSnapshot = await service.lookup(input);
+  assert.ok(snapshotSchema.safeParse(borderSnapshot).success);
+  for (const [title, attachmentId] of [['Đã đến cửa khẩu Mộc Bài', '831'], ['Đã qua cửa khẩu Mộc Bài', '832'], ['Đã hoàn tất thông quan', '833']]) {
+    const event = borderSnapshot.events.find(e => e.title === title);
+    assert.equal(event.photos.length, 1);
+    const token = event.photos[0].url.split('/').pop();
+    assert.equal(decryptCheckinPhotoToken(token, now).a, attachmentId);
+  }
+
   const checkinToken = snap.events[0].photos[0].url.split('/').pop();
   const careToken = snap.care.photos[0].url.split('/').pop();
   await service.photo(checkinToken);
@@ -499,8 +515,9 @@ test('public check-in repository SQL enforces order/trip scope, eligible milesto
     assert.match(q.sql, /a\.file_type IN \('JPG','PNG'\)/);
     assert.match(q.sql, /a\.horse_log_id IS NULL AND a\.incident_id IS NULL AND a\.care_activity_id IS NULL/);
     assert.match(q.sql, /m\.milestone_type='DEPARTED' AND l\.seq_no=1/);
-    assert.match(q.sql, /p\.kind='REST_STOP'/);
-    assert.match(q.sql, /dest\.location_type='REST_STOP'/);
+    assert.match(q.sql, /p\.kind IN \('REST_STOP','BORDER'\)/);
+    assert.match(q.sql, /dest\.location_type IN \('REST_STOP','BORDER'\)/);
+    assert.match(q.sql, /m\.milestone_type='CUSTOMS_CLEARED' AND dest\.location_type='BORDER'/);
   }
 });
 

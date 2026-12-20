@@ -254,6 +254,21 @@ test('BR-PV-01 / 02: StopTimeline maps route-plan and multi-leg photos to exact 
   assert.match(html.slice(idxRest, idxBorder), /data-att-id="att-mid"/);
   assert.equal(html.slice(idxBorder, idxDest).includes('trk-thumbs'), false);
   assert.match(html.slice(idxDest), /data-att-id="att-end"/);
+
+  const borderLegs = structuredClone(legs);
+  borderLegs[0].waypointCheckins[1].photos = [photo('att-border', 'border.jpg')];
+  const borderHtml = renderToStaticMarkup(React.createElement(StopTimeline, { legs: borderLegs, horseCount: 2, running: false, mapStops }));
+  const borderSegment = borderHtml.slice(borderHtml.indexOf('Cửa khẩu Mộc Bài'), borderHtml.indexOf('Chuồng B'));
+  assert.match(borderSegment, /data-att-id="att-border"/);
+  assert.equal(borderSegment.includes('att-mid'), false);
+
+  const legacyBorder = { ...legs[0], id: 'border-leg', toLocationName: 'Cửa khẩu Mộc Bài', toLocationType: 'BORDER', milestones: [
+    { milestoneType: 'ARRIVED_AT_STOP', occurredAt: '2026-12-15T12:00:00Z', photos: [photo('att-border-arrived', 'arrived.jpg')] },
+  ] };
+  const renderLegacy = () => renderToStaticMarkup(React.createElement(StopTimeline, { legs: [legacyBorder, { ...legs[0], id: 'dest-leg', seqNo: 2 }], horseCount: 2, running: false }));
+  assert.match(renderLegacy(), /data-att-id="att-border-arrived"/);
+  legacyBorder.milestones.push({ milestoneType: 'CUSTOMS_CLEARED', occurredAt: '2026-12-15T13:00:00Z', photos: [photo('att-border-cleared', 'cleared.jpg')] });
+  assert.match(renderLegacy(), /data-att-id="att-border-cleared"/);
 });
 
 test('BR-PV-05: PublicJourneyTimeline stays isolated from private tracking API, preserves legacy DOM, and renders valid v2 check-in photos per event', () => {

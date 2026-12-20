@@ -31,6 +31,8 @@ function stopEvidence(stopKey: string, legs: ILegTracking[], mapStops?: ITripMap
   const isLast = index === legs.length - 1;
   const milestone = isLast
     ? leg.milestones.find(m => m.milestoneType === 'DELIVERED')
+    : leg.toLocationType === 'BORDER'
+      ? leg.milestones.find(m => m.milestoneType === 'CUSTOMS_CLEARED') ?? leg.milestones.find(m => m.milestoneType === 'ARRIVED_AT_STOP')
     : leg.toLocationType === 'REST_STOP'
       ? leg.milestones.find(m => m.milestoneType === 'ARRIVED_AT_STOP')
       : undefined;

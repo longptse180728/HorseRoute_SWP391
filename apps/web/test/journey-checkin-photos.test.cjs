@@ -140,9 +140,11 @@ test('BR-FE-CI-01 / 03 / 04 / 05: milestoneActionRequiresPhotos matches approved
   assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'DEPARTED' }, firstLeg, 2), true);
   assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'DEPARTED' }, secondLeg, 2), false);
 
-  // BR-FE-CI-03: ARRIVED_AT_STOP intermediate REST_STOP requires photos; BORDER & destination do not
+  // Intermediate rest stops and borders require photos; the final arrival keeps its existing rule.
   assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'ARRIVED_AT_STOP' }, firstLeg, 2), true);
-  assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'ARRIVED_AT_STOP' }, borderMidLeg, 2), false);
+  assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'ARRIVED_AT_STOP' }, borderMidLeg, 2), true);
+  assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'CUSTOMS_CLEARED' }, borderMidLeg, 2), true);
+  assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'CUSTOMS_CLEARED' }, firstLeg, 2), false);
   assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'ARRIVED_AT_STOP' }, secondLeg, 2), false);
   assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'ARRIVED_AT_STOP' }, singleLeg, 1), false);
   assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'ARRIVED_AT_STOP' }, singleLegRestDest, 1), false);
@@ -159,9 +161,9 @@ test('BR-FE-CI-01 / 03 / 04 / 05: milestoneActionRequiresPhotos matches approved
   assert.equal(milestoneActionRequiresPhotos({ kind: 'milestone', milestone: 'DEPARTED' }, null, 2), false);
 });
 
-test('BR-FE-CI-02 / 05: waypointRequiresPhotos requires photos only for REST_STOP, never BORDER', () => {
+test('waypointRequiresPhotos requires photos for REST_STOP and both BORDER stages only', () => {
   assert.equal(waypointRequiresPhotos('REST_STOP'), true);
-  assert.equal(waypointRequiresPhotos('BORDER'), false);
+  assert.equal(waypointRequiresPhotos('BORDER'), true);
   assert.equal(waypointRequiresPhotos('ORIGIN'), false);
   assert.equal(waypointRequiresPhotos('DESTINATION'), false);
   assert.equal(waypointRequiresPhotos(undefined), false);
