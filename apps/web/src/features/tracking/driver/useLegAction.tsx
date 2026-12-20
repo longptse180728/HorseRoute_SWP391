@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isAxiosError } from 'axios';
-import { Alert, Button } from '../../../components/ui';
+import { Button } from '../../../components/ui';
 import type { IDriverTripSummary, ILegTracking, MilestoneType } from '@my-project/shared';
 import { trackingApi, errorMessage, isNetworkError } from '../tracking.api';
 import { MILESTONE_LABEL, currentLeg, formatDateTime, nextAction, type NextAction } from '../tracking.format';
@@ -179,17 +179,13 @@ export function useLegAction(trip: IDriverTripSummary, onChanged: () => Promise<
   const pendingHere = pending && !confirming && leg && pending.legId === leg.id ? pending : null;
 
   const pendingAlert = pendingHere && (
-    <Alert
-      type="warning" showIcon
-      title="Có thao tác chưa gửi được"
-      description={<>{describeAction(pendingHere.type)} lúc {formatDateTime(pendingHere.occurredAt)}.{error && <><br /><span className="drv-error-text">{error}</span></>}</>}
-      action={(
-        <span className="drv-alert-actions hr-action-group">
-          <Button type="primary" loading={busy} onClick={resend}>Gửi lại</Button>
-          <Button disabled={busy} onClick={discard}>Bỏ</Button>
-        </span>
-      )}
-    />
+    <section className="drv-card drv-pending-action" role="status">
+      <span>{describeAction(pendingHere.type)} lúc {formatDateTime(pendingHere.occurredAt)} chưa gửi được.</span>
+      <span className="drv-alert-actions hr-action-group">
+        <Button type="primary" loading={busy} onClick={resend}>Gửi lại</Button>
+        <Button disabled={busy} onClick={discard}>Bỏ</Button>
+      </span>
+    </section>
   );
 
   const modal = (

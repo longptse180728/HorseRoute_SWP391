@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Input, Select } from '../../../components/ui';
+import { Button, Input, Select } from '../../../components/ui';
 import { PHOTO_REQUIRED, type DamageTarget, type IDriverTripDetail, type IDriverTripSummary, type IIncident, type IncidentSeverity } from '@my-project/shared';
 import { errorMessage, trackingApi } from '../tracking.api';
 import { currentLeg } from '../tracking.format';
@@ -10,6 +10,7 @@ import LabeledPhotoGrid from './LabeledPhotoGrid';
 import { shrinkPhoto } from '../../../lib/shrink-photo';
 import { QuickContactCard, RedNotice, ReportedIncidents, WaitingChecklist } from './IncidentSidePanel';
 import { INCIDENT_KIND_GROUPS, splitIncidentKind } from './driver-ui';
+import { reportOperationalError } from '../../notifications/reportOperationalError';
 
 type Coords = { lat: number; lng: number };
 type Draft = {
@@ -53,11 +54,19 @@ export default function IncidentReportPage({ trip, detail, onDone, onCancel }: {
   const update = (patch: Partial<Draft>) => setDraft(previous => ({ ...previous, ...patch }));
 
   useEffect(() => {
-    trackingApi.incidents(trip.id).then(setReported).catch(() => undefined);
+    trackingApi.incidents(trip.id).then(setReported).catch(error => {
+      reportOperationalError(errorMessage(error, 'Không tải được lịch sử sự cố.'));
+    });
   }, [trip.id]);
 
   // Lỗi cũ không còn đúng khi người dùng đã sửa nội dung.
   useEffect(() => setError(''), [draft, photos, captions]);
+
+  useEffect(() => {
+    if (!error) return;
+    reportOperationalError(error);
+    setError('');
+  }, [error]);
 
   // GPS tự động khi mở trang; không có quyền / không có GPS thì để trống cho nhập tay, không chặn gửi.
   useEffect(() => {
@@ -188,7 +197,6 @@ export default function IncidentReportPage({ trip, detail, onDone, onCancel }: {
           {invalid(photoRequired && !photos.length) && <small className="drv-error-text" role="alert">Điều phối viên cần ảnh để xem và xử lý sự cố.</small>}
         </div>
 
-        {error && <Alert type="error" showIcon title={error} />}
         <div className="drv-form-actions hr-action-group">
           <Button size="large" className="drv-btn-ghost" disabled={busy} onClick={onCancel}>Hủy</Button>
           <Button size="large" htmlType="submit" className="drv-btn-danger" loading={busy}>Gửi báo cáo cho điều phối</Button>

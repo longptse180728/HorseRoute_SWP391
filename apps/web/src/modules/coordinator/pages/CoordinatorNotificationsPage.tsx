@@ -10,5 +10,5 @@ export default function CoordinatorNotificationsPage() {
     void notifications.markReadQuiet(notice.id);
     navigate(noticeLink('COORDINATOR', toLiveNotice(notice)));
   }
-  return <NotificationsPanel {...notifications.panelProps} onOpen={open} canOpen={notice => !!notice.trip_id || (!!notice.related_id && ['TRIP', 'INCIDENT'].includes(notice.related_type || ''))} />;
+  return <NotificationsPanel {...notifications.panelProps} compactError onOpen={open} canOpen={notice => !!notice.trip_id || (!!notice.related_id && ['TRIP', 'INCIDENT'].includes(notice.related_type || ''))} />;
 }

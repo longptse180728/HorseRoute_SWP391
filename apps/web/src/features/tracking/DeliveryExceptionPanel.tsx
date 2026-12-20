@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { Alert, Button, DatePicker, Input } from '../../components/ui';
+import { Button, DatePicker, Input } from '../../components/ui';
 import type { Dayjs } from 'dayjs';
 import type { IDeliveryClearance } from '@my-project/shared';
 import { errorMessage, trackingApi } from './tracking.api';
 import { formatDateTime } from './tracking.format';
+import { reportOperationalError } from '../notifications/reportOperationalError';
 
 /**
  * Ngoại lệ giao ngựa khi còn nợ (kế hoạch 10, mục 7): Quản lý duyệt, rồi Điều phối mở cho tài xế.
@@ -15,39 +16,43 @@ export default function DeliveryExceptionPanel({ orderId, canApprove }: { orderI
   const [reason, setReason] = useState('');
   const [dueAt, setDueAt] = useState<Dayjs | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setData(await trackingApi.deliveryClearance(orderId));
-      setError('');
+      setLoadFailed(false);
     } catch (e) {
       // Đơn chưa có chuyến đã duyệt thì chưa có gì để xử lý.
-      if (isAxiosError(e) && e.response?.status === 404) setData(null);
-      else setError(errorMessage(e));
+      if (isAxiosError(e) && e.response?.status === 404) {
+        setData(null);
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
+        reportOperationalError(errorMessage(e));
+      }
     }
   }, [orderId]);
   useEffect(() => { void load(); }, [load]);
 
   async function run(action: () => Promise<IDeliveryClearance>) {
     setBusy(true);
-    setError('');
     try {
       setData(await action());
     } catch (e) {
-      setError(errorMessage(e));
+      reportOperationalError(errorMessage(e));
       void load();
     } finally {
       setBusy(false);
     }
   }
 
-  if (!data && !error) return null;
+  if (!data && !loadFailed) return null;
+  if (!data && loadFailed) return <section className="coord-inc-block" style={{ marginTop: 12 }}><Button size="small" onClick={() => void load()}>Thử tải lại ngoại lệ giao ngựa</Button></section>;
   const exception = data?.exception;
   return (
     <section className="coord-inc-block" style={{ marginTop: 12 }}>
       <h3>Ngoại lệ giao ngựa</h3>
-      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 8 }} />}
       {data?.fullyPaid && <p>Đơn đã thanh toán đủ, tài xế xác nhận giao được.</p>}
       {data && !data.fullyPaid && !exception && (canApprove ? (
         <div style={{ display: 'grid', gap: 8 }}>

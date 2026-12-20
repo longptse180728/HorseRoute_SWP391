@@ -1,4 +1,5 @@
-import { Alert, Button, Card, Spin, Typography } from '../../../components/ui';
+import { useEffect } from 'react';
+import { Button, Card, Spin, Typography } from '../../../components/ui';
 import { EnvironmentIcon } from '../../../components/ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../../lib/axios';
@@ -6,6 +7,7 @@ import { useAuth } from '../../../features/auth/hooks/useAuth';
 import { type OrderDetail } from '../../../features/orders/types';
 import HorsePhotoStrip from '../../../features/orders/HorsePhotoStrip';
 import OrderCustomsCard from '../../../features/orders/OrderCustomsCard';
+import { reportOperationalError } from '../../../features/notifications/reportOperationalError';
 
 type Contact = { name?: string; phone?: string };
 type SidebarOrder = OrderDetail & {
@@ -21,8 +23,11 @@ export default function TripOrderSidebar({ orderId }: { orderId: string }) {
     enabled: !!account && !!orderId,
     queryFn: async ({ signal }) => (await api.get<SidebarOrder>(`/orders/${encodeURIComponent(orderId)}`, { signal })).data,
   });
+  useEffect(() => {
+    if (query.isError) reportOperationalError('Không tải được thông tin đơn vận chuyển.');
+  }, [query.isError]);
   if (query.isPending) return <Card><Spin /><p>Đang tải thông tin đơn…</p></Card>;
-  if (query.isError) return <Alert type="error" message="Không tải được thông tin đơn" action={<Button onClick={() => void query.refetch()}>Thử lại</Button>} />;
+  if (query.isError) return <div role="status"><Button size="small" aria-label="Thử tải lại thông tin đơn" onClick={() => void query.refetch()}>Thử lại</Button></div>;
   const order = query.data;
   let booking: Exclude<SidebarOrder['booking_details'], string>;
   try { booking = typeof order.booking_details === 'string' ? JSON.parse(order.booking_details) : order.booking_details; } catch { booking = undefined; }

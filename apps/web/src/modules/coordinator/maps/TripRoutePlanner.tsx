@@ -3,6 +3,7 @@ import { Alert, Button, Input } from '../../../components/ui';
 import { DeleteIcon, DownIcon, PlusIcon, SaveIcon, UpIcon } from '../../../components/ui/icons';
 import { api } from '../../../lib/axios';
 import { errorMessage } from '../../../features/tracking/tracking.api';
+import { reportOperationalError } from '../../../features/notifications/reportOperationalError';
 import { RouteMap } from './RouteMap';
 import AutoPlanPanel, { duration, type AutoPlanResult } from './AutoPlanPanel';
 /** Số km kiểu Việt Nam: 1.492,4 */
@@ -15,7 +16,7 @@ export type StoredRoute = Omit<RouteCandidate, 'verificationToken'>;
 export type RoutePlan = { version: 1; waypoints: RoutePlanWaypoint[]; selectedRoute: StoredRoute | null };
 const MAX_WAYPOINTS = 25;
 const newId = () => `wp-${crypto.randomUUID()}`;
-type SearchState = { loading: boolean; items?: AddressResult[]; error?: string };
+type SearchState = { loading: boolean; items?: AddressResult[] };
 
 export default function TripRoutePlanner({ tripId, originAddress, destinationAddress, initialPlan, initialRevision, readOnly = false, needsSchedule = false, onDirtyChange, onSaved, onSchedule }:
   { tripId: string; originAddress: string; destinationAddress: string; initialPlan: RoutePlan | null; initialRevision: number; readOnly?: boolean; needsSchedule?: boolean; onDirtyChange: (dirty: boolean) => void; onSaved: (plan: RoutePlan, revision: number) => void; onSchedule?: (departureAt: string, arrivalAt: string, onlyIfEmpty?: boolean) => void }) {
@@ -63,6 +64,11 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
   }, []);
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
+  useEffect(() => {
+    if (!error) return;
+    reportOperationalError(error);
+    setError('');
+  }, [error]);
   const mapPoints: Waypoint[] = points.map(p => ({
     id: p.id, label: p.label, kind: p.kind === 'ORIGIN' ? 'origin' : p.kind === 'DESTINATION' ? 'destination' : 'stop',
     position: Number.isFinite(p.latitude) && Number.isFinite(p.longitude) ? [p.latitude, p.longitude] : undefined,
@@ -106,7 +112,10 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
       const { data } = await api.get<{ items: AddressResult[] }>('/maps/search', { params: { q: query }, signal: request.signal });
       if (current()) setSearches(value => ({ ...value, [pointId]: { loading: false, items: data.items } }));
     } catch (failure) {
-      if (current()) setSearches(value => ({ ...value, [pointId]: { loading: false, error: errorMessage(failure) } }));
+      if (current()) {
+        reportOperationalError(errorMessage(failure));
+        setSearches(value => ({ ...value, [pointId]: { loading: false } }));
+      }
     } finally { if (current()) searchRequests.current.delete(pointId); }
   };
   const findRoutes = async () => {
@@ -189,7 +198,6 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
     invalidateRoute(); setDirty(true);
   };
   return <div className="osm-planner">
-    {error && <Alert type="error" showIcon message={error} />}
     <AutoPlanPanel readOnly={readOnly} busy={autoBusy || saving} running={autoBusy} departure={departure} onDepartureChange={setDeparture} corridor={corridor}
       onCorridorChange={code => { setCorridor(code); void runAuto('full', code); }} result={auto} points={points} manualEdits={manualEdits} onRun={mode => void runAuto(mode)} />
     <div className="route-stage-heading">
@@ -222,7 +230,6 @@ export default function TripRoutePlanner({ tripId, originAddress, destinationAdd
           <Button disabled={locked} onClick={() => { cancelSearch(point.id); setPicking(point.id); }}>Chọn trên bản đồ</Button>
           </div>
         </div>
-        {state?.error && <Alert type="error" message={state.error} />}
         {state?.items?.length === 0 && <p role="status">Không tìm thấy địa chỉ phù hợp</p>}
         {!!state?.items?.length && <div className="address-results">{state.items.map(result => <button type="button" disabled={locked} key={result.id} onClick={() => choosePosition(point.id, [result.latitude, result.longitude], result.label)}>{result.label}</button>)}</div>}
         <small>{Number.isFinite(point.latitude) ? `Đã xác nhận: ${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}` : 'Chưa xác định vị trí'}</small></>}

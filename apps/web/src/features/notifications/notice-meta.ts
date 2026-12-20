@@ -18,6 +18,7 @@ export const isIncidentNotice = (eventType?: string | null) => !!eventType && IN
 export type NoticeTone = 'info' | 'success' | 'warning' | 'error';
 const EVENT_TONES: Record<string, NoticeTone> = {
   INCIDENT_REPORTED: 'error', HORSE_REPORT_ALERT: 'error', DELIVERY_EXCEPTION_OPENED: 'error',
+  COORDINATOR_ACTION_ERROR: 'error', DRIVER_ACTION_ERROR: 'error',
   ORDER_CANCELLED: 'error', ORDER_CANCELLED_BY_MANAGER: 'error', ORDER_REJECTED: 'error',
   TRIP_ALERT: 'warning', DOCUMENT_SUPPLEMENT: 'warning', PAYMENT_NEEDED_FOR_DELIVERY: 'warning', QUOTE_EXPIRED: 'warning',
   DELIVERY_EXCEPTION_APPROVED: 'success', QUOTE_APPROVED: 'success', PAYMENT_SUCCESS: 'success', PAYMENT_RECEIVED: 'success',
@@ -47,6 +48,7 @@ export const noticeToneColor = (tone: NoticeTone) => ({
 
 const TITLES: Record<string, string> = {
   INCIDENT_REPORTED: 'Sự cố trên chuyến', INCIDENT_ACKNOWLEDGED: 'Sự cố đã được tiếp nhận', INCIDENT_CLOSED: 'Sự cố đã xử lý xong', HORSE_REPORT_ALERT: 'Cảnh báo sức khỏe ngựa', DELIVERY_EXCEPTION_OPENED: 'Sự cố giao ngựa',
+  COORDINATOR_ACTION_ERROR: 'Lỗi thao tác điều phối', DRIVER_ACTION_ERROR: 'Lỗi thao tác tài xế / hộ tống',
   DELIVERY_EXCEPTION_APPROVED: 'Ngoại lệ giao ngựa đã duyệt', DOCUMENT_SUPPLEMENT: 'Yêu cầu bổ sung giấy tờ', DOCUMENT_UPDATE: 'Cập nhật giấy tờ',
   DOCUMENT_SUBMITTED: 'Giấy tờ vừa nộp', DOCUMENT_RESUBMITTED: 'Khách đã nộp lại giấy tờ', QUOTE_APPROVED: 'Báo giá đã duyệt',
   PAYMENT_SUCCESS: 'Thanh toán thành công', PAYMENT_RECEIVED: 'Đã nhận thanh toán', PAYMENT_NEEDED_FOR_DELIVERY: 'Cần thanh toán trước khi giao', ASSESSMENT_RESULT: 'Kết quả thẩm định',
@@ -71,6 +73,8 @@ export function noticeLink(role: string, notice: LiveNotice): string {
     case 'SPECIALIST':
       if (order && notice.eventType === 'ASSESSMENT_ASSIGNED') return `/dashboard?view=assessments&order=${q(order)}`;
       return '/dashboard?view=notifications';
+    case 'DRIVER_ESCORT':
+      return '/dashboard?view=trip';
     case 'COORDINATOR':
       if (notice.relatedType === 'INCIDENT' && notice.relatedId) return `/coordinator/incidents?incident=${q(notice.relatedId)}`;
       if (trip) return `/coordinator/trips/${q(trip)}`;

@@ -73,6 +73,7 @@
 .esc-error { color: var(--drs-red-text); font-size: 12px; font-weight: 500; }
 .esc-applyall { font-size: 14px; color: var(--drs-ink); }
 .esc-form-actions { display: grid; gap: 10px; }
+.esc-retry-status { display: grid; gap: 8px; padding: 12px; font-size: 13px; }
 .drs .esc-save { width: 100%; background: var(--drs-navy); border-color: var(--drs-navy); color: #fff; font-weight: 700; border-radius: var(--drs-radius); height: 48px; }
 .drs .esc-save:not(:disabled):hover { background: var(--drs-navy2) !important; border-color: var(--drs-navy2) !important; color: #fff !important; }
 .drs .esc-save:disabled { background: var(--drs-soft); border-color: var(--drs-line); color: var(--drs-muted); }

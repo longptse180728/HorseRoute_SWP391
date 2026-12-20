@@ -367,6 +367,10 @@
 .drv-customs-row strong.is-missing { color: #b45309; font-weight: 600; }
 .drv-customs-note { color: #5b6b63; }
 
+/* Action errors use a toast; keep only compact recovery controls in the page flow. */
+.drv-load-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; color: var(--drs-red-text); font-size: 13px; }
+.drv-pending-action { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+
 /* Mục 6: nút Check-in cố định (không đổi cỡ theo tên địa điểm) và thẻ "Điểm đến tiếp theo" nổi trên bản đồ. */
 .drs .drv-header-actions .drv-btn-checkin-fixed { flex: 0 0 168px; width: 168px; padding: 0 12px; justify-content: center; }
 .drv-next-card { position: absolute; top: 12px; left: 12px; right: 72px; max-width: 380px; z-index: 3; display: flex; gap: 10px; align-items: flex-start;

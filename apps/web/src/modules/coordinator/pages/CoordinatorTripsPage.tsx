@@ -1,8 +1,10 @@
-import { Alert, Button, Card, Input, Select, Table, Tag } from '../../../components/ui';
+import { useEffect } from 'react';
+import { Button, Card, Input, Select, Table, Tag } from '../../../components/ui';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTripsQuery } from '../../trips/hooks/use-trips-query';
 import { statuses as orderLabels } from '../../../features/orders/types';
 import type { TripListItem } from '../../trips/types/trip.types';
+import { reportOperationalError } from '../../../features/notifications/reportOperationalError';
 
 export const planLabels: Record<string, string> = { DRAFT: 'Chưa lập kế hoạch', PENDING_APPROVAL: 'Chờ duyệt', APPROVED: 'Đã duyệt' };
 const statusOptions = [
@@ -23,13 +25,15 @@ export default function CoordinatorTripsPage() {
   const status = statusOptions.some(option => option.value === requestedStatus) ? requestedStatus : 'all';
   const search = params.get('search') ?? '';
   const query = useTripsQuery({ page, limit: 20, status, search });
+  useEffect(() => {
+    if (query.isError) reportOperationalError('Không tải được danh sách chuyến.');
+  }, [query.isError]);
   function filter(values: Record<string, string>) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(values)) { if (value) next.set(key, value); else next.delete(key); }
     next.delete('page'); setParams(next);
   }
   return <>
-    {query.isError && <Alert type="error" showIcon title="Không tải được danh sách chuyến" action={<Button onClick={() => void query.refetch()}>Thử lại</Button>} />}
     <Card className="table-card" styles={{ body: { padding: 0 } }}>
       <div className="trip-table-toolbar">
         <div className="trip-table-filters">

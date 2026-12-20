@@ -37,6 +37,7 @@ import type {
 } from "../../trips/types/trip.types";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { errorMessage } from "../../../features/tracking/tracking.api";
+import { reportOperationalError } from "../../../features/notifications/reportOperationalError";
 import TripRoutePlanner from "../maps/TripRoutePlanner";
 import { tripLoadError } from "./trip-error";
 import { isValidTripId } from "../../trips/utils/trip-detail.utils";
@@ -45,10 +46,14 @@ type FleetDraft = TripAssignmentsInput["vehicles"];
 type AssignmentStep = "VEHICLE" | "DRIVER" | "ESCORT";
 export default function CoordinatorTripPage() {
   const { tripId = "" } = useParams();
-  return isValidTripId(tripId) ? (
+  const valid = isValidTripId(tripId);
+  useEffect(() => {
+    if (!valid) reportOperationalError("ID chuyến không hợp lệ.");
+  }, [valid]);
+  return valid ? (
     <TripWorkspace key={tripId} id={tripId} />
   ) : (
-    <Alert type="error" message="ID chuyến không hợp lệ" />
+    <p role="status" className="trip-load-failure">Đường dẫn chuyến không hợp lệ.</p>
   );
 }
 
@@ -170,6 +175,18 @@ function TripWorkspace({ id }: { id: string }) {
   const [crewStatus, setCrewStatus] = useState("ALL");
   const crewPageSize = 12;
   const dirty = changed || assignmentChanged || routeChanged;
+  const resourcesError = options.isError || crew.assignments.isError || crew.options.isError;
+  useEffect(() => {
+    if (!error) return;
+    reportOperationalError(error);
+    setError("");
+  }, [error]);
+  useEffect(() => {
+    if (detail.isError) reportOperationalError(tripLoadError(detail.error));
+  }, [detail.isError, detail.error]);
+  useEffect(() => {
+    if (resourcesError) reportOperationalError('Không tải đủ danh mục hoặc phân công. Hãy thử tải lại.');
+  }, [resourcesError]);
   useEffect(() => {
     if (!assignmentOpen || (assignmentStep !== "DRIVER" && assignmentStep !== "ESCORT")) return;
     void crew.options.refetch();
@@ -324,20 +341,12 @@ function TripWorkspace({ id }: { id: string }) {
   if (detail.isPending) return <TripStatusBar loading />;
   if (!detail.data)
     return (
-      <Alert
-        type="error"
-        message="Không tải được chuyến"
-        description={
-          <>
-            <p>Chưa tải được trạng thái đơn.</p>
-            <p>{tripLoadError(detail.error)}</p>
-            <Button onClick={() => go("/coordinator/trips")}>
-              Về danh sách chuyến
-            </Button>
-          </>
-        }
-        action={<Button onClick={() => void detail.refetch()}>Thử lại</Button>}
-      />
+      <div className="trip-load-failure" role="status">
+        <div className="hr-action-group">
+          <Button onClick={() => go("/coordinator/trips")}>Về danh sách chuyến</Button>
+          <Button onClick={() => void detail.refetch()}>Thử lại</Button>
+        </div>
+      </div>
     );
   const trip = detail.data;
   const resourcesLoading =
@@ -582,29 +591,14 @@ function TripWorkspace({ id }: { id: string }) {
           description="Kế hoạch chờ duyệt hoặc đã duyệt được xem dưới dạng tóm tắt. Nếu cần chỉnh sửa, liên hệ quản lý để xử lý kế hoạch."
         />
       )}
-      {error && <Alert showIcon type="error" message={error} />}
       {trip.returnReason && (
         <Alert type="warning" message={`Lý do trả lại: ${trip.returnReason}`} />
       )}
-      {(options.isError ||
-        crew.assignments.isError ||
-        crew.options.isError) && (
-        <Alert
-          type="error"
-          message="Không tải đủ danh mục hoặc phân công"
-          action={
-            <Button
-              onClick={() => {
-                void options.refetch();
-                void crew.assignments.refetch();
-                void crew.options.refetch();
-              }}
-            >
-              Thử lại
-            </Button>
-          }
-        />
-      )}
+      {resourcesError && <div className="trip-resource-error" role="status"><Button size="small" aria-label="Thử tải lại danh mục và phân công" onClick={() => {
+        void options.refetch();
+        void crew.assignments.refetch();
+        void crew.options.refetch();
+      }}>Thử lại</Button></div>}
       <div className="planning-workspace">
         <main className="route-workspace">{!editable ? <TripPlanReadView trip={trip} assignments={crew.assignments.data}/> : <>
           <Card className="route-planner-card">

@@ -7,6 +7,7 @@ import { connectSocket } from '../../../lib/socket';
 import { getAccessToken } from '../../../lib/auth-storage';
 import { errorMessage, trackingApi } from '../../../features/tracking/tracking.api';
 import { useNotifications } from '../../../features/notifications/useNotifications';
+import { reportOperationalError } from '../../../features/notifications/reportOperationalError';
 import { IncidentFacts, IncidentHeading } from './IncidentDetail';
 import { incidentTitle, playChime, severityOf, whenText } from './incident-ui';
 import { coordinatorPaths } from '../routes/coordinator.paths';
@@ -57,7 +58,6 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
   const [latest, setLatest] = useState<ICoordinatorIncident | null>(null);
   const [detail, setDetail] = useState<ICoordinatorIncident | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState('');
   const [connected, setConnected] = useState(false);
   const seen = useRef(readSeen());
 
@@ -67,12 +67,11 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
   }, [navigate]);
 
   const showDetail = useCallback((value: ICoordinatorIncident | string) => {
-    setDetailError('');
     if (typeof value !== 'string') { setDetail(value); return; }
     setDetailLoading(true);
     trackingApi.incident(value)
       .then(setDetail)
-      .catch(error => setDetailError(errorMessage(error, 'Không tải được sự cố.')))
+      .catch(error => { reportOperationalError(errorMessage(error, 'Không tải được sự cố.')); setDetail(null); })
       .finally(() => setDetailLoading(false));
   }, []);
 
@@ -142,16 +141,15 @@ export function IncidentCenterProvider({ accountId, children }: { accountId: str
   const value = useMemo<Center>(() => ({ openCount, version, latest, notifications, showDetail, goHandle, refresh }),
     [openCount, version, latest, notifications, showDetail, goHandle, refresh]);
 
-  const modalOpen = detailLoading || !!detail || !!detailError;
+  const modalOpen = detailLoading || !!detail;
   return (
     <Context.Provider value={value}>
       {children}
       <Modal
         open={modalOpen} centered width={680} title={null} footer={null} destroyOnHidden rootClassName="coordinator-scope coord-inc-modal coord-inc-detail-modal"
-        onCancel={() => { setDetail(null); setDetailError(''); setDetailLoading(false); }}
+        onCancel={() => { setDetail(null); setDetailLoading(false); }}
       >
         {detailLoading && <div className="coord-inc-loading"><Spin /></div>}
-        {detailError && <p className="coord-inc-error" role="alert">{detailError}</p>}
         {detail && (
           <>
             <IncidentHeading incident={detail} />

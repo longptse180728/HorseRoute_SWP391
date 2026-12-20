@@ -40,6 +40,7 @@ export default function CoordinatorBell() {
       </header>
       <div className="coord-bell-list" role="list">
         {panelProps.loading && !list.length ? <div className="coord-bell-empty"><Spin /></div>
+          : panelProps.error ? <div className="coord-bell-empty"><Button size="small" onClick={panelProps.onRefresh}>Thử tải lại thông báo</Button></div>
           : !list.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={unreadOnly ? 'Bạn đã đọc tất cả thông báo' : 'Chưa có thông báo'} />
           : list.map(notice => {
             const incident = isIncident(notice);

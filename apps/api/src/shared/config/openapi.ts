@@ -12,6 +12,7 @@ import { documentReviewSchema, supplementSchema, dossierUpdateSchema } from '../
 import { paginationSchema } from '../utils/pagination.util';
 import { draftPricingSchema, updatePricingSchema, publishPricingSchema, estimateSchema } from '../../features/pricing/pricing.validation';
 import { quoteSchema,quoteReviewSchema,receiptSchema,reportSchema } from '../../features/manager/manager.validation';
+import { operationalErrorSchema } from '../../features/notifications/notifications.validation';
 
 // Runtime schema conversion does not need recursive inference of every DTO union.
 const toJsonSchema = zodToJsonSchema as (schema: unknown, options: Record<string, unknown>) => Record<string, any>;
@@ -24,6 +25,7 @@ const definitions = {
   DocumentReviewDto: documentReviewSchema, SupplementDto: supplementSchema, DossierUpdateDto: dossierUpdateSchema,
   PaginationDto: paginationSchema,
   DraftPricingDto: draftPricingSchema, UpdatePricingDto: updatePricingSchema, PublishPricingDto: publishPricingSchema, EstimateDto: estimateSchema,
+  OperationalErrorDto: operationalErrorSchema,
 };
 const schemas: Record<string, any> = {};
 for (const [name, schema] of Object.entries(definitions)) {
@@ -81,6 +83,7 @@ route('get', '/orders/{id}/review-options', 'Manager: điều phối viên và q
 route('post', '/orders/{id}/submit', 'Customer: gửi duyệt đơn hoàn chỉnh', 'Flow 1 - Orders', { status: 201 });
 route('post', '/orders/{id}/review', 'Manager: duyệt, yêu cầu bổ sung hoặc từ chối', 'Flow 1 - Orders', { body: 'ReviewDto', status: 201 });
 route('get', '/notifications', '100 thông báo mới nhất của mình', 'Notifications');
+route('post', '/notifications/operational-error', 'Điều phối viên và tài xế/hộ tống ghi nhận lỗi thao tác vào hộp thông báo cá nhân', 'Notifications', { body: 'OperationalErrorDto', status: 201 });
 route('post', '/notifications/read-all', 'Đánh dấu mọi thông báo của mình đã đọc', 'Notifications');
 route('post', '/notifications/{id}/read', 'Đánh dấu thông báo của mình đã đọc', 'Notifications', { status: 201 });
 route('get', '/documents/orders', 'Danh sách đơn có checklist', 'Flow 2 - Documents', { query: paginationSchema });

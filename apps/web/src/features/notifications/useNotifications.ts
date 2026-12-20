@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/axios';
 import type { Notice } from './NotificationsPanel';
 import { onNoticeChange, publishNoticeChange } from './notice-meta';
+import { reportOperationalError } from './reportOperationalError';
 
 /** Dữ liệu và thao tác cho NotificationsPanel (tải danh sách, đánh dấu đã đọc). */
 export function useNotifications(accountId: string) {
@@ -21,7 +22,10 @@ export function useNotifications(accountId: string) {
       setNotifications(data);
       setError('');
     } catch {
-      setError('Không tải được thông báo. Vui lòng thử lại.');
+      const message = 'Không tải được thông báo. Vui lòng thử lại.';
+      setError(message);
+      // Không phát refresh nội bộ từ helper để tránh lặp khi chính danh sách thông báo đang lỗi.
+      reportOperationalError(message, { publishChange: false });
     } finally {
       setLoading(false);
     }
@@ -73,7 +77,7 @@ export function useNotifications(accountId: string) {
       ? items
       : [{
         id: String(notice.id), content: notice.content, is_read: 0, created_at: notice.createdAt, event_type: notice.eventType,
-        related_type: notice.relatedType ?? 'TRIP', related_id: notice.relatedId, trip_id: notice.tripId ?? (notice.relatedType === 'INCIDENT' ? null : notice.relatedId),
+        related_type: notice.relatedType ?? undefined, related_id: notice.relatedId, trip_id: notice.tripId ?? (notice.relatedType === 'INCIDENT' ? null : notice.relatedId),
       }, ...items]));
   }, []);
 

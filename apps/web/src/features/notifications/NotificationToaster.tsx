@@ -35,13 +35,14 @@ function rememberToast(accountId: string, ids: Set<string>, id: string) {
   try { localStorage.setItem(toastHistoryKey(accountId), JSON.stringify([...ids])); } catch { /* storage can be unavailable in private browsing */ }
 }
 
-/** Realtime and missed unread notices for every role share the app-wide top-right toast region. */
+/** New notices for the active account session share one app-wide top-right toast region. */
 export function NotificationToaster() {
   const { account } = useAuth();
   const navigate = useNavigate();
   const toast = notification;
   const accountId = account?.id == null ? '' : String(account.id);
   const role = account?.role ?? '';
+  const sessionStartedAt = useRef(Date.now());
   const seen = useRef(new Set<string>());
   const toasted = useRef(new Set<string>());
   const pending = useRef<LiveNotice[]>([]);
@@ -111,6 +112,7 @@ export function NotificationToaster() {
 
   // Rehydrate local history per account so changing roles/accounts never leaks one user's notices.
   useEffect(() => {
+    sessionStartedAt.current = Date.now();
     for (const key of activeToastKeys.current) toast.destroy(key);
     activeToastKeys.current.clear();
     active.current.clear();
@@ -123,11 +125,14 @@ export function NotificationToaster() {
     if (!accountId || !getAccessToken()) return;
     const socket = connectSocket();
     let mounted = true;
+    // Recover notices missed during connection setup/reconnect, but do not replay
+    // unread notices that were already in the inbox before this session opened.
     const synchronizeUnread = async () => {
       try {
         const { data } = await api.get<Notice[]>('/notifications');
         if (!mounted) return;
-        const unread = data.filter(item => Number(item.is_read) === 0)
+        const sessionStart = sessionStartedAt.current;
+        const unread = data.filter(item => Number(item.is_read) === 0 && Date.parse(item.created_at || '') >= sessionStart)
           .sort((a, b) => Date.parse(a.created_at || '') - Date.parse(b.created_at || ''));
         let added = false;
         for (const item of unread) added = show({ ...toLiveNotice(item), id: String(item.id) }, false) || added;
